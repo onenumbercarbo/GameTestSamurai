@@ -11,4 +11,14 @@
 <link rel="stylesheet" href="js/cutscene.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body><canvas id="game" tabindex="0"></canvas><div id="ui"></div><div id="boot">Névoa de Kurogane</div>
+<script>
+// aviso claro quando o aparelho não consegue abrir o jogo, em vez de uma tela parada
+(function(){var b=document.getElementById('boot'),ok=false,done=false;
+function msg(t){if(done||!document.body.contains(b))return;done=true;b.style.cssText+=';padding:24px';b.textContent='';var h=document.createElement('div'),p=document.createElement('p');h.textContent='Névoa de Kurogane';p.textContent=t;p.style.cssText='font:400 17px/1.5 system-ui,sans-serif;max-width:32em;margin:16px auto 0';h.appendChild(p);b.appendChild(h);}
+try{var g=document.createElement('canvas').getContext('webgl2');ok=!!g;if(g){var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();}}catch(e){}
+if(!ok)msg('Este navegador está sem suporte a gráficos 3D (WebGL2). Abra no Chrome, Edge, Firefox ou Safari atualizado, com a aceleração por hardware ligada.');
+addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')msg('Não foi possível carregar o jogo. Verifique a conexão e recarregue a página.');},true);
+setTimeout(function(){msg('O jogo está demorando para carregar. Verifique a conexão e recarregue a página.');},60000);
+})();
+</script>
 <script type="module" src="js/main.js"></script></body></html>

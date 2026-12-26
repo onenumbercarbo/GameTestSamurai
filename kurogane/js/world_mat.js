@@ -29,6 +29,9 @@ if(!THREE.ShaderChunk.__kuro){
     float mk=uMist.y*exp(-max(0.,vWP.y-uMist.x)*uMist.z)*(1.-exp(-vFogDepth*uMist.w));
     fogFactor=max(fogFactor,clamp(mk,0.,.92));
   #endif
+  #ifdef KMIST
+    {float kfar=smoothstep(13.,48.,vFogDepth);float lu=dot(gl_FragColor.rgb,vec3(.25,.6,.15));gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(lu),fogC,.4),kfar*.3);}
+  #endif
   gl_FragColor.rgb=mix(clamp(gl_FragColor.rgb,vec3(0.),vec3(40.)),fogC,fogFactor);
 #endif`;
 }
@@ -43,7 +46,7 @@ if(!THREE.ShaderChunk.__kuroSh){
     #ifdef KURO_RAMP
     kp+=vec2(kBrush,-kBrush)*.35;
     #endif
-    if(shadowRadius>1.){
+    if(shadowRadius>1.&&(shadowRadius>1.4||kShD<18.)){
       vec2 kc=(floor(kp)+.5)*kd,f=fract(kp)-.5;
       vec3 wx=vec3(.5*(.5-f.x)*(.5-f.x),.75-f.x*f.x,.5*(.5+f.x)*(.5+f.x)),wy=vec3(.5*(.5-f.y)*(.5-f.y),.75-f.y*f.y,.5*(.5+f.y)*(.5+f.y));
       #define KT(i,j) texture2DCompare(shadowMap,kc+vec2(i,j)*kd,shadowCoord.z)
@@ -55,11 +58,11 @@ if(!THREE.ShaderChunk.__kuroSh){
     }
     shadow=smoothstep(.04,.96,shadow);
   `+c.slice(b);
-  THREE.ShaderChunk.shadowmap_pars_fragment=c;
+  THREE.ShaderChunk.shadowmap_pars_fragment=c.replace('float getShadow(','float kShD=0.;// distância à câmera: a penumbra de 9 amostras só perto\n\tfloat getShadow(');
   c=THREE.ShaderChunk.lights_fragment_begin;const i=c.indexOf('DirectionalLight directionalLight;'),e=c.indexOf('#pragma unroll_loop_end',i)+'#pragma unroll_loop_end'.length;
   if(i>0&&e>i)c=c.slice(0,i)+`DirectionalLight directionalLight=directionalLights[0];getDirectionalLightInfo(directionalLight,directLight);
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-    if(receiveShadow){DirectionalLightShadow kq=directionalLightShadows[0];float ks=getShadow(directionalShadowMap[0],kq.shadowMapSize,kq.shadowIntensity,kq.shadowBias,kq.shadowRadius,vDirectionalShadowCoord[0]);
+    if(receiveShadow){kShD=length(vViewPosition);DirectionalLightShadow kq=directionalLightShadows[0];float ks=getShadow(directionalShadowMap[0],kq.shadowMapSize,kq.shadowIntensity,kq.shadowBias,kq.shadowRadius,vDirectionalShadowCoord[0]);
     #if NUM_DIR_LIGHT_SHADOWS > 1
       kq=directionalLightShadows[1];ks=min(ks,getShadow(directionalShadowMap[1],kq.shadowMapSize,kq.shadowIntensity,kq.shadowBias,kq.shadowRadius,vDirectionalShadowCoord[1]));
     #endif
@@ -163,7 +166,7 @@ export function solidMaterial(tri=false,q='media',near=false){return memo('solid
       .replace('#include <normal_fragment_begin>',FLATN).replace('#include <normal_fragment_maps>','')
       .replace('#include <opaque_fragment>',`${tri?'':`if(vEx.z>.3){vec3 V=normalize(vViewPosition);float sp=dot(normal,normalize(V+directionalLights[0].direction));outgoingLight+=reflectedLight.directDiffuse*smoothstep(.86,.93,sp+kBrush*.03)*vEx.z*2.4;}`}
         outgoingLight+=diffuseColor.rgb*vec3(1.,.46,.16)*vF*(1.6-.5*step(.5,vWN.y));
-        `+RIM+`if(vEx.z<-.5)outgoingLight=vColor*1.1;
+        `+RIM+`if(vEx.z<-.5){float fc=abs(dot(normal,normalize(vViewPosition)));outgoingLight=vColor*(.3+fc*fc*fc);}// luz de papel: miolo quente, borda que escurece (volume)
         #include <opaque_fragment>`);
   });});}
 

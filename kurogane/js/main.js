@@ -160,7 +160,8 @@ async function pauseGame(){
   const r=await G.ui.pause();G.audio.suspend(false);G.input.reset();
   if(r==='quit'){G.quit=true;}G.state='play';if(r!=='quit')G.input.lockPointer();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!TEST)pauseGame();});
+// ao sair do jogo no meio de uma partida, a medição de fluidez também fica guardada
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||TEST)return;pauseGame();if(perf.n>300)guard('perf',()=>{G.meta.data.perf=G.perfInfo();G.meta.save();G.cloud.push(true);});});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!G.isTouch&&!TEST&&G.state==='play'&&G.input.device==='kbm')pauseGame();});
 G.bus.on('enemy:death',()=>{if(G.run)G.run.kills++;});
 const summary=(boss,text)=>({kills:G.run.kills,time:G.run.time,echoes:G.run.echoes,stage:G.run.stage,blessings:G.run.blessings.slice(),boss,text});

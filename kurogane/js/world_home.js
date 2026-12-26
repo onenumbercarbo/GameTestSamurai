@@ -8,7 +8,7 @@ import {LOTS,HALF,MN,MS} from './world_layout.js';
 import {DECOR_SLOTS} from './home_data2.js';
 import {BUILD2,createCritters} from './world_home2.js';
 const {w,beam,post,vine,lit,thatch,shimenawa,WOOD,DARK,OLD,STONE,IRON,STRAW,PLASTER,VERM,WHITE,CLOTHR,CLOTHI,cloth,crest}=K,GOLD=0xc9a24a,TAU=Math.PI*2;
-const stone=(g,x,y,z,W,H,D,ry=0,m=.4,rx=0,rz=0)=>g.color(STONE,.2).mat(5,m,.04).push(x,y,z,ry,rx,rz).box(W,H,D,{bev:.05,jit:.02}).pop();
+const stone=(g,x,y,z,W,H,D,ry=0,m=.4,rx=0,rz=0)=>g.color(0x78766c,.18).mat(5,m,.04).push(x,y,z,ry,rx,rz).stone(W,H,D,{bev:.05,jit:.02}).pop();
 let warm=true;
 const paper=(g,k=.6)=>warm?lit(g,k*.62):g.color(0xcfc4a6,.05).mat(6);
 // painel de parede entre dois pontos: 'p' reboco, 's' shoji, 'v' vão escuro com porta, 't' tábuas

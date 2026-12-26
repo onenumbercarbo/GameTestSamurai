@@ -14,7 +14,7 @@ function cloth(g,W,H,hex,{y=0,sway=1,curl=.08,k}={}){g.color(hex,.06).mat(6,0,.0
 // emblema: anel/lâmina pintado no pano por geometria fina
 function crest(g,y,r,hex){g.color(hex,.02).mat(6,0,0,.45);for(const z of[.025,-.025]){g.surf((u,t)=>{const a=u*6.2832,q=r*(.8+.2*t);return[Math.cos(a)*q,y+Math.sin(a)*q,z];},16,1);for(let i=0;i<3;i++){const a=i*2.0944+1.5708,cx=Math.cos(a)*r*.36,cy=y+Math.sin(a)*r*.36;g.surf((u,t)=>{const p=(u-.5)*2,h=(1-Math.abs(p))*r*.3;const lx=p*r*.34,ly=(t-.5)*2*h;return[cx+Math.cos(a)*lx-Math.sin(a)*ly,cy+Math.sin(a)*lx+Math.cos(a)*ly,z];},4,1);}}}
 const wallBase=(g,W,h,r,n,H=1.72)=>{
-  g.color(STONE,.1).mat(5,.62,.05);let x=-W/2;while(x<W/2-.05){const q=Math.min(W/2-x,r.range(.42,.75));g.color(STONE,.2).mat(5,.6,.05).push(x+q/2,-.25,0,r.range(-.03,.03)).box(q-.015,.25+h*r.range(.92,1.06),.6,{bev:.05,jit:.02}).pop();x+=q;}
+  g.color(STONE,.1).mat(5,.62,.05);let x=-W/2;while(x<W/2-.05){const q=Math.min(W/2-x,r.range(.42,.75));g.color(STONE,.2).mat(5,.6,.05).push(x+q/2,-.25,0,r.range(-.03,.03)).stone(q-.015,.25+h*r.range(.92,1.06),.6,{bev:.05,jit:.02}).pop();x+=q;}
   g.color(PLASTER,.08).mat(5,.3,0);g.surf((u,t)=>[(u-.5)*W,h+t*(H-h),.17],4,3,{us:W*.5,vs:.6,k:(u,t)=>.62+.42*Math.sin(Math.min(1,t*1.2+.12)*Math.PI*.6)*(.88+.12*n(u*7+p0,t*5))});g.surf((u,t)=>[(.5-u)*W,h+t*(H-h),-.17],4,3,{us:W*.5,vs:.6,k:(u,t)=>.62+.42*Math.sin(Math.min(1,t*1.2+.12)*Math.PI*.6)*(.88+.12*n(u*7-p0,t*5))});
   w(g,DARK);for(const s of[-1,1])beam(g,s*(W/2-.02),(h+H)/2,0,.15,H-h,.42,0,0,0,0);};
 let p0=0;
@@ -22,7 +22,7 @@ const frame=(g,W,D,H,hex=DARK)=>{w(g,hex);for(const sx of[-1,1])for(const sz of[
 export const PROP={
   wall(g,f,p,r,n){p0=p.x*3.1;wallBase(g,2.5,.55,r,n);g.push(0,1.68,0);g.roof(2.52,.62,.42,{curve:1.2,lift:0,moss:.72});g.pop();
     for(const s of[-1,1])if(r.chance(.62)){const W=r.range(.9,1.9);vine(f,r.range(-.6,.6),r.range(1.95,2.12),s*.5,s>0?0:Math.PI,W,r.range(.9,1.7),r);}},
-  wallbroken(g,f,p,r,n){p0=p.x*2.7;const N=6;for(let i=0;i<N;i++){const x=(i+.5)/N*2.5-1.25,h=.35+.95*Math.abs(Math.sin(i*1.3+p.v*9))*r.range(.5,1);g.color(STONE,.2).mat(5,.8,.05).push(x,-.25,0,r.range(-.05,.05)).box(.41,.8,.6,{bev:.06,jit:.03}).pop();if(h>.55)g.color(PLASTER,.1).mat(5,.5,0).push(x,.5,0).box(.42,h-.45+.3,.34,{jit:.05,us:.6}).pop();}
+  wallbroken(g,f,p,r,n){p0=p.x*2.7;const N=6;for(let i=0;i<N;i++){const x=(i+.5)/N*2.5-1.25,h=.35+.95*Math.abs(Math.sin(i*1.3+p.v*9))*r.range(.5,1);g.color(STONE,.2).mat(5,.8,.05).push(x,-.25,0,r.range(-.05,.05)).stone(.41,.8,.6,{bev:.06,jit:.03}).pop();if(h>.55)g.color(PLASTER,.1).mat(5,.5,0).push(x,.5,0).box(.42,h-.45+.3,.34,{jit:.05,us:.6}).pop();}
     for(let i=0;i<7;i++)g.color(0x4b5560,.2).mat(8,.7,.3).push(r.range(-1.4,1.4),.05,r.range(.5,1.2)*(r.chance(.5)?1:-1),r.range(0,6),r.range(-.4,.4)).box(.3,.05,.34,{bev:.015}).pop();vine(f,r.range(-.5,.5),1.1,.33,0,1.4,1,r);},
   gate(g,f,p,r,n){
     for(const s of[-1,1]){g.color(STONE,.1).mat(5,.7,.05).push(s*1.75,-.3,0).box(.72,.52,.72,{bev:.08}).pop();w(g,0x5a3d27,.12);post(g,s*1.75,0,.23,3.35,10,.1,.94);w(g,0x5a3d27);post(g,s*1.75,-1.1,.15,2.7,8,-.1);g.color(STONE,.1).mat(5,.7).push(s*1.75,-.2,-1.1).box(.5,.32,.5,{bev:.05}).pop();
@@ -43,8 +43,8 @@ export const PROP={
     curved(3.28,4.9,.24,.15,.16,VERM);curved(3.52,5.3,.16,.24,.2,0x2a2422);g.color(VERM).mat(4,0,.1);beam(g,0,3.05,0,.3,.42,.12);
     shimenawa(g,-1.6,1.6,2.55,.16,r);},
   toriibig(g,f,p,r,n){g.push(0,0,0,0,0,0,1.72);PROP.torii(g,f,p,r);g.pop();},
-  lantern(g,f,p,r){const c=()=>g.color(STONE,.14).mat(5,.62,.04),light=()=>{if(p.lit)lit(g),g.push(0,1.33,0).box(.27,.29,.27,{bev:.02}).pop();else g.color(0x1a1a18).mat(5),g.push(0,1.33,0).box(.27,.29,.27,{bev:.02}).pop();};
-    g.color(0x7d7c72,.08).mat(5,.8,.04);const base=g.baseY;g.baseY=null;const ok=addMesh(g,'lantern');g.baseY=base;if(ok){light();return;}
+  lantern(g,f,p,r){const c=()=>g.color(STONE,.14).mat(5,.62,.04),light=()=>{if(p.lit)lit(g,1.75),g.push(0,1.33,0).box(.31,.3,.31,{bev:.02}).pop();else g.color(0x1a1a18).mat(5),g.push(0,1.33,0).box(.27,.29,.27,{bev:.02}).pop();};
+    g.color(0x7d7c72,.08).mat(5,.8,.04);const base=g.baseY;g.baseY=null;const ok=addMesh(g,Geo.hq?'lantern':'lantern_low');g.baseY=base;if(ok){light();return;}
 c();g.push(0,-.2,0).lathe([[.46,0],[.46,.3],[.36,.4],[.2,.46]],6).pop();c().push(0,.2,0).lathe([[.17,0],[.14,.25],[.17,.42],[.14,.6],[.18,.8]],8).pop();c().push(0,.98,0).lathe([[.14,0],[.36,.14],[.36,.24],[0,.24]],6).pop();
     for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;c().push(Math.sin(a)*.24,1.2,Math.cos(a)*.24,a).box(.11,.36,.11,{bev:.015}).pop();}
     if(p.lit)lit(g),g.push(0,1.23,0).box(.26,.28,.26).pop();else g.color(0x1a1a18).mat(5),g.push(0,1.23,0).box(.26,.28,.26).pop();
@@ -70,11 +70,11 @@ c();g.push(0,-.2,0).lathe([[.46,0],[.46,.3],[.36,.4],[.2,.46]],6).pop();c().push
       g.color(p.red?0x2a1512:0x7e2a1c,.05).mat(6);g.surf((u,t)=>{const z=(u-.5)*2*D*s,q=.55+t*.08;return[s*(q*W+.03),H*(1-q)+.03,z];},6,1,{us:3,vs:.2});}
     g.color(c,.05).mat(6);g.surf((u,t)=>[(u-.5)*2*W*t,H*(1-t),-D+.05],6,4,{us:1.4,vs:1.4,k:(u,t)=>.8-.3*t});for(const s of[-1,1])g.surf((u,t)=>[s*(.28+.72*(s>0?1-u:u))*W*t,H*(1-t),D-.05+Math.sin(u*7)*.07*t],4,4,{us:.6,vs:1.4,k:(u,t)=>.75+.25*Math.cos(u*8)});g.color(0x18120e).mat(6);g.surf((u,t)=>[(u-.5)*1.0*W*t,H*(1-t),D-.25],2,2);
     g.color(STRAW).mat(6);for(const s of[-1,1])for(const z of[-D,D])g.tube([[0,H+.05,z*1.05],[s*W*1.45,0,z*1.35]],.014,3,{cap:false});},
-  well(g,f,p,r,n){for(let q=0;q<3;q++)for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let j=0;j<3;j++)g.color(STONE,.22).mat(5,.62,.05).push(Math.sin(a)*.76+Math.cos(a)*(j-1+(q%2-.5)*.2)*.56,-.15+q*.32,Math.cos(a)*.76-Math.sin(a)*(j-1+(q%2-.5)*.2)*.56,a).box(.55,.31,.3,{bev:.045,jit:.012}).pop();}
+  well(g,f,p,r,n){for(let q=0;q<3;q++)for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let j=0;j<3;j++)g.color(STONE,.22).mat(5,.62,.05).push(Math.sin(a)*.76+Math.cos(a)*(j-1+(q%2-.5)*.2)*.56,-.15+q*.32,Math.cos(a)*.76-Math.sin(a)*(j-1+(q%2-.5)*.2)*.56,a).stone(.55,.31,.3,{bev:.045,jit:.012}).pop();}
     w(g,OLD,.1);for(const s of[-1,1]){beam(g,0,.86,s*.78,1.95,.13,.24);beam(g,s*.78,.88,0,.24,.13,1.95);}g.color(0x0c1214).mat(5,0,.9).push(0,.5,0).box(1.3,.04,1.3).pop();
     w(g,DARK);for(const s of[-1,1])post(g,s*1.15,0,.1,2.5,8,-.1);beam(g,0,2.35,0,2.7,.14,.14);g.push(-.35,2.05,0,0,0,-Math.PI/2);g.color(WOOD).mat(4).push(0,0,0).lathe([[.02,0],[.2,0],[.2,.05],[.13,.09],[.13,.16],[.2,.2],[.2,.25],[.02,.25]],12).pop();g.pop();g.color(STRAW).mat(6);g.tube([[.0,2.2,0],[.02,1.1,.0]],.018,4);w(g,0x7a5735);g.push(.02,.92,0).lathe([[0,0],[.13,0],[.17,.26],[.15,.26],[.12,.05]],9).pop();
     g.push(0,2.42,0);g.roof(3,.95,.6,{lift:.1,moss:.75,curve:1.25});g.pop();vine(f,.8,2.45,.96,0,.9,.8,r);},
-  house(g,f,p,r,n){const W=5.4,D=3.7,H=2.55;g.color(STONE,.1).mat(5,.5);for(let i=0;i<7;i++)for(const s of[-1,1])g.color(STONE,.2).push(-W/2+i*W/6,-.35,s*D/2).box(.55,.6,.55,{bev:.07,jit:.03}).pop();
+  house(g,f,p,r,n){const W=5.4,D=3.7,H=2.55;g.color(STONE,.1).mat(5,.5);for(let i=0;i<7;i++)for(const s of[-1,1])g.color(STONE,.2).push(-W/2+i*W/6,-.35,s*D/2).stone(.55,.6,.55,{bev:.07,jit:.03}).pop();
     w(g,OLD);beam(g,0,.38,.25,W+.7,.12,D+1.2);for(let i=0;i<12;i++)beam(g,-W/2+.0+i*W/11,.45,D/2+.45,W/11-.02,.05,1);frame(g,W,D,H+.4);
     const panel=(x0,z0,x1,z1,open)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0);g.push((x0+x1)/2,.44,(z0+z1)/2,a);if(open===2){g.color(0x120d0a).mat(6);g.push(0,0,-.3).box(L,2.1,.02).pop();w(g,DARK);beam(g,-L*.28,1.0,.03,L*.45,2,.05);for(let i=0;i<4;i++)beam(g,-L*.45+i*L*.115,1,.07,.035,2,.03,0,0,0,0);}
       else if(open===1){const warm=p.v>.3;if(warm)lit(g,.6);else g.color(0xc8bda0,.05).mat(6);g.push(0,.55,0).box(L-.1,1.45,.03).pop();w(g,DARK);for(let i=0;i<=5;i++)beam(g,-L/2+.05+i*(L-.1)/5,1.27,.03,.035,1.5,.035,0,0,0,0);for(let i=0;i<=4;i++)beam(g,0,.55+i*.36,.03,L-.1,.035,.035,0,0,0,0);w(g,OLD);beam(g,0,.27,.02,L,.54,.07);}

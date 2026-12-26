@@ -1,7 +1,7 @@
 // Leitor comum dos modelos gerados (blender/*.py -> js/assets/<nome>.js, um `export default {…}`).
 // loadMesh(nome) -> Promise<dados|null>; preload(lista,onProgress); getMesh(nome) -> dados já carregados ou null (usa o modelo antigo).
 const cache=new Map(),pending=new Map();
-export const CHAR_ASSETS=['char_ren','char_bandido'];
+export const CHAR_ASSETS=['char_ren','char_bandido','char_base',...['lanceiro','arqueiro','bruto','capitao','goro','aldeao','aluno','monge'].map(k=>'char_'+k)];
 export function loadMesh(nome){
   if(cache.has(nome))return Promise.resolve(cache.get(nome));
   let p=pending.get(nome);

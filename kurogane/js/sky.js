@@ -7,10 +7,10 @@ import {U,getTextures} from './world_mat.js';
 const C=h=>new THREE.Color(h);
 // Paleta restrita: dominante fria esverdeada, creme nas luzes, vermelho/laranja só como acento
 const TIME={
-  aurora:{el:.24,sun:0xffc09a,i:3.5,hs:0x9fb4c8,hg:0x72766a,hi:2.45,zen:0x4f7f9c,mid:0xb9b9b8,hor:0xffdcb8,glow:0xff9a62,fog:0xc4bfb6,n:16,f:170,cl:0xffe6cc,cd:0x93a2ae,mt:0x54707c,cov:.62,mist:.42,night:0},
-  dia:{el:.6,sun:0xffeecb,i:4,hs:0x9cc6cc,hg:0x6c7654,hi:1.75,zen:0x2b7088,mid:0x7fb4b8,hor:0xe9e6c8,glow:0x9a8a5c,fog:0xb4cbbf,n:28,f:230,cl:0xfff6df,cd:0x8db0b4,mt:0x467074,cov:.66,mist:.1,night:0},
-  entardecer:{el:.27,sun:0xffb469,i:4.5,hs:0x86a6b0,hg:0x74624c,hi:2.2,zen:0x34607a,mid:0xc79a80,hor:0xffd596,glow:0xff8538,fog:0xd8ae84,n:20,f:200,cl:0xffe0ae,cd:0x86808c,mt:0x4e6068,cov:.62,mist:.24,night:0},
-  noite:{el:.6,sun:0xb6d4e8,i:2.7,hs:0x5c8ea8,hg:0x36505a,hi:2.7,zen:0x081c2c,mid:0x174052,hor:0x4a7e88,glow:0xb4dce8,fog:0x24505c,n:16,f:170,cl:0x86b0b8,cd:0x17384a,mt:0x173644,cov:.5,mist:.32,night:1}};
+  aurora:{el:.24,sun:0xffc09a,i:3.5,hs:0x9fb4c8,hg:0x72766a,hi:2.45,zen:0x4f7f9c,mid:0xb9b9b8,hor:0xffdcb8,glow:0xff9a62,fog:0xc4bfb6,n:14,f:150,cl:0xffe6cc,cd:0x93a2ae,mt:0x54707c,cov:.62,mist:.42,night:0},
+  dia:{el:.6,sun:0xffeecb,i:4,hs:0x9cc6cc,hg:0x6c7654,hi:1.75,zen:0x2b7088,mid:0x7fb4b8,hor:0xe9e6c8,glow:0x9a8a5c,fog:0xb4cbbf,n:19,f:165,cl:0xfff6df,cd:0x8db0b4,mt:0x467074,cov:.66,mist:.1,night:0},
+  entardecer:{el:.27,sun:0xffb469,i:4.5,hs:0x86a6b0,hg:0x74624c,hi:2.2,zen:0x34607a,mid:0xc79a80,hor:0xffd596,glow:0xff8538,fog:0xd8ae84,n:15,f:150,cl:0xffe0ae,cd:0x86808c,mt:0x4e6068,cov:.62,mist:.24,night:0},
+  noite:{el:.6,sun:0xb6d4e8,i:2.7,hs:0x5c8ea8,hg:0x36505a,hi:2.7,zen:0x081c2c,mid:0x174052,hor:0x4a7e88,glow:0xb4dce8,fog:0x24505c,n:13,f:140,cl:0x86b0b8,cd:0x17384a,mt:0x173644,cov:.5,mist:.32,night:1}};
 export function skyPreset(time,weather){
   const T=TIME[time]||TIME.dia,p={...T};for(const k of['sun','hs','hg','zen','mid','hor','glow','fog','cl','cd','mt'])p[k]=C(T[k]);p.wind=.85;p.wet=0;p.rays=time==='noite'?.35:time==='dia'?.55:1;p.time=time;p.weather=weather;
   const lum=c=>c.r*.3+c.g*.55+c.b*.15,gray=(c,k,m=1)=>{const l=lum(c)*m;c.lerp(C(0).setRGB(l*.93,l,l*1.06),k);};
@@ -59,13 +59,13 @@ export function createSky(G,L,p,group){
       c=mix(c,fogc*(1.03+br*.06)+glow*pow(s,5.)*.22,fogk*smoothstep(1.3,.1,d.y));c+=flash*vec3(.6,.7,.75)*(al*.6+.35);gl_FragColor=vec4(c,1.);}`}));
   dome.frustumCulled=false;dome.renderOrder=-10;group.add(dome);own.push(dome.geometry,dome.material);
   // ---- montanhas em planos recortados, pico nevado e pagode
-  const n=makeNoise(makeRng(L.seed^4242)),g=new Geo(rng.next),SEG=q==='baixa'?100:150,peak=face0+(home?-.17:san?.6:rng.range(.3,.55)*(rng.chance(.5)?1:-1)),pagAz=home?.21:san?.36:face0-(peak-face0)*.9;
+  const n=makeNoise(makeRng(L.seed^4242)),g=new Geo(rng.next),SEG=q==='baixa'?110:230,peak=face0+(home?-.17:san?.6:rng.range(.3,.55)*(rng.chance(.5)?1:-1)),pagAz=home?.21:san?.36:face0-(peak-face0)*.9;
   const LA=[[215,46,.12],[300,86,.32],[420,136,.5],[560,190,.44]],LK=LA.length-1;
   LA.forEach(([R,H,hz],k)=>{const f=k*7.7,b=g.p.length/3,RW=4;
     const top=a=>{let s=0,am=1,fr=3.2+k*.4;for(let o=0;o<4;o++){s+=am*(1-Math.abs(n(Math.sin(a)*fr+f+o*9,Math.cos(a)*fr-f))*1.7);am*=.5;fr*=2.1;}let h=H*(.18+.46*Math.max(0,s*.62));
       if(k===LK){let d=Math.abs(((a-peak+9.4248)%6.28318)-3.14159);h=Math.max(h,(home?.66:1)*Math.min(238+4*n(a*90,2),282*Math.pow(Math.max(0,1-d/.7),1.5)));}
       if(k===0){let d=Math.abs(((a-pagAz+9.4248)%6.28318)-3.14159);h=lerp(h,58,1-smooth(.05,.2,d));}return h;};
-    for(let i=0;i<=SEG;i++){const a=i/SEG*Math.PI*2,h=top(a);for(let j=0;j<RW;j++){const t=j/(RW-1),y=h*(1-t)-6*t,rr=R-(t*H*.75)*(1+.5*n(a*20+f,t*3))-(j?8*Math.abs(n(a*50,t*5+f)):0),v=1+.12*n(a*30+f,t*4);g.col=[p.mt.r*v,p.mt.g*v,p.mt.b*v];g.mat(hz,k===LK?-1:0);g.vert(Math.sin(a)*rr,y,Math.cos(a)*rr,0,1,0,0,0,1);}}
+    for(let i=0;i<=SEG;i++){const a=i/SEG*Math.PI*2,h=top(a);for(let j=0;j<RW;j++){const t=j/(RW-1),y=h*(1-t)-6*t,rr=R-(t*H*.75)*(1+.5*n(a*20+f,t*3))-(j?8*Math.abs(n(a*50,t*5+f)):0),v=1+.12*n(a*30+f,t*4);g.col=[p.mt.r*v,p.mt.g*v,p.mt.b*v];g.mat(hz,k===LK?-1:0,j?0:1);g.vert(Math.sin(a)*rr,y,Math.cos(a)*rr,0,1,0,0,0,1);}}
     for(let i=0;i<SEG;i++)for(let j=0;j+1<RW;j++){const v=b+i*RW+j;g.i.push(v,v+1,v+RW+1,v,v+RW+1,v+RW);}
     // pinheiros recortados na crista mais próxima
     if(k<1)for(let i=0;i<150;i++){const a=rng.range(0,6.283),h=top(a),rr=R-1-rng.range(0,8);let d=Math.abs(((a-pagAz+9.4248)%6.28318)-3.14159);const s=rng.range(6,13)*(d<.06?.35:1);g.push(Math.sin(a)*rr,h-3,Math.cos(a)*rr,a+Math.PI);g.col=[p.mt.r*.62,p.mt.g*.68,p.mt.b*.64];g.mat(hz-.04,0);for(let z=0;z<2;z++){const y=s*(.28+z*.36),W=s*(.36-z*.12),x=rng.range(-.1,.1)*s;g.quad([x-W,y,0],[x+W,y-.05*s,0],[x+W*.3,y+s*.4,0],[x-W*.3,y+s*.36,0]);}g.quad([-.03*s,-2,0],[.03*s,-2,0],[.03*s,s*.7,0],[-.03*s,s*.7,0]);g.pop();}});
@@ -74,15 +74,15 @@ export function createSky(G,L,p,group){
       g.col=[p.mt.r*.45,p.mt.g*.45,p.mt.b*.55];g.mat(hz,0);for(let k=0;k<4;k++){g.push(0,y+5.4,0,k*Math.PI/2);const W=9.6*s;g.surf((u,t)=>{const w=lerp(W,2.5*s,t);return[(u-.5)*2*w,3.6*Math.pow(t,1.7)+2.2*Math.pow(Math.abs(u-.5)*2,4)*(1-t)*(1-t),lerp(W,2.5*s,t)];},8,4);g.pop();}}
     g.col=[p.mt.r*.6,p.mt.g*.5,p.mt.b*.4];g.push(0,41,0).cyl(.7,.12,13,6).pop();for(let i=0;i<6;i++)g.push(0,44+i*1.3,0).lathe([[.4,0],[1.5-i*.16,.25],[.4,.5]],8).pop();g.pop();}
   const geo=g.build();geo.computeVertexNormals();
-  const mm=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...su,fk:{value:arena?.25:p.weather==='nevoa'?.72:p.weather==='chuva'?.45:0},hs:{value:p.hs},sI:{value:p.i},snow:{value:home?82:128}},vertexShader:'attribute vec4 ex;attribute vec3 color;varying vec3 vC,vN,vP;varying vec2 vE;void main(){vC=color;vN=normal;vE=ex.xy;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z)*.85,1.);}',
-    fragmentShader:SKYFN+`varying vec3 vC,vN,vP;varying vec2 vE;uniform sampler2D tN;uniform vec3 fogc,hs;uniform float fk,sI,flash,snow;void main(){vec3 d=normalize(vP);float a=atan(vP.x,vP.z);float br=texture2D(tN,vec2(a*2.2+vP.y*.006,vP.y*.011)).g*.6+texture2D(tN,vec2(a*7.,vP.y*.02)).b*.4-.5;
-      float l=dot(normalize(vN),sunD);l=smoothstep(-.03,.05,l+br*.5)*.62+smoothstep(.40,.46,l+br*.5)*.38;vec3 b=vC;if(vE.y<-.5)b=mix(b,vec3(.86,.88,.86),step(snow,vP.y+br*110.));vec3 c=b*(hs*.62+sunC*l*sI*.24)*(1.+br*.2);
-      vec3 hz=mix(skyc(vec3(d.x,.035,d.z)),fogc,.35);float low=exp(-max(vP.y+br*14.,0.)/(12.+70.*vE.x))*.72;float k=clamp(1.-(1.-vE.x)*(1.-low),0.,1.);k=mix(k,1.,fk);c=mix(c,hz,k);if(vE.y>0.)c=mix(c,vC*vE.y*1.6,.75*vE.y);c+=flash*.1;gl_FragColor=vec4(c,1.);}`});
+  const mm=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...su,fk:{value:arena?.25:p.weather==='nevoa'?.72:p.weather==='chuva'?.45:0},hs:{value:p.hs},sI:{value:p.i},snow:{value:home?82:128}},vertexShader:'attribute vec4 ex;attribute vec3 color;varying vec3 vC,vN,vP;varying vec2 vE;varying float vT;void main(){vC=color;vN=normal;vE=ex.xy;vT=ex.z;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z)*.85,1.);}',
+    fragmentShader:SKYFN+`varying vec3 vC,vN,vP;varying vec2 vE;varying float vT;uniform sampler2D tN;uniform vec3 fogc,hs;uniform float fk,sI,flash,snow;void main(){vec3 d=normalize(vP);float a=atan(vP.x,vP.z);float br=texture2D(tN,vec2(a*2.2+vP.y*.006,vP.y*.011)).g*.6+texture2D(tN,vec2(a*7.,vP.y*.02)).b*.4-.5;
+      float l=dot(normalize(vN),sunD);l=smoothstep(-.2,.25,l+br*.4)*.62+smoothstep(.25,.62,l+br*.4)*.38;vec3 b=vC;if(vE.y<-.5)b=mix(b,vec3(.86,.88,.86),smoothstep(snow-14.,snow+14.,vP.y+br*110.));vec3 c=b*(hs*.62+sunC*l*sI*.24)*(1.+br*.2);
+      vec3 hz=mix(skyc(vec3(d.x,.035,d.z)),fogc,.35);float low=exp(-max(vP.y+br*14.,0.)/(12.+70.*vE.x))*.72;float k=clamp(1.-(1.-vE.x)*(1.-low),0.,1.);k=mix(k,1.,fk);c=mix(c,hz,k);c=mix(c,skyc(normalize(vec3(d.x,d.y+.035,d.z))),smoothstep(.78,1.,vT+br*.12)*(.55+.3*(1.-vE.x)));if(vE.y>0.)c=mix(c,vC*vE.y*1.6,.75*vE.y);c+=flash*.1;gl_FragColor=vec4(c,1.);}`});
   const mt=new THREE.Mesh(geo,mm);mt.frustumCulled=false;mt.renderOrder=-9;group.add(mt);own.push(geo,mm);
   // ---- luzes: sun guarda a sombra do cenário (redesenhada só quando o foco anda); duel é a mesma luz, sem intensidade, só com os lutadores
   const sun=new THREE.DirectionalLight(p.sun,p.i),duel=new THREE.DirectionalLight(p.sun,0),hemi=new THREE.HemisphereLight(p.hs,p.hg,p.hi);
   const E={baixa:28,media:34,alta:40}[q],S={baixa:1024,media:1536,alta:2048}[q],E2=q==='alta'?20:15,S2=q==='baixa'?512:1024;
-  for(const[l,e,s,b]of[[sun,E,S,-.0009],[duel,E2,S2,-.0012]]){l.castShadow=true;l.shadow.mapSize.set(s,s);const c=l.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.near=1;c.far=150;l.shadow.bias=b;l.shadow.normalBias=l===sun?.05:.02;l.shadow.radius=q==='baixa'?.9:1.25;l.shadow.intensity=p.night?.82:.95;group.add(l,l.target);}
+  for(const[l,e,s,b]of[[sun,E,S,-.0009],[duel,E2,S2,-.0012]]){l.castShadow=true;l.shadow.mapSize.set(s,s);const c=l.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.near=1;c.far=150;l.shadow.bias=b;l.shadow.normalBias=l===sun?.05:.02;l.shadow.radius=q==='baixa'?.9:q==='alta'?1.5:1.25;l.shadow.intensity=p.night?.82:.95;group.add(l,l.target);}
   sun.shadow.autoUpdate=false;group.add(hemi);
   U.uSky.value.copy(p.hor).lerp(p.zen,.35);U.uRim.value.copy(p.sun).multiplyScalar(p.i*.22).add(p.hs.clone().multiplyScalar(p.hi*.25));U.uWet.value=p.wet;U.uWind.value.set(Math.sin(az+1.9),Math.cos(az+1.9),p.wind);
   G.scene.background=p.fog.clone();G.scene.fog=new THREE.Fog(p.fog.clone(),p.n,p.f);

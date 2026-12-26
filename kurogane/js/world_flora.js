@@ -48,7 +48,7 @@ function plantGeo(v){return memo('plant'+v,()=>{const r=makeRng(80+v),g=new Geo(
   else for(let i=0;i<3;i++){const a=i/3*3.14+r.range(-.2,.2),h=r.range(.6,.85);g.color(0x869a6c,.1).mat(4,.7,.25,r.next());g.push(r.range(-.15,.15),0,r.range(-.15,.15),a);g.quad([-.42,0,0],[.42,0,0],[.42,h,.1],[-.42,h,.1],1,1);const b=g.u.length;for(let q=b-8;q<b;q+=2)g.u[q+1]=1-g.u[q+1];g.pop();}
   return g.build();});}
 // rochas esculpidas no Blender (voxel remesh + AO assada); mesmas medidas das antigas
-function rockGeo(v,lod){return memo('rock'+v+lod,()=>{const n=makeNoise(makeRng(60+v)),r=makeRng(v+1),g=new Geo(r.next);g.color([0x93978e,0x858b89,0x999283][v],0).mat(3,.44,0);
+function rockGeo(v,lod){return memo('rock'+v+lod,()=>{const n=makeNoise(makeRng(60+v)),r=makeRng(v+1),g=new Geo(r.next);g.color([0x757a6c,0x6b7270,0x7c7668][v],0).mat(3,.44,0);
   if(!addMesh(g,`rock${v}_${lod}`))g.blob(1,lod?1:2,n,{amp:.46,fr:1.05,sq:[[1.12,.95,.9],[.95,1.18,1],[1.28,.7,1]][v],off:v*7.3,k:p=>.55+.45*smooth(-.5,.6,p[1])});
   return g.build();});}
 
@@ -70,8 +70,8 @@ export function buildFlora(L,group,q,vis=220){
   const r=makeRng(L.seed^77),k={baixa:0,media:1,alta:2}[q],op=floraMaterial(true),cu=floraMaterial(false),rk=solidMaterial(true,q);
   for(const t of L.trees){t.tint=r.range(.86,1.14);t.h=r.range(-1,1);}for(const t of L.plants){t.tint=r.range(.85,1.15);t.h=r.range(-1,1);}for(const t of L.rocks)t.tint=r.range(.84,1.1);
   const T=(lod,d,map)=>({d,map,geo:v=>treeGeo(v,lod),mat:op,mat2:cu,recv:lod<2});
-  const S=[new Scatter(group,L.trees,{hue:.07,levels:[T(0,[9,15,30][k],v=>v===3?0:v),T(1,[26,44,80][k],v=>v===4?4:v===2?2:0),{...T(2,vis,v=>v===4?4:2),mat:cu}]}),
-    new Scatter(group,L.rocks,{levels:[{d:[7,17,40][k],map:v=>v,geo:v=>rockGeo(v,0),mat:rk,recv:true},{d:Math.min(150,vis),map:()=>1,geo:()=>rockGeo(1,1),mat:rk,recv:false}]}),
+  const S=[new Scatter(group,L.trees,{hue:.07,levels:[T(0,[0,15,30][k],v=>v===3?0:v),T(1,[26,44,80][k],v=>v===4?4:v===2?2:0),{...T(2,vis,v=>v===4?4:2),mat:cu}]}),
+    new Scatter(group,L.rocks,{levels:[{d:[7,17,40][k],map:v=>v,geo:v=>rockGeo(v,k?0:1),mat:rk,recv:true},{d:Math.min(150,vis),map:()=>1,geo:()=>rockGeo(1,k?1:2),mat:rk,recv:false}]}),
     new Scatter(group,k?L.plants:L.plants.filter((_,i)=>i%2),{hue:.08,levels:[{d:[18,28,42][k],map:v=>v,geo:plantGeo,mat:cu,recv:true}]})];
   // lançadores de sombra: só aparecem quando o mapa dos objetos parados é redesenhado
   const cast=[];for(const m of[0,4]){const l=L.trees.filter(t=>(t.v===4)===(m===4));if(!l.length)continue;const im=new THREE.InstancedMesh(treeGeo(m,3).o,op,l.length);im.userData.items=l;cast.push(im);}
@@ -95,14 +95,14 @@ ${FIELD}`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNor
     float keep=step(aO.z*.96+.02,dens*smoothstep(.30,.62,mass)*1.35+tall);float edge=1.-smoothstep(.78,1.,max(abs(gp.x-uGC.x),abs(gp.y-uGC.y))/(uGL*.5));
     float big=keep*edge*${far?`smoothstep(${grassU.near.toFixed(1)}*.30,${grassU.near.toFixed(1)}*.44,cd)`:'mix(smoothstep(.5,1.6,cd),smoothstep(1.4,3.8,cd),tall)'};
     vec3 transformed;if(big<=0.02){transformed=vec3(gp.x,-90.,gp.y);vCol=vec3(0.);vTip=0.;}else{
-    float hy=texture2D(uH,(gu*160.+.5)/161.).r,ao=texture2D(uD,gu).r;float hh=mix(mix(.22,.5,aR.y)*(.6+dens*.6),mix(.85,1.4,aR.y),tall)*big;
+    float hy=texture2D(uH,(gu*160.+.5)/161.).r,ao=texture2D(uD,gu).r;float hh=mix(mix(.22,.5,aR.y)*(.6+dens*.6),mix(.72,1.15,aR.y),tall)*big;
     float t=position.y,id=position.z,a2=aR.x*6.283+id*2.4;vec2 bd=vec2(sin(a2),cos(a2)),sd=vec2(bd.y,-bd.x);
     float ph=uT*(1.5+uWind.z*.7)+dot(gp,uWind.xy)*-.42;float gust=smoothstep(.35,.95,.5+.5*sin(uT*.55-dot(gp,uWind.xy)*.13));
     vec2 bend=uWind.xy*(.2+.42*gust+.14*sin(ph+aR.w*3.))*uWind.z+bd*(.28+.75*fract(id*.61+aR.w));vec2 pd=gp-uPl.xz;float pl=length(pd);bend+=pd/max(pl,.1)*(1.-smoothstep(.25,1.15,pl))*1.1;
-    float w=${far?'.05':'.022'}*(1.+tall*.3)*(.8+.4*fract(id*.29+aR.y));hh*=.62+.66*fract(id*.73+aR.z);float r0=${far?'.3':'.17'}*(1.+tall*.6);
-    float bl=length(bend);bend*=min(1.,1./max(bl,.01));bl=min(bl,1.);float tt=t*t;
+    float w=${far?'.03':'.021'}*(1.-tall*.32)*(.8+.4*fract(id*.29+aR.y));hh*=.62+.66*fract(id*.73+aR.z);float r0=${far?'.3':'.17'}*(1.+tall*.6);
+    bend*=1.+tall*.55;float bl=length(bend);bend*=min(1.,1.15/max(bl,.01));bl=min(bl,1.15);float tt=t*t;
     float off=r0*sqrt(fract(id*.37+aR.x));
-    transformed=vec3(gp.x,hy-.04,gp.y)+vec3(sd.x*position.x*w+bd.x*off,0.,sd.y*position.x*w+bd.y*off)+vec3(bend.x*tt*hh*.9,t*hh*(1.-bl*bl*.42*tt),bend.y*tt*hh*.9);
+    transformed=vec3(gp.x,hy-.04,gp.y)+vec3(sd.x*position.x*w+bd.x*off,0.,sd.y*position.x*w+bd.y*off)+vec3(bend.x*tt*hh*.9,t*hh*(1.-bl*bl*(.36+.1*tall)*tt),bend.y*tt*hh*.9);
     vec3 cA=mix(kField(gp),vec3(.30,.245,.125)*mix(.82,1.12,aR.w),smoothstep(.4,.6,tall));cA*=.88+.24*fract(id*.5+aR.z);
     vCol=cA*mix(.55,1.,ao)*(1.+vec3(1.,.42,.12)*texture2D(uL,gu).r*uFire*3.);vTip=t+gust*.08;}`)
     .replace('#include <project_vertex>','vWP=transformed;\n#include <project_vertex>');
@@ -118,13 +118,13 @@ const grassU={near:24,uGL:{near:{value:24},far:{value:64}},uGC:{near:{value:new 
 function patchGeo(kind,n,L,blades,seed,seg=1){return memo('gg'+kind+n+L+seg,()=>{const g=new THREE.InstancedBufferGeometry(),P=[],I=[],r=makeRng(seed);
   for(let b=0;b<blades;b++){const i=P.length/3;
     if(kind==='near'){const[T,W]={2:[[0,.55],[1,.75]],3:[[0,.4,.73],[.9,.95,.6]],4:[[0,.3,.58,.82],[.85,1,.78,.48]]}[seg];T.forEach((t,k)=>P.push(-W[k],t,b+.5,W[k],t,b+.5));P.push(0,1,b+.5);for(let k=0;k+1<seg;k++){const a=i+k*2;I.push(a,a+1,a+3,a,a+3,a+2);}const e=i+seg*2;I.push(e-2,e-1,e);}
-    else{P.push(-1,0,b+.5,1,0,b+.5,0,1,b+.5);I.push(i,i+1,i+2);}}
+    else if(seg>1){P.push(-.8,0,b+.5,.8,0,b+.5,-.7,.55,b+.5,.7,.55,b+.5,0,1,b+.5);I.push(i,i+1,i+3,i,i+3,i+2,i+2,i+3,i+4);}else{P.push(-1,0,b+.5,1,0,b+.5,0,1,b+.5);I.push(i,i+1,i+2);}}
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);
   const O=new Float32Array(n*4),R=new Float32Array(n*4),m=Math.ceil(Math.sqrt(n));for(let i=0;i<n;i++){O[i*4]=((i%m)+r.next())/m*L;O[i*4+1]=(Math.floor(i/m)+r.next())/m*L;O[i*4+2]=r.next();for(let k=0;k<4;k++)R[i*4+k]=r.next();}
   g.setAttribute('aO',new THREE.InstancedBufferAttribute(O,4));g.setAttribute('aR',new THREE.InstancedBufferAttribute(R,4));g.instanceCount=n;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);return g;});}
 export function buildGrass(L,group,q){
-  const N={baixa:[550,5,1500],media:[1200,7,3000],alta:[2400,8,6400]}[q],bl=24,cl={baixa:48,media:64,alta:84}[q];
-  const a=new THREE.Mesh(patchGeo('near',N[0],bl,N[1],5,{baixa:2,media:3,alta:4}[q]),grassMat('near')),b=new THREE.Mesh(patchGeo('far',N[2],cl,5,6),grassMat('far'));
+  const N={baixa:[500,5,1100],media:[1100,7,2400],alta:[2200,9,5200]}[q],bl=24,cl={baixa:48,media:64,alta:84}[q];
+  const a=new THREE.Mesh(patchGeo('near',N[0],bl,N[1],5,{baixa:2,media:3,alta:4}[q]),grassMat('near')),b=new THREE.Mesh(patchGeo('far',N[2],cl,q==='baixa'?4:5,6,q==='baixa'?1:2),grassMat('far'));
   for(const m of[a,b]){m.frustumCulled=false;m.receiveShadow=true;m.matrixAutoUpdate=false;group.add(m);}
   return{update(cam){grassU.uGL.far.value=cl;const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,fx=-e[8]/l,fz=-e[10]/l;grassU.uGC.near.value.set(cam.position.x+fx*bl*.4,cam.position.z+fz*bl*.4);grassU.uGC.far.value.set(cam.position.x+fx*cl*.42,cam.position.z+fz*cl*.42);}};
 }

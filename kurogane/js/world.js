@@ -5,6 +5,7 @@ import {createLayout,nav,LOTS,NN,NH} from './world_layout.js';
 import {getTextures,solidMaterial,U} from './world_mat.js';
 import {buildTerrain} from './terrain.js';
 import {buildProps} from './props.js';
+import {Geo} from './world_geo.js';
 import {buildFlora,buildGrass} from './world_flora.js';
 import {createSky,skyPreset} from './sky.js';
 import {createAmbient} from './world_fx.js';
@@ -13,6 +14,7 @@ import {createHomeBuildings} from './world_home.js';
 import {createBreakables} from './world_break.js';
 
 export function createWorld(G,o){
+  Geo.hq=G.quality!=='baixa';
   const kind=o.kind||'mission',q=G.quality,scene=G.scene,oldFog=scene.fog,oldBg=scene.background;
   const L=createLayout({kind,seed:o.seed>>>0,stage:o.stage||1,missionType:o.missionType||'caca',yields:kind==='mission'?G.run?.path?.yields||[]:[]}),group=new THREE.Group();group.name='mundo';
   getTextures(G.renderer);
@@ -45,7 +47,7 @@ export function createWorld(G,o){
     const p=G.player;if(p){const k=col.inside(p.pos.x,p.pos.z,.42);if(k){const s=w.freeSpot(p.pos.x,p.pos.z,8);p.pos.x=s.x;p.pos.z=s.z;}p.pos.y=L.heightAt(p.pos.x,p.pos.z);p.rig?.root?.position.copy(p.pos);}}
   let ren=null;const SF=new THREE.Vector3(1,0,-1);
   if(kind==='sanctuary'){
-    try{ren=createCharacter(G,'ren',{variant:0});scene.add(ren.root);const x=-.95,z=-3.9;ren.root.position.set(x,L.heightAt(x,z),z);ren.root.rotation.y=.16;ren.play?.('kneel',{dur:1.4,loop:true});}catch(e){console.error('ren',e);ren=null;}
+    try{ren=createCharacter(G,'ren',{variant:0});scene.add(ren.root);const x=-.95,z=-3.9;ren.root.position.set(x,L.heightAt(x,z),z);ren.root.rotation.y=.16;ren.locomotion?.(0,0);}catch(e){console.error('ren',e);ren=null;}
     const y=L.heightAt(-.2,-9.4);
     // paisagem: Ren à direita do centro, menu à esquerda; retrato: Ren no alto, menu embaixo
     const wide={pos:[.35,y+1.15,-8.3],look:[1.55,y+2.35,0]},tall={pos:[-.5,y+1.5,-9.8],look:[-.35,y+.6,0]};

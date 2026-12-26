@@ -71,7 +71,9 @@ export class Builder{
   lathe(prof,o){const n=prof.length-1;this.surf(o.nu||12,n,(u,v)=>{const p=prof[Math.round(v*n)],a=u*TAU,k=o.shape?o.shape(u,v):1;return[Math.sin(a)*p[0]*k,p[1],Math.cos(a)*p[0]*k*(o.flat||1)];},{...o,closed:true});}
   // fita (cabelo, faixas): pontos, largura(t), direção da largura, leve curvatura
   ribbon(pts,wid,side,o){const cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),false,'centripetal');const A=new THREE.Vector3(),T=new THREE.Vector3(),X=new THREE.Vector3(...side).normalize(),N=new THREE.Vector3();
-    const n=o.nv||8,q=o.nu||2,b=o.bow??.25;this.surf(q,n,(u,v)=>{cv.getPoint(v,A);cv.getTangent(v,T);N.crossVectors(T,X).normalize();const w=wid(v),s=(u-.5)*2,k=(1-s*s)*w*b;return[A.x+X.x*s*w+N.x*k,A.y+X.y*s*w+N.y*k,A.z+X.z*s*w+N.z*k];},{uv:[wid(.4)*2,cv.getLength()],...o});}
+    const n=o.nv||8,q=o.nu||2,b=o.bow??.25;
+    if(o.th){this.surf(o.nu||6,n,(u,v)=>{cv.getPoint(v,A);cv.getTangent(v,T);N.crossVectors(T,X).normalize();const w=wid(v),a=u*TAU,s=Math.cos(a),k=(1-s*s)*w*b+Math.sin(a)*o.th*(1-.6*S(.8,1,v));return[A.x+X.x*s*w+N.x*k,A.y+X.y*s*w+N.y*k,A.z+X.z*s*w+N.z*k];},{uv:[wid(.4)*2,cv.getLength()],...o,closed:true});return;}
+    this.surf(q,n,(u,v)=>{cv.getPoint(v,A);cv.getTangent(v,T);N.crossVectors(T,X).normalize();const w=wid(v),s=(u-.5)*2,k=(1-s*s)*w*b;return[A.x+X.x*s*w+N.x*k,A.y+X.y*s*w+N.y*k,A.z+X.z*s*w+N.z*k];},{uv:[wid(.4)*2,cv.getLength()],...o});}
   build(){const g=new THREE.BufferGeometry(),F=(a,n)=>new THREE.Float32BufferAttribute(a,n);
     g.setAttribute('position',F(this.p,3));g.setAttribute('normal',F(this.n,3));g.setAttribute('uv',F(this.uv,2));g.setAttribute('color',F(this.c,3));
     g.setAttribute('amat',new THREE.Uint8BufferAttribute(this.m.map((x,i)=>i%4===2?x*25:Math.round(Math.min(1,Math.max(0,x))*255)),4,true));

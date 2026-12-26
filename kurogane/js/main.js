@@ -1,0 +1,244 @@
+// Orquestração: laço principal, câmera e fluxo da partida.
+import * as THREE from 'three';
+import {Bus,makeRng,clamp,damp,dampAngle,angleDelta} from './util.js';
+import {createInput} from './input.js';
+import {lookFor} from './style.js';
+import {createPost} from './post.js';
+import {createWorld} from './world.js';
+import {createMission,rollPaths} from './missions.js';
+import {createPlayer} from './player.js';
+import {updateEnemies} from './enemies.js';
+import {spawnBoss} from './boss.js';
+import {createProjectiles} from './combat.js';
+import {rollBlessings,applyBlessing,defaultMods} from './blessings.js';
+import {createFX} from './fx.js';
+import {createUI} from './ui.js';
+import {createAudio} from './audio.js';
+import {createMeta} from './meta.js';
+import * as STORY from './story.js';
+import {createHome} from './home.js';
+import {createHomeScene} from './home_scene.js';
+import {spawnAlly,updateAllies} from './ally.js';
+import {createCloud} from './cloud.js';
+import {MAT} from './home_data.js';
+import {createCutscene} from './cutscene.js';
+
+const TEST=window.__TEST||null;
+const canvas=document.getElementById('game');
+const G=window.__G={state:'boot',time:0,bus:new Bus(),enemies:[],allies:[],atHome:false,run:null,world:null,mission:null,player:null,STORY};
+G.isTouch=TEST?.touch??(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0);
+G.meta=createMeta(G);G.settings=G.meta.settings;G.home=createHome(G);G.cloud=createCloud(G);
+const auto=()=>G.isTouch?'media':'alta';
+G.quality=TEST?.quality||(['baixa','media','alta'].includes(G.settings.quality)?G.settings.quality:auto());
+const renderer=G.renderer=new THREE.WebGLRenderer({canvas,antialias:G.quality==='baixa',powerPreference:'high-performance'});
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+G.scene=new THREE.Scene();G.camera=new THREE.PerspectiveCamera(58,1,.1,900);
+let post,dynScale=1;
+function resize(){
+  const cap={baixa:1.5,media:2,alta:2}[G.quality];
+  renderer.setPixelRatio(TEST?1:Math.min(devicePixelRatio||1,cap)*dynScale);
+  renderer.setSize(innerWidth,innerHeight,false);
+  G.camera.aspect=innerWidth/innerHeight;G.camera.fov=innerWidth<innerHeight?72:58;G.camera.updateProjectionMatrix();post?.rebuild();
+}
+resize();post=createPost(G);addEventListener('resize',resize);
+G.setQuality=q=>{G.settings.quality=q;G.quality=q==='auto'?auto():q;dynScale=1;resize();G.meta.save();};
+
+let stopT=0,slowT=0,slowS=1,hurt=0,shake=0,kick=0;
+G.hitstop=s=>{stopT=Math.max(stopT,Math.min(s,.18));};
+G.slowmo=(s,t)=>{slowS=s;slowT=t;};
+G.cam={yaw:Math.PI,pitch:.16,dist:4.6,target:null,shake(a){if(G.settings.shake!==false)shake=Math.min(1.2,Math.max(shake,a));},kick(a){kick=a;}};
+G.input=createInput(G,canvas);G.fx=createFX(G);G.audio=createAudio(G);G.projectiles=createProjectiles(G);G.ui=createUI(G);
+G.bus.on('player:hit',()=>{hurt=1;});
+G.cutscene=createCutscene(G);
+
+const eye=new THREE.Vector3(),head=new THREE.Vector3(),look=new THREE.Vector3();const shotP=new THREE.Vector3(),shotL=new THREE.Vector3();let camD=4.6,menuT=0,shotW=0;
+function camera(dt){
+  const c=G.camera,p=G.player,k=G.cam;
+  if(G.state==='cut'&&G.cutscene.camera(c))return;
+  if(!p||G.state==='title'||G.state==='sanctuary'){
+    const a=G.world?.camAnchor;if(a){menuT+=dt;c.position.set(a.pos[0]+Math.sin(menuT*.13)*.7,a.pos[1]+Math.sin(menuT*.21)*.14,a.pos[2]);c.lookAt(a.look[0],a.look[1],a.look[2]);}return;}
+  const inp=G.input,s=.0026*(G.settings.sens||1);
+  if(G.state==='play'){
+    const live=inp.look.x||inp.look.y;
+    if(k.target&&(!k.target.alive))k.target=null;
+    if(k.target){const t=k.target.pos;const d=Math.hypot(t.x-p.pos.x,t.z-p.pos.z);
+      k.yaw=dampAngle(k.yaw,Math.atan2(t.x-p.pos.x,t.z-p.pos.z),7,dt);k.pitch=damp(k.pitch,clamp(.34-d*.018,.1,.34),4,dt);}
+    else{k.yaw-=inp.look.x*s;k.pitch=clamp(k.pitch+inp.look.y*s*(G.settings.invertY?-1:1),-.5,1.15);
+      if(!live&&G.isTouch&&inp.move.y>.3&&!p.aiming)k.yaw+=angleDelta(k.yaw,k.yaw-inp.move.x*.9)*dt;}
+  }
+  const aim=p.aiming?1:0,want=aim?2.5:k.dist*(k.target?.kind==='boss'?1.42:1);
+  camD=damp(camD,want,8,dt);
+  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=aim?.55:.32;
+  const tx=p.pos.x-fz*side,tz=p.pos.z+fx*side,ty=p.pos.y+(p.height||1.8)*.88;
+  const f=dt?1-Math.exp(-18*dt):1;head.x+=(tx-head.x)*f;head.y+=(ty-head.y)*(dt?1-Math.exp(-10*dt):1);head.z+=(tz-head.z)*f;
+  if(head.distanceToSquared(look.set(tx,ty,tz))>36)head.set(tx,ty,tz);
+  eye.set(head.x-fx*cp*camD,head.y+Math.sin(k.pitch)*camD,head.z-fz*cp*camD);
+  const w=G.world;if(w){const fr=w.cameraClamp?w.cameraClamp(head,eye):1;if(fr<1)eye.lerpVectors(head,eye,Math.max(.18,fr));eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+.35);}
+  c.position.copy(eye);look.set(head.x+fx*8*cp,head.y-Math.sin(k.pitch)*8,head.z+fz*8*cp);c.lookAt(look);
+  // enquadramento especial pedido pelo combate: G.cam.shot={x,y,z,lx,ly,lz,w}
+  const sh=k.shot;shotW=damp(shotW,sh?sh.w:0,sh?9:6,dt||.016);if(sh){shotP.set(sh.x,sh.y,sh.z);shotL.set(sh.lx,sh.ly,sh.lz);if(w){const fr=w.cameraClamp?w.cameraClamp(shotL,shotP):1;if(fr<1)shotP.lerpVectors(shotL,shotP,Math.max(.3,fr));shotP.y=Math.max(shotP.y,w.heightAt(shotP.x,shotP.z)+.3);}}
+  if(shotW>.002){const e=shotW*shotW*(3-2*shotW);c.position.lerp(shotP,e);look.lerp(shotL,e);c.lookAt(look);}
+  shake=Math.max(0,shake-dt*2.6);kick=damp(kick,0,9,dt);
+  if(shake>0){const q=shake*shake*.22;c.position.x+=(Math.random()-.5)*q;c.position.y+=(Math.random()-.5)*q;c.rotation.z+=(Math.random()-.5)*q*.12;}
+  const fov=(innerWidth<innerHeight?72:58)-(aim?10:0)+kick*6;if(Math.abs(c.fov-fov)>.05){c.fov=damp(c.fov,fov,10,dt||.016);c.updateProjectionMatrix();}
+}
+G.snapCamera=()=>{const p=G.player;if(p){G.cam.yaw=p.yaw;G.cam.pitch=.14;G.cam.target=null;head.set(1e4,0,0);camera(0);}};
+
+let fail=0;
+function guard(name,f){try{f();}catch(e){if(fail++<12)console.error(name,e);}}
+function step(raw){
+  raw=Math.min(raw,.05);G.input.poll();
+  let dt=raw;if(slowT>0){slowT-=raw;dt*=slowS;}if(stopT>0){stopT-=raw;dt*=.04;}
+  G.time+=dt;
+  if(G.state==='play'){
+    G.run.time+=raw;
+    guard('player',()=>G.player.update(dt));if(!G.atHome){guard('enemies',()=>updateEnemies(G,dt));guard('allies',()=>updateAllies(G,dt));}
+    guard('proj',()=>G.projectiles.update(dt));guard('mission',()=>G.mission?.update(dt));
+    if(G.input.pressed('pause'))pauseGame();
+  }else if(G.state==='cut'){guard('cut',()=>G.cutscene.update(dt));
+  }else if(['dialog','dead','victory','choice'].includes(G.state)){
+    guard('rigs',()=>{G.player?.rig?.update(dt);for(const e of G.enemies)e.rig?.update(dt);for(const a of G.allies)a.rig?.update(dt);if(G.atHome)G.mission?.idle?.(dt);});
+  }
+  if(G.state!=='paused'){guard('world',()=>G.world?.update(dt,G.player?G.player.pos:G.camera.position));guard('fx',()=>G.fx.update(dt));}
+  guard('cam',()=>camera(raw));guard('ui',()=>G.ui.update(raw));guard('audio',()=>G.audio.update(raw));
+  hurt=Math.max(0,hurt-raw*1.8);G.input.endFrame();
+}
+const render=()=>{const p=G.player,low=p&&G.state==='play'&&p.hp<p.maxHp*.3?.35+.15*Math.sin(G.time*5):0;post.render(Math.max(hurt,low));};
+let last=0,sdt=1/60,ema=1/60,calm=0;const perf={n:0,t:0,worst:0,slow:0};G.perf=perf;
+// Ritmo de quadros: o passo é suavizado para o movimento não tremer, e a resolução sobe ou desce aos poucos.
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(document.hidden||raw<=0)return;
+  if(raw<.1){sdt+=(raw-sdt)*.22;if(Math.abs(raw-sdt)>sdt*.6)sdt=raw;}else sdt=raw;
+  step(sdt);render();
+  if(G.state==='play'&&raw<.25){ema+=(raw-ema)*.04;calm-=raw;perf.n++;perf.t+=raw;perf.worst=Math.max(perf.worst,raw);if(raw>1/28)perf.slow++;
+    if(calm<=0){if(ema>1/45&&dynScale>.62){dynScale=Math.max(.62,dynScale*(ema>1/30?.82:.9));calm=1.6;resize();}
+      else if(ema>1/32&&G.quality!=='baixa'&&(G.settings.quality||'auto')==='auto'){G.quality='baixa';dynScale=.8;calm=3;resize();}
+      else if(ema<1/57&&dynScale<1){dynScale=Math.min(1,dynScale*1.06);calm=6;resize();}else calm=.5;}}}
+G.perfInfo=()=>({fps:Math.round(perf.n/Math.max(.001,perf.t)),lentos:+(100*perf.slow/Math.max(1,perf.n)).toFixed(1),pior:Math.round(perf.worst*1000),w:renderer.domElement.width,h:renderer.domElement.height,dpr:+(devicePixelRatio||1).toFixed(2),escala:+dynScale.toFixed(2),q:G.quality});
+
+const until=f=>new Promise(r=>{const off=setInterval(()=>{if(f()){clearInterval(off);r();}},TEST?.fast?4:50);});
+const tick=()=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,30));
+function clearStage(){
+  G.cam.target=null;G.cam.shot=null;G.focus=0;shotW=0;G.ui.boss(null);G.ui.setPrompt(null);G.mission?.dispose();G.mission=null;
+  for(const e of G.enemies.slice())guard('dispose',()=>e.dispose());G.enemies.length=0;
+  for(const a of G.allies.slice())guard('ally',()=>a.dispose());G.allies.length=0;
+  G.projectiles.clear();G.fx.clear();G.player?.dispose();G.player=null;G.world?.dispose();G.world=null;slowT=stopT=0;
+}
+async function enterHome(){
+  clearStage();G.atHome=true;G.leaveHome=false;newRun(G.home.data.day);G.run.stage=0;
+  const T=['aurora','dia','entardecer','noite'][G.home.data.day%4];
+  G.look=lookFor(T,'limpo','home');G.world=createWorld(G,{kind:'home',seed:7,stage:0,time:T,weather:'limpo',home:G.home});const s=G.world.spawn;
+  G.player=createPlayer(G,{x:s.x,z:s.z,yaw:s.yaw});G.mission=createHomeScene(G,{world:G.world});
+  G.audio.ambience({time:T,weather:'limpo',kind:'home'});await tick();G.snapCamera();
+}
+G.bus.on('home:change',d=>{if(G.atHome)guard('home',()=>G.world?.refreshHome?.(d));G.cloud.push();});
+async function sanctuaryScene(){clearStage();G.look=lookFor('entardecer','limpo','sanctuary');G.world=createWorld(G,{kind:'sanctuary',seed:7,stage:0,time:'entardecer',weather:'limpo'});G.audio.ambience({time:'entardecer',weather:'limpo',kind:'sanctuary'});await tick();}
+function newRun(seed){
+  seed=seed??((Date.now()^(Math.random()*1e9))>>>0);const st=G.meta.stats();
+  G.run={seed,rng:makeRng(seed),stage:0,kills:0,echoes:0,time:0,blessings:[],mods:defaultMods(),hp:null,flasks:null,arrows:null,revive:st.revive||0,path:null,mats:{},companion:null};
+}
+function buildStage(o){
+  clearStage();const boss=o.kind==='arena';G.run.path=o;
+  G.world=createWorld(G,{kind:o.kind||'mission',seed:o.seed,stage:G.run.stage,missionType:o.type,time:o.time,weather:o.weather});
+  const s=G.world.spawn;G.player=createPlayer(G,{x:s.x,z:s.z,yaw:s.yaw});
+  G.audio.ambience({time:o.time,weather:o.weather,kind:o.kind||'mission'});
+  if(!boss)G.mission=createMission(G,{type:o.type,stage:G.run.stage,seed:o.seed,world:G.world,modifier:o.modifier});
+  // aluno que acompanha: entra ao lado, com a vida que sobrou da fase anterior
+  const c=G.run.companion;if(c&&!c.fell){const f=[Math.cos(s.yaw),-Math.sin(s.yaw)],q=G.world.resolveCircle(s.x+f[0]*1.6,s.z+f[1]*1.6,.4);guard('ally',()=>{c.ally=spawnAlly(G,{student:c.student,x:q.x,z:q.z,yaw:s.yaw,hp:c.hp});});}
+  G.look=lookFor(o.time,o.weather,o.kind);G.snapCamera();
+}
+// materiais recolhidos na jornada (trilhas rendem mais do que prometem; aluno curioso rende mais)
+G.loot=(id,n,pos)=>{if(!G.run||!MAT[id]||!(n>0))return 0;const y=G.run.path?.yields?.includes(id)?1.6:1,c=G.run.companion&&!G.run.companion.fell&&G.run.companion.student.trait==='curioso'?1.1:1;
+  const v=n*(MAT[id].boss?1:y*c*(G.run.bell?.loot||1)*(G.home.effects().loot||1)),w=Math.max(1,Math.floor(v)+(G.run.rng.next()<v%1?1:0));G.run.mats[id]=(G.run.mats[id]||0)+w;G.bus.emit('loot',{id,n:w,pos});return w;};
+let atStation=false;
+G.openStation=async id=>{if(atStation||G.state!=='play')return;atStation=true;G.state='choice';G.input.reset();G.input.unlockPointer();G.ui.setPrompt(null);
+  let r=null;try{r=await G.ui.station(id);}catch(e){console.error('station',e);}
+  G.input.reset();G.state='play';atStation=false;if(r&&r.action==='run')G.leaveHome=true;else G.input.lockPointer();};
+const talk=async lines=>{if(!lines||!lines.length)return;const s=G.state;G.state='dialog';G.input.reset();await G.ui.dialog(lines);G.input.reset();G.state=s;};
+async function pauseGame(){
+  if(G.state!=='play')return;G.state='paused';G.input.unlockPointer();G.audio.suspend(true);
+  const r=await G.ui.pause();G.audio.suspend(false);G.input.reset();
+  if(r==='quit'){G.quit=true;}G.state='play';if(r!=='quit')G.input.lockPointer();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!TEST)pauseGame();});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!G.isTouch&&!TEST&&G.state==='play'&&G.input.device==='kbm')pauseGame();});
+G.bus.on('enemy:death',()=>{if(G.run)G.run.kills++;});
+const summary=(boss,text)=>({kills:G.run.kills,time:G.run.time,echoes:G.run.echoes,stage:G.run.stage,blessings:G.run.blessings.slice(),boss,text});
+
+async function playRun(){
+  G.state='choice';G.quit=false;G.atHome=false;newRun();
+  G.home.startRun();const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
+  for(let stage=1;stage<=4;stage++){
+    G.run.stage=stage;let o;
+    if(stage<4){
+      const ps=rollPaths(G.run.rng.fork('p'+stage),stage,2);
+      if(stage===1&&!G.home.students.length&&!G.home.cands.length&&ps[0].type!=='resgate'){ps[0].type='resgate';ps[0].name='Vale da Lanterna Fria';}
+      if(stage===1)o=ps[0];else{G.state='choice';o=ps[await G.ui.choosePath(ps)];}
+    }else o={kind:'arena',seed:(G.run.seed^0x60F0)>>>0,time:'entardecer',weather:'nevoa',name:'Clareira do Portão de Ferro'};
+    await G.ui.fade(true,.4);G.ui.loading(.3,'A névoa redesenha a província…');await tick();
+    buildStage(o);G.ui.loading(1);await tick();G.ui.loading(null);
+    G.ui.hud(true);await G.ui.fade(false,.7);
+    if(stage<4){
+      G.state='play';G.audio.music('exploracao');G.ui.banner(o.name,G.mission.title,3.2);G.mission.start();
+      if(!G.meta.flags['m_'+o.type]){G.meta.flags['m_'+o.type]=1;G.meta.save();await talk(STORY.MISSION_LINES[o.type]);}
+      G.input.lockPointer();
+      await until(()=>G.quit||!G.player.alive||G.mission.status!=='active');
+      if(G.quit||!G.player.alive||G.mission.status==='failed')return endRun(false);
+      const p=G.player,co=G.run.companion;if(co&&!co.fell){if(co.ally)co.hp=co.ally.hp;if(co.student.trait==='gentil')p.heal(10);}
+      if(o.type==='resgate'){const c=G.home.makeCandidate(G.run.rng.fork('c'+stage),G.mission.candidate?.variant);G.home.addCandidate(c);G.run.newCand=c;}
+      G.run.hp=p.hp;G.run.flasks=p.flasks;G.run.arrows=p.arrows;
+      G.state='choice';G.input.unlockPointer();G.input.reset();G.audio.sfx('portal');
+      const id=await G.ui.chooseBlessing(rollBlessings(G.run.rng.fork('b'+stage),G.run,3));
+      applyBlessing(G,id);G.bus.emit('blessing',{id});
+    }else{
+      const boss=spawnBoss(G,{id:'goro',x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});
+      G.state='play';await talk(STORY.BOSS_INTRO.goro);
+      G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner('Gorō','O Portão de Ferro',3);G.input.lockPointer();
+      await until(()=>G.quit||!G.player.alive||!boss.alive);
+      if(G.quit||!G.player.alive)return endRun(false);
+      G.ui.boss(null);G.audio.music(null);await new Promise(r=>setTimeout(r,2600));
+      G.input.unlockPointer();await talk(STORY.BOSS_OUTRO.goro);return endRun(true);
+    }
+  }
+}
+async function endRun(win){
+  G.state=win?'victory':'dead';G.input.unlockPointer();G.audio.music(win?'vitoria':'morte');
+  if(!win&&!G.quit)await new Promise(r=>setTimeout(r,1800));
+  if(win){G.run.echoes+=60;G.loot('portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));}
+  const gain=Math.round(G.run.echoes);const s=summary(win?'goro':null,STORY.pickLine(G,win?STORY.VICTORY_LINES:STORY.DEATH_LINES));s.echoes=gain;
+  s.home=G.home.endRun({win,mats:G.run.mats,stage:G.run.stage,kills:G.run.kills,companion:G.run.companion});s.newCand=G.run.newCand||null;s.perf=G.perfInfo();G.meta.data.perf=s.perf;G.lastReport=s.home;
+  G.meta.add(gain);G.meta.recordRun(s);G.cloud.push(true);G.ui.hud(false);
+  if(!G.quit||win)await(win?G.ui.victory(s):G.ui.death(s));
+}
+async function main(){
+  G.ui.loading(.2,'Acendendo as lanternas…');await tick();
+  await sanctuaryScene();G.ui.loading(1);G.state='title';step(.016);render();G.ui.loading(null);
+  const cloud=G.cloud.sync().catch(()=>false);
+  await G.ui.title();G.audio.unlock();G.audio.music('titulo');
+  await Promise.race([cloud,new Promise(r=>setTimeout(r,TEST?0:4000))]);
+  // abertura: uma vez para cada save (também para quem já joga); a conversa ao acordar, só para quem começa agora
+  let wake=false;
+  if(!G.meta.flags.abertura){wake=!G.meta.data.stats.runs;G.meta.flags.abertura=1;G.meta.flags.intro=1;G.meta.save();await G.cutscene.play({first:true});}
+  for(;;){
+    G.state='choice';await G.ui.fade(true,.4);G.ui.loading(.4,'O sino chama de volta…');await tick();
+    await enterHome();G.ui.loading(1);await tick();G.ui.loading(null);G.audio.music('casa');G.ui.hud(true);
+    await G.ui.fade(false,.7);G.state='play';G.mission.start();
+    if(G.lastReport){const r=G.lastReport;G.lastReport=null;G.state='choice';await G.ui.homeReport(r);G.input.reset();G.state='play';}
+    if(wake){wake=false;await talk(STORY.WAKE);}
+    if(!G.meta.flags.casa){G.meta.flags.casa=1;G.meta.save();await talk(STORY.HOME_INTRO);}
+    G.quit=false;G.input.lockPointer();await until(()=>G.leaveHome||G.quit);
+    G.input.unlockPointer();
+    if(G.replayIntro){G.replayIntro=false;G.quit=false;await G.ui.fade(true,.4);clearStage();await G.cutscene.play({first:false});continue;}
+    if(G.quit){G.quit=false;continue;}
+    G.ui.hud(false);
+    try{await playRun();}catch(e){console.error('run',e);}
+  }
+}
+window.__step=(dt=1/60,n=1)=>{for(let i=0;i<n;i++)step(dt);};window.__render=render;
+window.__home=async()=>{await enterHome();G.ui.loading(null);G.state='play';G.ui.hud(true);G.mission.start();return true;};
+window.__start=(o={})=>{G.atHome=false;newRun(o.seed??1234);if(o.bell!=null)G.home.data.bell={max:10,cur:o.bell};G.home.startRun();G.run.stage=o.stage||1;if(o.student)G.run.companion={student:o.student,id:o.student.id,kills:0,fell:false,hp:null,ally:null};G.ui.loading(null);
+  const q=Object.assign({kind:'mission',type:'caca',time:'dia',weather:'limpo',seed:o.seed??1234,modifier:null},o);buildStage(q);
+  if(q.kind==='arena'){const b=spawnBoss(G,{id:'goro',x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});G.ui.boss(b);G.bus.emit('boss:start',{boss:b});}
+  G.state='play';G.ui.hud(true);G.mission?.start();return true;};
+if(TEST?.manual){G.ui.loading(null);window.__ready=true;}
+else{if(TEST?.fast)setInterval(()=>{for(let i=0;i<TEST.fast;i++){TEST.bot?.(G);step(1/60);}},4);else requestAnimationFrame(t=>{last=t;loop(t);});if(!TEST||TEST.flow!==false)main();window.__ready=true;}

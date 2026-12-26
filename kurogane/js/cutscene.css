@@ -1,0 +1,18 @@
+/* abertura: faixas de cinema, legenda de Tae e botão de pular */
+.cut{position:fixed;inset:0;z-index:60;touch-action:none;cursor:pointer;--bar:9vh;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);color:#f2e8d0;font-family:'Zen Kaku Gothic New',system-ui,sans-serif}
+.cut [hidden]{display:none!important}
+.cut-black{position:absolute;inset:0;background:#050809}
+.cut-bar{position:absolute;left:0;right:0;height:calc(var(--bar) + var(--st));background:#000}
+.cut-bar.top{top:0}
+.cut-bar.bot{bottom:0;height:calc(var(--bar) + var(--sb))}
+.cut-cap{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;text-align:center;padding:46px calc(20px + var(--sr)) calc(12px + var(--sb)) calc(20px + var(--sl));background:linear-gradient(transparent,rgba(0,0,0,.72) 40%,#000 100%);pointer-events:none}
+.cut-cap small,.cut-big small{font:700 14px/1.2 'Shippori Mincho','Noto Serif CJK JP',serif;letter-spacing:.14em;color:#d6bd86;margin-bottom:4px}
+.cut-cap p,.cut-big p{margin:0;max-width:34em;font:500 clamp(17px,4.8vmin,23px)/1.42 'Shippori Mincho','Noto Serif CJK JP',serif;text-shadow:0 1px 3px #000,0 0 12px #000;text-wrap:balance}
+.cut-big{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:calc(var(--bar) + 8px) calc(24px + var(--sr)) calc(var(--bar) + 8px) calc(24px + var(--sl));pointer-events:none}
+.cut-big p{font-size:clamp(22px,7vmin,34px);max-width:24em;line-height:1.5}
+.cut-skip{position:absolute;top:calc(6px + var(--st));right:calc(10px + var(--sr));min-width:84px;min-height:44px;padding:6px 18px;font:700 15px/1 'Zen Kaku Gothic New',system-ui,sans-serif;color:#f2e8d0;background:rgba(10,18,17,.78);border:1px solid rgba(214,189,134,.55);border-radius:8px;cursor:pointer;touch-action:manipulation}
+.cut-skip:focus-visible{outline:2px solid #d6bd86;outline-offset:2px}
+.cut-cap.in,.cut-big.in{animation:cut-in .5s ease-out both}
+@keyframes cut-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (orientation:portrait){.cut{--bar:11vh}.cut-cap{padding-bottom:calc(5vh + var(--sb))}}
+@media (prefers-reduced-motion:reduce){.cut-cap.in,.cut-big.in{animation:none}}

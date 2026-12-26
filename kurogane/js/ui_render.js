@@ -1,0 +1,22 @@
+// Retratos e armas desenhados com os próprios modelos do jogo, uma vez cada, em cache. Se algo falhar, a tela usa o ícone.
+import * as THREE from 'three';
+import {createCharacter} from './characters.js';
+import {weaponGeo} from './char_models.js';
+import {charMaterial} from './char_mat.js';
+const cache=new Map();let sc=null,cam=null,sun=null;
+const aces=x=>{x*=.95;return Math.min(1,Math.max(0,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));},srgb=x=>x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055;
+const LUT=new Uint8Array(4097);for(let i=0;i<4097;i++)LUT[i]=Math.round(255*srgb(aces(i/4096*4)));
+function shoot(G,w,h){const r=G.renderer,rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.FloatType,samples:4}),old=r.getRenderTarget(),c=new THREE.Color(),a=r.getClearAlpha(),su=r.shadowMap.autoUpdate;r.getClearColor(c);const c2=document.createElement('canvas');c2.width=w;c2.height=h;
+  try{r.shadowMap.autoUpdate=false;r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(sc,cam);const px=new Float32Array(w*h*4);r.readRenderTargetPixels(rt,0,0,w,h,px);const x=c2.getContext('2d'),im=x.createImageData(w,h),d=im.data;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const s=((h-1-j)*w+i)*4,o=(j*w+i)*4,al=Math.min(1,px[s+3]);for(let k=0;k<3;k++)d[o+k]=LUT[Math.min(4096,Math.max(0,(al>0?px[s+k]/al:0)*1024|0))];d[o+3]=al*255;}x.putImageData(im,0,0);}
+  finally{r.setRenderTarget(old);r.setClearColor(c,a);r.shadowMap.autoUpdate=su;rt.dispose();}return c2;}
+function stage(){if(sc)return;sc=new THREE.Scene();sc.fog=new THREE.Fog(0x93a7b5,90,200);sun=new THREE.DirectionalLight(0xffe0b4,3.1);sun.position.set(2.5,3,4);const rim=new THREE.DirectionalLight(0x9fc4e0,2.2);rim.position.set(-3,2.5,-3);sc.add(sun,rim,new THREE.HemisphereLight(0xb8cfe4,0x4a3c30,1.35));cam=new THREE.PerspectiveCamera(20,1,.1,50);}
+// devolve o quadro na hora e pinta depois, um por quadro de tela: abrir uma estação nunca trava
+const queue=[];let busy=false;const paint=(o,c)=>o.getContext('2d').drawImage(c,0,0);
+function pump(){const j=queue.shift();if(!j){busy=false;return;}if(j.els.some(o=>o.isConnected)){try{stage();const c=j.f();cache.set(j.k,c);if(cache.size>40)cache.delete(cache.keys().next().value);for(const o of j.els){paint(o,c);o.classList.add('rdy');}}catch(e){console.warn('retrato',e.message);}}requestAnimationFrame(pump);}
+function get(k,w,h,f){const o=document.createElement('canvas');o.width=w;o.height=h;o.className='shot';const c=cache.get(k);if(c){paint(o,c);o.classList.add('rdy');return o;}const j=queue.find(q=>q.k===k);if(j)j.els.push(o);else queue.push({k,f,els:[o]});if(!busy){busy=true;requestAnimationFrame(pump);}return o;}
+// busto de um aluno (ou outro personagem)
+export const portrait=(G,kind,variant=0,train='espada')=>get(`p${kind}${variant}`,224,224,()=>{const g={...G,scene:sc,camera:cam,world:null},rig=createCharacter(g,kind,{variant});rig.setArmed(false);sc.add(rig.root);rig.root.rotation.y=.42;const H=1.655*rig.scale;cam.aspect=1;cam.fov=14.5;cam.position.set(0,H+.02,2.15);cam.lookAt(.01,H-.045,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();for(let i=0;i<30;i++)rig.update(1/60);const c=shoot(g,224,224);rig.dispose();return c;});
+// Ren de corpo inteiro com o equipamento escolhido
+export const fullbody=(G,main,arco,armor)=>get(`f${main.id}|${arco?.id}|${armor?.id||''}`,326,440,()=>{const g={...G,scene:sc,camera:cam,world:null},rig=createCharacter(g,'ren',{weapon:main,bow:arco,armor});sc.add(rig.root);rig.root.rotation.y=.62;rig.setArmed(true);cam.aspect=.74;cam.fov=22;cam.position.set(0,1.25,5.9);cam.lookAt(.02,1.05,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();for(let i=0;i<50;i++){rig.setArmed(true);rig.update(1/60);}const c=shoot(g,326,440);rig.dispose();return c;});
+// arma deitada, ponta à direita
+export const weaponArt=(G,w)=>get('w'+w.id,440,w.slot==='arco'?150:120,()=>{const g=weaponGeo(w),m=charMaterial();m.userData.U.uSky.value.set(.55,.66,.76);const o=new THREE.Mesh(g,m),[a,b]=g.userData.span,L=b-a;const piv=new THREE.Group();o.position.y=-(a+b)/2;piv.add(o);piv.rotation.set(0,w.slot==='arco'?-Math.PI/2:Math.PI/2,0);const tilt=new THREE.Group();tilt.add(piv);tilt.rotation.z=-Math.PI/2+(w.slot==='arco'?.10:.13);sc.add(tilt);const W=440,H=w.slot==='arco'?150:120;cam.aspect=W/H;cam.fov=16;const d=L*1.03/(2*Math.tan(8*Math.PI/180)*cam.aspect);cam.position.set(0,0,d);cam.lookAt(0,0,0);cam.near=.05;cam.updateProjectionMatrix();cam.updateMatrixWorld();o.updateMatrixWorld(true);const c=shoot({...G},W,H);sc.remove(tilt);m.dispose();return c;});

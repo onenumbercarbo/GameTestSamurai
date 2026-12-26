@@ -1,0 +1,71 @@
+// Progresso permanente: ecos, melhorias do Santuário, crônicas, estatísticas e configurações.
+import {CHRONICLES} from './story.js';
+import {newHome,sanitizeHome,veteranHome} from './home.js';
+export const KEY='kurogane.v1',VER=3;// versões antigas ainda abertas em outra aba não sobrescrevem a nuvem quando veem um número maior; a chave não muda: saves da primeira versão (v:1, sem casa) são migrados ao carregar
+const U=(id,name,icon,desc,costs)=>({id,name,icon,desc,max:costs.length,costs,cost:l=>costs[Math.max(0,l|0)]??Infinity});
+// Uma partida rende de ~20 a ~150 ecos: a primeira compra sai cedo, a árvore inteira pede umas 35 partidas.
+export const UPGRADES=[
+  U('corpo','Corpo de Cedro','vida','+12 de vida máxima por nível.',[25,45,75,110,160]),
+  U('folego','Fôlego da Encosta','folego','+10 de fôlego máximo por nível.',[20,40,65,95,140]),
+  U('lamina','Fio Paciente','espada','+6% de dano com todas as armas por nível.',[35,65,105,155,220]),
+  U('cabaca','Cabaça de Tae','frasco','+1 frasco de cura por nível. O gosto não melhora.',[80,220]),
+  U('aljava','Aljava Funda','flecha','+4 flechas por nível.',[25,50,90]),
+  U('pulso','Pulso Firme','aparar','A janela de aparar cresce 0,02 s por nível.',[60,120,200]),
+  U('incenso','Incenso dos Ausentes','eco','+10% de ecos recolhidos por nível.',[40,80,130,190]),
+  U('sino','Segunda Badalada','sino','Uma vez por partida, você se levanta no lugar onde caiu.',[350])
+];
+const defSettings=()=>({master:.9,music:.7,sfx:.9,sens:1,invertY:false,quality:'auto',shake:true});
+const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[]});
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+const num=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
+const strs=(v,n)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<60))].slice(0,n):[];
+const flagsOf=(v,n=800)=>{const o={};for(const k of Object.keys(obj(v)).slice(0,n))if(k!=='__proto__'&&['number','boolean','string'].includes(typeof v[k]))o[k]=v[k];return o;};
+// campos que esta versão não conhece passam adiante intactos (até 6 KB cada): nada do progresso some numa troca de versão
+export const keepExtra=(dst,src)=>{for(const k of Object.keys(obj(src)).slice(0,60))if(!Object.prototype.hasOwnProperty.call(dst,k)&&k!=='__proto__'){try{const j=JSON.stringify(src[k]);if(j&&j.length<6e3)dst[k]=JSON.parse(j);}catch(e){}}return dst;};
+const perfOf=v=>{const p=obj(v);if(!Object.keys(p).length)return null;return keepExtra({fps:num(p.fps,0,0,500),lentos:num(p.lentos,0,0,100),pior:num(p.pior,0,0,1e6),w:num(p.w,0,0,16384),h:num(p.h,0,0,16384),dpr:num(p.dpr,1,0,10),escala:num(p.escala,1,0,10),q:['baixa','media','alta'].includes(p.q)?p.q:'media'},p);};
+const fill=(dst,src)=>{for(const k of Object.keys(dst))delete dst[k];return Object.assign(dst,src);};// mantém a referência que main.js e a interface já guardaram
+
+export function createMeta(G){
+  const data={v:VER,rev:0,savedAt:0,echoes:0,levels:{},flags:{},settings:defSettings(),stats:defStats(),chron:[],said:{},perf:null,home:newHome()};const KNOWN=Object.keys(data);
+  // aceita qualquer coisa que venha do armazenamento e devolve só o que faz sentido
+  function sanitize(raw){
+    const r=obj(raw),s=obj(r.settings),t=obj(r.stats),D=defSettings(),out={v:VER,rev:Math.floor(num(r.rev,0,0,1e12)),savedAt:num(r.savedAt,0,0,1e15),echoes:Math.floor(num(r.echoes,0,0,1e7)),levels:{},flags:flagsOf(r.flags),said:flagsOf(r.said)};
+    for(const u of UPGRADES)out.levels[u.id]=Math.floor(num(obj(r.levels)[u.id],0,0,u.max));
+    out.settings={master:num(s.master,D.master,0,1),music:num(s.music,D.music,0,1),sfx:num(s.sfx,D.sfx,0,1),sens:num(s.sens,D.sens,.2,4),invertY:s.invertY===true,quality:['auto','baixa','media','alta'].includes(s.quality)?s.quality:'auto',shake:s.shake!==false};
+    for(const k of Object.keys(s))if(!(k in out.settings)&&k!=='__proto__'&&['number','boolean','string'].includes(typeof s[k]))out.settings[k]=s[k];// opções novas da interface sobrevivem
+    const st=out.stats=defStats();for(const k in st)if(typeof st[k]==='number')st[k]=num(t[k],0,0,1e9);else if(typeof st[k]==='boolean')st[k]=t[k]===true;st.bless=strs(t.bless,200);keepExtra(st,t);out.perf=perfOf(r.perf);
+    const ids=new Set(CHRONICLES.map(c=>c.id));out.chron=strs(r.chron,99).filter(id=>ids.has(id));
+    if(r.home&&typeof r.home==='object')out.home=sanitizeHome(r.home);else{out.home=veteranHome(st);if(st.runs>0)out.flags.veterano=1;}return keepExtra(out,r);
+  }
+  function adopt(o){data.v=VER;data.rev=o.rev;data.savedAt=o.savedAt;data.echoes=o.echoes;data.chron=o.chron;data.home=o.home;data.perf=o.perf||null;for(const k of Object.keys(data))if(!KNOWN.includes(k))delete data[k];for(const k of Object.keys(o))if(!KNOWN.includes(k))data[k]=o[k];for(const k of ['levels','flags','settings','stats','said'])fill(data[k],o[k]);}
+  function load(){let raw=null;try{const s=globalThis.localStorage?.getItem(KEY);if(s)try{raw=JSON.parse(s);}catch(e){globalThis.localStorage.setItem(KEY+'.quebrado',s);}}catch(e){}adopt(sanitize(raw));check();return data;}
+  // rev conta gravações; a nuvem usa rev e savedAt para saber quem mudou
+  function save(){data.rev++;data.savedAt=Date.now();const ok=persist();try{G?.cloud?.push?.();}catch(e){}return ok;}
+  function persist(){try{globalThis.localStorage?.setItem(KEY,JSON.stringify(data));return true;}catch(e){return false;}}
+  // crônicas novas entram na ordem da história e nunca se perdem
+  const facts=()=>{const h=data.home,S=h.students;return{...data.stats,casa:h.b.casa,forja:h.b.forja,dojo:h.b.dojo,alunos:S.length,nivel:S.reduce((a,s)=>Math.max(a,s.level),0),laco:S.reduce((a,s)=>Math.max(a,s.bond||0),0),armas:Object.keys(h.weapons).length-2,tecnicas:h.techs.length,oficina:h.b.oficina||0,cozinha:h.b.cozinha||0,horta:h.b.horta||0,badalada:h.bell?.max||0,pedidos:h.reqDone||0,gato:h.decor?.includes('gato')?1:0,enfeites:Object.keys(h.placed||{}).length};};
+  function check(){const n=[];for(const c of CHRONICLES)if(!data.chron.includes(c.id)&&c.cond(facts())){data.chron.push(c.id);n.push(c);}return n;}
+  const up=id=>UPGRADES.find(u=>u.id===id),level=id=>data.levels[id]||0;
+  const canBuy=id=>{const u=up(id);return!!u&&level(id)<u.max&&data.echoes>=u.cost(level(id));};
+  const M={
+    data,UPGRADES,flags:data.flags,settings:data.settings,save,load,level,canBuy,
+    get echoes(){return data.echoes;},
+    add(n){n=Math.round(+n);if(!Number.isFinite(n))return data.echoes;data.echoes=Math.max(0,data.echoes+n);if(n>0)data.stats.earned+=n;save();return data.echoes;},
+    buy(id){if(!canBuy(id))return false;data.echoes-=up(id).cost(level(id));data.levels[id]=level(id)+1;save();return true;},
+    stats(){const b=G?.home?.bonus?.()||{hp:0,arrows:0};return{hp:b.hp+12*level('corpo'),stamina:10*level('folego'),dmg:1+.06*level('lamina'),flasks:level('cabaca'),arrows:b.arrows+4*level('aljava'),echo:1+.1*level('incenso'),parry:.02*level('pulso'),revive:level('sino')?1:0};},
+    recordRun(r){r=r||{};const s=data.stats,win=!!r.boss,quit=!win&&!!G?.quit,boss=(r.stage|0)>=4;
+      s.runs++;s.wins+=win?1:0;s.quits+=quit?1:0;s.deaths+=!win&&!quit?1:0;s.kills+=Math.floor(num(r.kills,0,0,1e5));s.time+=num(r.time,0,0,1e6);
+      if(boss)s.bossSeen++;if(boss&&!win&&!quit)s.bossDeaths++;s.bestStage=Math.max(s.bestStage,win?5:r.stage|0);s.bestKills=Math.max(s.bestKills,r.kills|0);if(win&&r.time>0)s.bestTime=s.bestTime?Math.min(s.bestTime,r.time):r.time;
+      s.lastStage=r.stage|0;s.lastWin=win;s.lastQuit=quit;s.lastDeath=!win&&!quit;s.lastBoss=boss&&!win&&!quit;s.bless=strs([...s.bless,...(r.blessings||[])],200);
+      const n=check();r.newChronicles=n;save();return n;},
+    chronicles(){return data.chron.map(id=>CHRONICLES.find(c=>c.id===id)).filter(Boolean);},
+    // extras para a interface: todas as crônicas com dica do que falta, e recomeço
+    allChronicles(){return CHRONICLES.map(c=>({id:c.id,title:c.title,text:c.text,hint:c.hint,unlocked:data.chron.includes(c.id)}));},
+    reset(){const keep={...data.settings},rev=data.rev;adopt(sanitize({settings:keep,rev,home:{}}));save();},
+    // para a nuvem: cópia do progresso e troca completa (os ajustes de som e imagem são de cada aparelho)
+    dump:()=>JSON.stringify(data),adoptRaw(raw){const o=sanitize(raw);o.settings={...data.settings};adopt(o);check();G?.bus?.emit?.('meta:adopt',{});return persist();}
+  };
+  load();
+  G?.bus?.on?.('home:change',()=>{const n=check();if(n.length){save();G.ui?.toast?.('Nova crônica: '+n[0].title);}});
+  return M;
+}

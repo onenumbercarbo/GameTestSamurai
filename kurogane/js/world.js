@@ -12,26 +12,39 @@ import {createAmbient} from './world_fx.js';
 import {createCharacter} from './characters.js';
 import {createHomeBuildings} from './world_home.js';
 import {createBreakables} from './world_break.js';
+import {createContacts} from './world_contact.js';
+import {setCharLight} from './world_charlight.js';
+import {buildStory} from './world_story.js';
+import {buildLandmarks} from './world_marks.js';
 
 export function createWorld(G,o){
-  Geo.hq=G.quality!=='baixa';
+  Geo.hq=G.quality==='alta';
   const kind=o.kind||'mission',q=G.quality,scene=G.scene,oldFog=scene.fog,oldBg=scene.background;
   const L=createLayout({kind,seed:o.seed>>>0,stage:o.stage||1,missionType:o.missionType||'caca',yields:kind==='mission'?G.run?.path?.yields||[]:[]}),group=new THREE.Group();group.name='mundo';
   getTextures(G.renderer);
   const p=skyPreset(o.time||'dia',o.weather||'limpo');
-  if(kind==='sanctuary'){p.n=26;p.f=300;p.mist=.35;p.rays=1;}if(kind==='home'){p.n=30;p.f=280;p.mist=Math.min(p.mist,.3);if(p.night)p.hi*=1.15;}if(kind==='arena'){p.n=Math.max(p.n,14);p.n=18;p.f=210;p.mist=.4;p.i*=1.5;p.fog.lerp(new THREE.Color(0x7f9a96),.38);p.hor.lerp(new THREE.Color(0xffc988),.5);p.cl.lerp(new THREE.Color(0xffd9a0),.5);p.mid.lerp(new THREE.Color(0x8a8f8c),.4);p.hs.lerp(new THREE.Color(0x7fa6ac),.5);}
+  if(kind==='sanctuary'){p.mist=.35;p.rays=1;}if(kind==='home'){p.mist=Math.min(p.mist,.3);if(p.night)p.hi*=1.15;else{p.hi*=1.3;p.hg.lerp(new THREE.Color(0xc8b090),.35);}}if(kind==='arena'){p.mist=.4;p.i*=1.25;p.fog.lerp(new THREE.Color(0x7f9a96),.42);p.hor.lerp(new THREE.Color(0xffc988),.5);p.cl.lerp(new THREE.Color(0xffd9a0),.5);p.mid.lerp(new THREE.Color(0x8a8f8c),.4);p.hs.lerp(new THREE.Color(0x7fa6ac),.5);}
+  // névoa: área de jogo limpa, fundo esfumaçado; o que ela esconde não é desenhado
+  const low=q==='baixa';p.n=low?24:28;p.f=low?44:53;
+  if(kind==='home'){p.n=low?30:36;p.f=low?62:74;}else if(kind==='sanctuary'){p.n=28;p.f=72;}else if(kind==='arena'){p.n=low?28:34;p.f=low?54:64;}
+  if(p.thick){p.n-=8;p.f-=12;}else if(p.wet){p.n-=4;p.f-=6;}
+  const CUT=p.f*1.12+2,FAR=p.f*1.38+8,oldFar=G.camera.far;G.camera.far=FAR;G.camera.updateProjectionMatrix();
+  setCharLight(p);
+  // animação reduzida onde a névoa começa; nada anima nem aparece além do corte (chefe e arena nunca são cortados)
+  const viewCut=kind==='arena'?1e4:CUT;G.lodFar=Math.min(28,p.n);G.viewCut=viewCut;
   const terrain=buildTerrain(L,group,q);
   const sky=createSky(G,L,p,group);
-  buildProps(L,group,q);const home=kind==='home'?createHomeBuildings(G,L,group,p,changed):null,chunks=group.children.filter(m=>m.userData.prop),vis=Math.min(p.f+8,{baixa:85,media:120,alta:200}[q]),pv=Math.min(p.f+8,{baixa:58,media:78,alta:140}[q]);let cullT=0;const baseM=solidMaterial(false,q),nearM=solidMaterial(false,q,true);{const c0=chunks.find(m=>m.userData.caster);if(c0&&kind!=='sanctuary')c0.material=nearM;}
+  buildProps(L,group,q);buildStory(L,group,q);const marks=buildLandmarks(L,group,p,CUT,FAR),home=kind==='home'?createHomeBuildings(G,L,group,p,changed):null,chunks=group.children.filter(m=>m.userData.prop),vis=CUT,pv=CUT;let cullT=0;const baseM=solidMaterial(false,q),nearM=solidMaterial(false,q,true);{const c0=chunks.find(m=>m.userData.caster);if(c0&&kind!=='sanctuary')c0.material=nearM;}
   const flora=buildFlora(L,group,q,vis),grass=buildGrass(L,group,q),amb=createAmbient(G,L,sky,group);
   const brk=kind==='mission'||kind==='arena'?createBreakables(G,L,group,{touch:()=>sky.touch(),onBreak:(p,v)=>G.mission?.onBreak?.(p,v)}):null;
+  const contacts=createContacts(G,L,group,viewCut);
   scene.add(group);
   const col=collision(L);
   const w={kind,seed:o.seed,size:L.size,group,layout:L,spawn:L.spawn,exit:L.exit,pois:L.pois.concat(L.ambient),boss:kind==='arena'?{x:0,z:8,yaw:Math.PI}:null,sunDir:sky.dir,time:p.time,weather:p.weather,
     heightAt:L.heightAt,...col,breakAt:(x,z,r)=>brk?brk.breakAt(x,z,r):0,breakables:brk?brk.list:[],inTallGrass:(x,z)=>L.tallAt(x,z)>.45,minimap:drawMap(L),
-    update(dt,focus){U.uT.value+=dt;const f=focus||G.camera.position;col.tick(dt);const hero=ren?ren.root.position:f;U.uPl.value.set(hero.x,hero.y||0,hero.z);G.camera.updateMatrixWorld();if(G.scene.environment)G.scene.environment=null;
-      sky.update(dt,kind==='sanctuary'?SF:f,G.camera,flora);flora.update(G.camera);cullT-=dt;if(cullT<=0&&(kind==='mission'||kind==='home')){cullT=.25;const c=G.camera.position;for(const m of chunks){const s=m.geometry.boundingSphere,d=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;m.visible=d<pv;if(m.userData.caster){const w=d<.5?nearM:baseM;if(m.material!==w)m.material=w;}const e=m.userData.early;if(e){const far=q!=='alta'&&d>{baixa:16,media:26}[q];if(far!==m.userData.far){m.userData.far=far;m.geometry.setDrawRange(0,far?e:Infinity);}}}}grass.update(G.camera);amb.update(dt,kind==='sanctuary'?SF:f);if(brk)brk.update(dt,G.camera);if(ren)ren.update(dt);if(home)home.crit.update(dt,w);},
-    dispose(){scene.remove(group);if(ren){scene.remove(ren.root);ren.dispose();}flora.dispose();brk?.dispose();home?.dispose();terrain.dispose();sky.dispose();amb.dispose();
+    update(dt,focus){U.uT.value+=dt;U.uMist.value.w=U.uT.value;if(G.camera.far!==FAR){G.camera.far=FAR;G.camera.updateProjectionMatrix();}const f=focus||G.camera.position;col.tick(dt);const hero=ren?ren.root.position:f;U.uPl.value.set(hero.x,hero.y||0,hero.z);G.camera.updateMatrixWorld();if(G.scene.environment)G.scene.environment=null;
+      sky.update(dt,kind==='sanctuary'?SF:f,G.camera,flora);flora.update(G.camera);cullT-=dt;if(cullT<=0&&(kind==='mission'||kind==='home')){cullT=.25;const c=G.camera.position;for(const m of chunks){const s=m.geometry.boundingSphere,d=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;m.visible=d<pv;if(m.userData.caster){const w=d<.5?nearM:baseM;if(m.material!==w)m.material=w;}const e=m.userData.early;if(e){const far=q!=='alta'&&d>{baixa:kind==='home'?-1e9:9,media:14}[q];if(far!==m.userData.far){m.userData.far=far;m.geometry.setDrawRange(0,far?e:Infinity);}}}}grass.update(G.camera);amb.update(dt,kind==='sanctuary'?SF:f);if(brk)brk.update(dt,G.camera);if(ren)ren.update(dt);if(home)home.crit.update(dt,w);contacts.update(dt);},
+    dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);if(ren){scene.remove(ren.root);ren.dispose();}flora.dispose();marks.dispose();contacts.dispose();brk?.dispose();home?.dispose();terrain.dispose();sky.dispose();amb.dispose();
       group.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry&&m.geometry.attributes.ex)m.geometry.dispose();});group.clear();if(scene.fog&&scene.fog!==oldFog)scene.fog=oldFog;scene.background=oldBg;}};
   if(home){w.spawn={...L.spawn,yaw:innerWidth<innerHeight?-.21:0};
     const at=(l,lx,lz,yaw=0)=>{const c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{x:l.x+lx*c+lz*s,z:l.z-lx*s+lz*c,yaw:l.yaw+yaw};},lot=id=>LOTS.find(l=>l.id===id),C=lot('casa'),D=lot('dojo');

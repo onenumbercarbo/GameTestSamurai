@@ -27,7 +27,9 @@ export function createHomeScene(G,{world:W}){
     G.scene.add(rig.root);const n={rig,job:j,pos:new THREE.Vector3(p.x,W.heightAt(p.x,p.z),p.z),yaw:p.yaw||0,mode:'idle',goal:null,t:0,roamT:rng.range(14,30),greet:0,look:0};npcs.set(j.key,n);place(n);return n;}
   function drop(k,n){G.scene.remove(n.rig.root);n.rig.dispose();npcs.delete(k);}
   const place=n=>{n.rig.root.position.copy(n.pos);n.rig.root.rotation.y=n.yaw;};
-  function act(n){n.rig.locomotion(0,0);const a=n.job.anim;if(a)n.rig.play(a,{dur:a==='sit'?2:a==='sweep_floor'?1.8:2.6,loop:true});}
+  function act(n){n.rig.locomotion(0,0);const a=n.job.anim;if(a)n.rig.play(a,{dur:a==='sit'?2:a==='sweep_floor'?1.8:2.6,loop:true});
+    // na horta planta ou cava, na cozinha carrega (rig.activity, ver characters.js)
+    if(a==='sweep_floor'&&n.rig.activity){const near=(q)=>q&&Math.hypot(n.pos.x-q.x,n.pos.z-q.z)<.6;if(near(SP.horta))n.rig.activity((n.job.variant||0)%2?'cavar':'plantar');else if(near(SP.cozinha))n.rig.activity('carregar');}}
   function settle(n){const s=n.job.spot;n.pos.set(s.x,W.heightAt(s.x,s.z),s.z);n.yaw=s.yaw||0;n.mode='act';n.t=0;place(n);act(n);}
   function go(n,s){n.goal=s;n.mode='walk';n.t=0;n.rig.stop?.();}
   // ---- movimento e poses
@@ -56,9 +58,9 @@ export function createHomeScene(G,{world:W}){
   async function questions(){let last=null;flags().ask_visto=1;G.meta.save?.();
     while(M.status==='active'){const L=topics(),id=await G.ui.ask(L.map(a=>({id:a.id,q:a.q,done:!!flags()['ask_'+a.id]})),{focus:last});const a=L.find(x=>x.id===id);if(!a)break;
       last=id;flags()['ask_'+id]=1;G.meta.save?.();G.input.reset();await G.ui.dialog(a.a);}}
-  async function talk(n){if(busy)return;busy=true;const mode=n.mode,sit=n.job.anim==='sit';setP(null);G.state='dialog';G.input.reset();G.input.unlockPointer?.();if(mode==='walk'){n.rig.locomotion(0,0);n.back=n.goal;}if(!sit){n.mode='talk';n.rig.stop?.();n.rig.locomotion(0,0);if(n.job.talk!=='tae')n.rig.play('bow_greet',{dur:1.5});}
+  async function talk(n){if(busy)return;busy=true;const mode=n.mode,sit=n.job.anim==='sit';setP(null);G.state='dialog';G.input.reset();G.input.unlockPointer?.();if(mode==='walk'){n.rig.locomotion(0,0);n.back=n.goal;}if(!sit){n.mode='talk';n.rig.stop?.();n.rig.locomotion(0,0);if(n.job.talk!=='tae')n.rig.play('bow_greet',{dur:1.5});else n.rig.activity?.('conversar');if(n.job.talk!=='tae')n.rig.activity?.('conversar');n.rig.setLook?.(G.player?.pos);}
     try{await G.ui.dialog(lines(n));if(n.job.talk==='tae'&&M.status==='active')await questions();}catch(e){console.error('dialog',e);}
-    G.input.reset();busy=false;if(M.status!=='active')return;G.state='play';if(!sit){n.mode='act';if(n.back){go(n,n.back);n.back=null;}else act(n);}
+    n.rig.setLook?.(null);if(!sit)n.rig.activity?.(null);G.input.reset();busy=false;if(M.status!=='active')return;G.state='play';if(!sit){n.mode='act';if(n.back){go(n,n.back);n.back=null;}else act(n);}
     if(n.job.talk==='cand'&&H.level('dojo')>0&&npcs.has(n.job.key))G.openStation('dojo');else{if(n.job.talk==='cand')G.ui.toast(`Reerga o dojo para receber ${n.job.name}`);G.input.lockPointer?.();}}
   // ---- laço
   const setP=t=>{if(t!==prompt){prompt=t;G.ui.setPrompt(t);}};

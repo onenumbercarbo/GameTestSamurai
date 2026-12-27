@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import {VS,FACE,faceUV,Builder,TAU,S,mix,hex,mixc,mulc,noise,hash,table,mat4,aim,B,joints,wTorso,wArm,wLeg,torsoShape,TORSO,torso,band,sleeve,sode,skirtBones,wSkirt,skirt,tasset,leg,foot,hand,HC,headPt,head,hairCap,katana,scabbard,yari,club,yumi,broom} from './char_parts.js';
 import {getMesh,preloadAll} from './assets.js';
-import {addAsset} from './char_asset.js';
-import {NOVOS} from './char_novos.js';
+import {addAsset,addCorpo,finishCorpo,getCorpo,loadCorpos} from './char_asset.js';
+import {NOVOS,corpoDe,variantTint,variantShape} from './char_novos.js';
 import {prepareHands,handVariants} from './char_hands.js';
-await preloadAll(); // os modelos precisam estar prontos antes de getModel (síncrono); se faltarem, usa os antigos
+await Promise.all([preloadAll(),loadCorpos()]); // os modelos precisam estar prontos antes de getModel (síncrono); se faltarem, usa os antigos
 const PI=Math.PI;
 const SKIN=[0xc9906a,0xb87a55,0xd6a07c,0xa86c48];
 const wide=(k,kz=k)=>TORSO.map(r=>[r[0],r[1]*mix(1,k,S(1.5,1.4,r[0])),r[2]*mix(1,kz,S(1.5,1.4,r[0])),r[3]*mix(1,kz,S(1.5,1.4,r[0]))]);
@@ -84,7 +84,7 @@ function maskRen(b,BR){const zAt=faceDepth(b),E=[.0308,.0032];
 M.ren=(v,opt={})=>{const wm=opt.main||null,wa=opt.arco||null,ar=opt.armor||null,lance=wm?.slot==='lanca';const J=joints(),b=new Builder(),r={J,b,chains:[],weapon:'katana',grip2:-.155};
   // paleta fiel ao modelo de referência: manto índigo-ardósia escuro, detalhes ouro envelhecido, faixas cinza-claro nas pernas
   const sk=hex(0xcaa188),W=hex(0x3b4860),K=hex(0x262f42),PL=hex(0x414d63),DK=hex(0x2c3648),IN=hex(0x444f66),LE=hex(0x27242c),BR=hex(0xc49f54),SL=hex(0x8a97a8),WG=hex(0xa9a69c),HB=hex(0x161a24);
-  const sh=torsoShape(TORSO),A0=getMesh('char_ren');if(A0){r.smooth=r.openFront=1;addAsset(b,A0,renPalette({sk,W,K,PL,DK,IN,LE,BR,HB,SL,WG}));}
+  const sh=torsoShape(TORSO),CR=getCorpo('ren'),A0=CR;if(CR){r.smooth=r.openFront=1;addCorpo(b,CR,null,null,ar?.id);}else if(A0){r.smooth=r.openFront=1;addAsset(b,A0,renPalette({sk,W,K,PL,DK,IN,LE,BR,HB,SL,WG}));}
   if(!A0){torso(b,J,sh,{a0:0,a1:PI*1.02,off:.017,fold:.010,mat:TN,col:vneck(sk,(u,v,p,n)=>mulc(W,p[2]<-.02&&p[0]>.10?.78:1))});torso(b,J,sh,{a0:PI,a1:TAU,off:.016,fold:.010,mat:TN,col:vneck(sk,K)});
   collar(b,J,sh,IN,{off:.018});collar(b,J,sh,hex(0x14161c),{off:.027});}
   if(!A0)for(const s of[1,-1]){const c=s>0?W:K;sleeve(b,J,s,{s0:-.085,s1:.36,rad:[...SH,[0,.074,.084],[.12,.074,.088],[.26,.088,.112],[.34,.092,.122],[.36,.060,.075]],fold:.07,sag:.035,cuff:1,nu:10,nv:8,mat:TN,col:(u,q,p,n)=>mulc(c,q>.9005?.5:n[1]<-.35?.70:1)});
@@ -95,7 +95,7 @@ M.ren=(v,opt={})=>{const wm=opt.main||null,wa=opt.arco||null,ar=opt.armor||null,
   if(!A0){skirt(b,kk,sh,{yT:1.05,yB:.50,a0:.95,a1:PI*1.02,off:.024,fold:.014,nu:8,nv:5,mat:TN,hem:a=>-.05*S(1.4,PI,a),col:(u,q)=>mulc(W,q>.9005?.62:u<.3?.86:1)});
   skirt(b,kk,sh,{yT:1.05,yB:.50,a0:PI*.98,a1:TAU-.95,off:.030,fold:.014,nu:8,nv:5,mat:TN,hem:a=>-.05*S(TAU-1.4,PI,a),col:(u,q)=>q>.9005?BR:mulc(K,u>.7?1.25:1)});
   obi(b,J,sh,1.005,1.125,.034,IN,TN);band(b,J,sh,q=>[q*TAU*.999,1.066],.013,{off:.040,mat:[.7,0,6],col:hex(0x17181d),nv:16});}
-  const yoke=A0?shoulderYoke(b):null;// mede o tronco agora, antes das armas e fitas
+  const yoke=A0&&!CR?shoulderYoke(b):null;// mede o tronco agora, antes das armas e fitas
   const tb=[-.05,1.07,-.165];if(!A0)knot(b,tb,.036,B.hips,K);for(const[dx,L,w]of[[-.045,.48,.030],[.030,.38,.025]]){const p=[0,1,2,3].map(i=>[tb[0]+dx*(1+i*.4),1.06-L*i/3,-(A0?.204:.185)-i*(A0?.028:.02)]);const f=chain(r,B.hips,p,{stiff:.07,back:.14,wind:1.35});b.ribbon(p,t=>w*(1+.25*t),[1,0,.15],{nv:A0?8:5,nu:A0?6:2,th:A0?.006:0,bow:.2,keep:1,skin:wChain(f,p),mat:TN,col:(u,q)=>q>.88?BR:mulc(IN,u<.4?1.25:.78)});}
   if(!A0)band(b,J,sh,q=>{const a=mix(-PI*.80,PI*1.2,q);return[a,1.085+.35*(.5+.5*Math.cos(a+PI*.72))];},.023,{off:.036,nv:18,mat:[.55,0,6],col:LE});
   const spD=[-.40,.90,-.07],spC=[-.035,1.20,-.225];if(!lance)b.at(aim(spC,spD,[.0,.1,-1]),()=>yari(b,B.chest,{up:.62,dn:.80,r:.0155,L:.36,w:.038,col:hex(0x242a36),brass:BR,tassel:BR}));
@@ -105,10 +105,10 @@ M.ren=(v,opt={})=>{const wm=opt.main||null,wa=opt.arco||null,ar=opt.armor||null,
   if(!A0){head(b,J,{col:sk,face:FACE.ren});hairCap(b,{col:HB,k:.095,nu:18,nv:6,line:a=>{const q=Math.abs(a);return mix(mix(.080,.045,S(.35,.75,q)),mix(-.03,-.085,S(1.9,2.7,q)),S(1.0,1.55,q));}});
   knot(b,[0,1.778,-.074],.036,B.head,mulc(HB,1.6),[.45,0,4]);b.at(aim([0,1.755,-.090],[0,.45,-1]),()=>b.lathe([[.018,-.018],[.034,-.012],[.034,.012],[.018,.018]],{nu:7,skin:B.head,mat:[.45,.55,3],col:SL}));}
   // meia máscara dourada envelhecida, com recortes amendoados por onde aparecem os olhos do rosto
-  maskRen(b,BR);
+  if(!CR)maskRen(b,BR);
   for(const[x,n,q]of[[.034,6,1],[-.034,6,31]]){const p=[[x*.25,1.77,-.10],[x*.7,1.70,-.155],[x,1.56,-.158],[x*1.12,1.42,-.166],[x*1.15,1.27,-.178],[x*1.05,1.10,-.186]],f=chain(r,B.head,p,{stiff:.15,back:.12,wind:1.1});if(!A0)strands(b,r,p,f,n,{seed:q,w:.050,d:.026,sw:.030,min:.62,nv:6,col:HB,tw:.4});}
   for(const s of[1,-1]){const p=[[s*.030,1.762,.066],[s*.068,1.715,.082],[s*.085,1.62,.078],[s*.080,1.50,.080]];const f=chain(r,B.head,p,{stiff:.24,wind:1.4,side:s});if(!A0)strands(b,r,p,f,3,{seed:2+s,w:.014,sw:.016,min:.55,nv:4,col:HB});}
-  for(const s of[1,-1]){const p=[[s*.012,1.75,-.115],[s*.045,1.66,-.19],[s*.06,1.53,-.205],[s*.07,1.38,-.21]];const f=chain(r,B.head,p,{stiff:.17,back:.15,wind:.8});b.ribbon(p,()=>.010,[1,0,.2],{nv:A0?7:4,nu:A0?4:1,th:A0?.003:0,keep:1,skin:wChain(f,p),mat:TN,col:(u,q)=>q>.86?BR:SL});}
+  for(const s of[1,-1]){const p=[[s*.012,1.75,-.115],[s*.045,1.66,-.19],[s*.06,1.53,-.205],[s*.07,1.38,-.21]];const f=chain(r,B.head,p,{stiff:.17,back:.15,wind:.8});if(!CR)b.ribbon(p,()=>.010,[1,0,.2],{nv:A0?7:4,nu:A0?4:1,th:A0?.003:0,keep:1,skin:wChain(f,p),mat:TN,col:(u,q)=>q>.86?BR:SL});}
   // ATENÇÃO: o cabelo do modelo do Blender está preso aos ossos das cadeias acima pelo índice; a capa vem DEPOIS delas
   // ossos da capa: os mesmos com a capa escura ou com o manto de névoa (só o desenho muda)
   const capeW=(t,x,w0,w1)=>x*mix(w0,w1,t),mist=ar?.id==='manto_nevoa';
@@ -116,26 +116,36 @@ M.ren=(v,opt={})=>{const wm=opt.main||null,wa=opt.arco||null,ar=opt.armor||null,
   for(let i=0;i<cv.cols;i++){const x=(i/(cv.cols-1)-.5)*2;for(let k=0;k<cv.rows;k++){const t=k/(cv.rows-1);J.push([capeW(t,x,.195,mist?.30:.365),mix(1.44,(mist?.66:.52-.07*(1-Math.abs(x))),t),-.184-.095*t+.04*x*x*(1-t)]);}}
   const capeSkin=(p,u,t)=>{const a=u*(cv.cols-1),i=Math.min(cv.cols-2,a|0),f=a-i,q=Math.min(.9999,t)*(cv.rows-1),k=q|0,g=q-k,c0=cv.first+i*cv.rows+k,c1=c0+cv.rows;return[c0,(1-f)*(1-g),c1,f*(1-g),c0+1,(1-f)*g,c1+1,f*g];};
   // capa escura esvoaçante com pontas rasgadas e pingentes metálicos (assinatura visual da referência)
-  if(!mist){
+  if(CR?.d.capeRect){
+    // manto de névoa: o mesmo pano (pregas e rasgos do atlas), clareado para a cor do item e mais longo
+    const mc=mist?mulc(LK(ar.look).body,1).map((x,i)=>Math.min(9,x/[.0075,.0091,.0177][i]*.75)):[1,1,1];
+    // capa com o mesmo acabamento do corpo: cor, pregas, debrum e rasgos vêm do atlas
+    const[u0,v0,uw,vh]=CR.d.capeRect,nu=16,i0=b.uv.length,vs=VS(12,.91);
+    b.surf(nu,12,(u,t)=>{const x=(u-.5)*2,wave=Math.sin(u*PI*6)*.014*S(.08,.7,t);return[x*mix(.200,mist?.31:.385,t),mix(1.46,mist?.62:.46-.07*(1-Math.abs(x)),t)-.025*x*x,-.186-.108*t+.048*x*x*(1-t)-wave];},
+      {keep:1,skin:capeSkin,vs,mat:[.9,0,8],col:mc});
+    for(let j=0,k=i0;j<vs.length;j++)for(let i=0;i<=nu;i++){b.uv[k++]=u0+vs[j]*uw;b.uv[k++]=v0+i/nu*vh;}
+    if(yoke)yoke(W,BR);
+  }else if(!mist){
     b.surf(16,12,(u,t)=>{const x=(u-.5)*2,rip=t>.72?(noise(u*17,3.1)-.48)*.15*S(.72,1,t):0,wave=Math.sin(u*PI*6)*.014*S(.08,.7,t);return[x*mix(.205,.395,t),mix(1.46,.49-.07*(1-Math.abs(x))+rip,t)-.025*x*x,-.186-.108*t+.048*x*x*(1-t)-wave];},
       {keep:1,skin:capeSkin,vs:VS(12,.91),mat:TN,uv:[1.1,1.3],col:(u,t)=>{const ed=Math.abs(u-.5)*2;if(t>.91)return mixc(SL,BR,.35);if(t<.09)return mulc(W,.8);return mulc(mixc(K,W,ed*.55+.05*Math.sin(u*PI*6)),.78+.28*ed);}});
     // manto de ombro assentado sobre o quimono, aberto na frente para o V da lapela
-    if(yoke)yoke(W,BR);else b.surf(16,4,(u,q)=>{const a=u*TAU,R=mix(.242,.112,q),y=mix(1.365,1.505,q),back=Math.cos(a)<0?1.14:.92;return[Math.sin(a)*R,y,Math.cos(a)*R*.76*back-.016];},{closed:true,keep:1,skin:p=>{const c=S(.11,.22,Math.abs(p[0]))*.6;return[B.chest,1-c,p[0]>0?B.clL:B.clR,c];},mat:TN,uv:[1,.35],col:(u,q)=>q<.14?BR:mulc(W,q>.82?.72:.92)});
+    if(yoke)yoke(W,BR);else if(!CR)b.surf(16,4,(u,q)=>{const a=u*TAU,R=mix(.242,.112,q),y=mix(1.365,1.505,q),back=Math.cos(a)<0?1.14:.92;return[Math.sin(a)*R,y,Math.cos(a)*R*.76*back-.016];},{closed:true,keep:1,skin:p=>{const c=S(.11,.22,Math.abs(p[0]))*.6;return[B.chest,1-c,p[0]>0?B.clL:B.clR,c];},mat:TN,uv:[1,.35],col:(u,q)=>q<.14?BR:mulc(W,q>.82?.72:.92)});
     // pingentes metálicos pontiagudos nas duas pontas externas da capa
     for(const ci of[0,cv.cols-1]){const s=ci?1:-1,bn=cv.first+ci*cv.rows+cv.rows-1,px=s*.365,py=.52,pz=-.279;
       b.at(aim([px,py,pz],[s*.18,-.96,-.22],[0,0,1]),()=>b.lathe([[.006,.028],[.008,0],[.018,-.028],[.010,-.056],[.020,-.082],[0,-.142]],{nu:6,skin:bn,keep:1,mat:[.32,.8,3],col:(u,v)=>v<.3?SL:BR}));}
   }
   // armadura vestida
   if(ar){const l=LK(ar.look),A=l.body,Tm=l.trim,mt=ar.id==='couro'?[.7,0,6]:[.4,.45,3];
-    if(ar.id==='manto_nevoa'){b.surf(9,8,(u,t)=>{const x=(u-.5)*2;return[x*mix(.19,.31,t),mix(1.45,.60,t)-.02*x*x,-.186-.105*t+.045*x*x-(Math.round(u*9)%2?.014:0)*t];},{keep:1,skin:capeSkin,vs:VS(8,.92),mat:TN,col:(u,t)=>t>.9205?Tm:mulc(A,Math.round(u*9)%2?1.1:.78)});
-      if(yoke)yoke(A,Tm);else b.surf(14,3,(u,q)=>{const a=u*TAU,R=mix(.235,.10,q),y=mix(1.36,1.50,q);return[Math.sin(a)*R,y,Math.cos(a)*R*.78-.01];},{closed:true,keep:1,skin:p=>{const c=S(.10,.2,Math.abs(p[0]))*.6;return[B.chest,1-c,p[0]>0?B.clL:B.clR,c];},mat:TN,col:(u,q)=>q<.1?Tm:mulc(A,q>.8?.7:1)});}
+    if(CR?.d.groups[ar.id]||mist&&CR){}// já no corpo/capa novos
+    else if(ar.id==='manto_nevoa'){b.surf(9,8,(u,t)=>{const x=(u-.5)*2;return[x*mix(.19,.31,t),mix(1.45,.60,t)-.02*x*x,-.186-.105*t+.045*x*x-(Math.round(u*9)%2?.014:0)*t];},{keep:1,skin:capeSkin,vs:VS(8,.92),mat:TN,col:(u,t)=>t>.9205?Tm:mulc(A,Math.round(u*9)%2?1.1:.78)});
+      if(yoke)yoke(A,Tm);else if(!CR)b.surf(14,3,(u,q)=>{const a=u*TAU,R=mix(.235,.10,q),y=mix(1.36,1.50,q);return[Math.sin(a)*R,y,Math.cos(a)*R*.78-.01];},{closed:true,keep:1,skin:p=>{const c=S(.10,.2,Math.abs(p[0]))*.6;return[B.chest,1-c,p[0]>0?B.clL:B.clR,c];},mat:TN,col:(u,q)=>q<.1?Tm:mulc(A,q>.8?.7:1)});}
     else{lames(b,sh,{n:ar.id==='couraca'?3:4,y0:1.10,y1:1.375,off:.036,nu:14,skin:wTorso(J),mat:mt,col:A,trim:Tm,lace:ar.id==='lamelar'?mulc(A,1.5):null});
       for(const s of[1,-1]){sode(b,J,s,{n:ar.id==='couro'?2:ar.id==='couraca'?3:4,step:ar.id==='couraca'?.07:.052,off:.098,w:.092,q:5,mat:mt,col:A,trim:Tm});if(ar.id!=='couro')sode(b,J,s,{n:2,bone:s>0?B.faL:B.faR,t0:.33,step:.09,off:.054,w:.048,arc:2.6,flare:-.004,mat:mt,col:A,trim:Tm});}
       if(ar.id!=='couro')for(const a of[-.75,.75,2.2,-2.2])tasset(b,kk,a,{y:1.0,n:3,h:.085,w:.085,r0:.185,r1:.245,mat:mt,col:A,trim:Tm});}}
   r.hideBow=true;return r;};
 const topknot=(b,c)=>{knot(b,[0,1.79,-.05],.026,B.head,mulc(c,1.4),[.5,0,4]);};const HL=a=>mix(.062,-.07,S(.8,2.2,Math.abs(a)));
 // ================= BANDIDO
-M.bandido=v=>{const J=joints({sw:.19}),b=new Builder(),r={J,b,chains:[],weapon:'katana',grip2:-.15};const sk=hex(SKIN[v%4]),C=[hex(0x6a5a42),hex(0x55604f),hex(0x74493a)][v%3],D=mulc(C,.48),SC=[hex(0xa03424),hex(0x35506a),hex(0x9a7a30)][v%3];const sh=torsoShape(wide(1.02)),bare=v%2===0,A0=getMesh('char_bandido');if(A0){r.smooth=1;addAsset(b,A0,banditPalette(v,sk,C,D,SC),['base',bare?'jkB':'jkA',v%3===2?'coque':'']);}
+M.bandido=v=>{const J=joints({sw:.19}),b=new Builder(),r={J,b,chains:[],weapon:'katana',grip2:-.15};const sk=hex(SKIN[v%4]),C=[hex(0x6a5a42),hex(0x55604f),hex(0x74493a)][v%3],D=mulc(C,.48),SC=[hex(0xa03424),hex(0x35506a),hex(0x9a7a30)][v%3];const sh=torsoShape(wide(1.02)),bare=v%2===0,CR=getCorpo('bandido'),A0=CR;if(CR){r.smooth=1;addCorpo(b,CR,m=>m[2]===8&&!m[1]?[[1,1,1],[.82,1.02,.92],[1.12,.86,.80]][v%3]:m[2]===9&&m[0]>.5?[[1,1,1],[.88,.86,.85],[1.07,1.06,1.05],[.94,.90,.88]][(v>>1)%4]:null,variantShape(v));}else if(A0){r.smooth=1;addAsset(b,A0,banditPalette(v,sk,C,D,SC),['base',bare?'jkB':'jkA',v%3===2?'coque':'']);}
   if(!A0){  torso(b,J,sh,{off:.015,fold:.014,mat:TN,col:vneck(sk,C)});collar(b,J,sh,D,{k:.7});
   for(const s of[1,-1]){const nu=s<0&&bare;sleeve(b,J,s,{s0:-.085,s1:nu?.12:.30,rad:nu?[...SH,[0,.084,.092],[.12,.096,.106]]:[...SH,[0,.074,.084],[.16,.076,.090],[.30,.094,.112]],fold:.09,sag:.03,nv:5,mat:TN,col:C});sleeve(b,J,s,{s0:.04,s1:.54,rad:[[.04,.052],[.13,.056],[.27,.043],[.34,.047],[.44,.038],[.54,.028]],mat:[.6,0,0],nv:6,nu:7,col:sk});wraps(b,J,s,.38,.53,.044,.034,hex(0x8a7a5c),D,TN);hand(b,J,s,{col:sk});
     pants(b,J,s,mulc(D,1.25),{y0:.40,nu:10,nv:6,rad:[[.40,.070,.076],[.46,.104,.110],[.62,.108,.116],[.99,.095,.106]]});boot(b,J,s,hex(0x9a8864),hex(0x5e5038),{foot:sk});}
@@ -145,7 +155,7 @@ M.bandido=v=>{const J=joints({sw:.19}),b=new Builder(),r={J,b,chains:[],weapon:'
   if(!A0){head(b,J,{col:sk,face:v%2?FACE.bandido1:FACE.bandido0});hairCap(b,{col:hex(0x15100d),line:HL});
   b.surf(12,2,(u,t)=>{const a=u*TAU,R=mix(.128,.070,t),y=mix(1.445,1.565,t)-(Math.cos(a)>0?.012:0);return[Math.sin(a)*R*1.05,y,Math.cos(a)*R-.012];},{closed:true,keep:1,skin:p=>{const t=S(1.47,1.57,p[1]);return[B.chest,1-t,B.head,t];},mat:TN,col:(u,t)=>mulc(SC,Math.round(u*12)%2?1:.74)});}
   {const p=[[0,1.52,-.10],[.03,1.44,-.18],[.05,1.31,-.20],[.05,1.17,-.21]];const f=chain(r,B.chest,p,{stiff:.07,back:.13,wind:1.5});b.ribbon(p,t=>.038*(1-.35*t),[1,0,.1],{nv:A0?8:4,nu:A0?6:1,th:A0?.008:0,keep:1,skin:wChain(f,p),mat:TN,col:SC});}
-  if(v%3!==2)cone(b,{p:[0,1.728,-.012],r:[.12,0,v%2?.06:-.05],R:.285,H:.150,pw:1.1,droop:.02,fray:1,nu:A0?30:14,mat:[.92,0,5],us:5,col:(u,t)=>mulc(hex(0xc29c5a),Math.round(u*14)%2?1:.76)});else if(!A0){topknot(b,hex(0x15100d));b.surf(14,1,(u,t)=>headPt(u*TAU,.30+.20*t,.125),{closed:true,keep:1,skin:B.head,mat:TN,col:SC});}
+  if(CR){}else if(v%3!==2)cone(b,{p:[0,CR?1.708:1.728,-.012],r:[.12,0,v%2?.06:-.05],R:CR?.265:.285,H:.150,pw:1.1,droop:.02,fray:1,nu:A0?30:14,mat:[.92,0,5],us:5,col:(u,t)=>mulc(hex(CR?0x8e7448:0xc29c5a),Math.round(u*14)%2?1:.76)});else if(!A0){topknot(b,hex(0x15100d));b.surf(14,1,(u,t)=>headPt(u*TAU,.30+.20*t,.125),{closed:true,keep:1,skin:B.head,mat:TN,col:SC});}
   Object.assign(r,katana(b,B.wpn,{L:.68,w:.019,chip:1,steel:hex(0xa4a8aa),wrap:hex(0x3a2a1c),brass:hex(0x5c4a34)}));return r;};
 // ================= LANCEIRO
 M.lanceiro=v=>{const J=joints({sw:.196}),b=new Builder(),r={J,b,chains:[],weapon:'yari',grip2:.52};const sk=hex(SKIN[(v+1)%4]),C=[hex(0x33506c),hex(0x4c4256),hex(0x3a5a4e)][v%3],L=[hex(0x2c3038),hex(0x38282a),hex(0x2c3434)][v%3],T=[hex(0xb03c28),hex(0xc29a4c),hex(0xb0babc)][v%3];const sh=torsoShape(wide(1.04));
@@ -261,7 +271,11 @@ const cache=new Map();
 function markLegs(r){if(!r.skirt)return;const g=r.geo,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,a=new Uint8Array(P.count),leg=new Set([B.thL,B.shL,B.thR,B.shR]);
   for(let i=0;i<P.count;i++){let w=0;for(let j=0;j<4;j++)if(leg.has(I.getComponent(i,j)))w+=W.getComponent(i,j);const y=P.getY(i);const front=r.openFront&&P.getZ(i)>0?1-S(.11,.17,Math.abs(P.getX(i))):0;a[i]=Math.round(255*Math.min(1,w)*Math.min(1,Math.max(0,(y-.32)/.14))*(1-front));}
   const at=new THREE.BufferAttribute(a,1,true);g.setAttribute('aleg',at);g.userData.low.setAttribute('aleg',at);}
-export function getModel(kind,variant,opt){const f=NOVOS[kind]&&getMesh('char_base')&&getMesh('char_'+kind)?NOVOS[kind]:M[kind]||M.bandido,nv={ren:1,goro:1,monge:1,bruto:2,capitao:2,aldeao:4,aluno:4}[kind]||6,n=((variant|0)%nv+nv)%nv;const id=w=>typeof w==='string'?w:w?.id||'';const k=kind+n+(opt?`|${id(opt.main)}|${id(opt.arco)}|${id(opt.armor)}`:'');let r=cache.get(k);if(r){cache.delete(k);cache.set(k,r);return r;}r=f(n,opt||{});const hl=prepareHands(r);r.geo=r.b.build();r.b=null;r.key=k;r.low=r.geo.userData.low;r.low.boundingSphere=r.geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),2.1);markLegs(r);r.hands=handVariants(r.geo,hl);cache.set(k,r);return r;}
+// aldeões com corpo novo
+const ALDEAO=[['aldeao',.98,[1,1,1]],['aldea',.95,[1,1,1]],['idoso',.95,[1,1,1]],['aldea',.93,[.80,.98,1.20]]];
+function aldeaoNovo(n){const a=ALDEAO[n],CR=a&&getCorpo(a[0]);if(!CR)return null;const b=new Builder(),r={J:joints(CR.d.j),b,chains:[],weapon:'none',grip2:0,scale:a[1],smooth:1,tip:0,base:0};
+  addCorpo(b,CR,m=>m[2]===8&&!m[1]?a[2]:null);if(CR.d.skirt){skirtBones(r,CR.d.skirt);}return r;}
+export function getModel(kind,variant,opt){const f=kind==='aldeao'&&ALDEAO[variant&3]&&getCorpo(ALDEAO[variant&3][0])?aldeaoNovo:NOVOS[kind]&&corpoDe(kind,variant|0)?NOVOS[kind]:M[kind]||M.bandido,nv={ren:1,goro:1,monge:1,bruto:2,capitao:2,aldeao:4,aluno:4}[kind]||6,n=((variant|0)%nv+nv)%nv;const id=w=>typeof w==='string'?w:w?.id||'';const k=kind+n+(opt?`|${id(opt.main)}|${id(opt.arco)}|${id(opt.armor)}`:'');let r=cache.get(k);if(r){cache.delete(k);cache.set(k,r);return r;}r=f(n,opt||{});const hl=prepareHands(r),bb=r.b;r.geo=bb.build();finishCorpo(r.geo,bb);r.b=null;r.key=k;r.low=r.geo.userData.low;r.low.boundingSphere=r.geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),2.1);markLegs(r);r.hands=handVariants(r.geo,hl);cache.set(k,r);return r;}
 // arma avulsa, para as telas da forja
 export function weaponGeo(w){const k='w|'+w.id;let g=cache.get(k);if(g)return g;const b=new Builder(),l=LK(w.look);let m;if(w.slot==='arco'){yumi(b,0,0,0,{col:l.wood,wrap:l.wrap,glow:l.glow});m=[-.62,1.2];}else if(w.slot==='lanca'){const o=SPEARS[w.id]||{};yari(b,0,{up:.55,dn:.55,r:.0145,deco:1,steel:l.steel,col:l.wrap,brass:l.brass,glow:l.glow,...o,tassel:o.tassel&&hex(o.tassel)});m=[-.55,.95];}else{katana(b,0,{wrap:l.wrap,steel:l.steel,brass:l.brass,glow:l.glow,...(BLADES[w.id]||{})});m=[-.21,.86];}g=b.build();g.userData.span=m;cache.set(k,g);return g;}
 export const KINDS=Object.keys(M);

@@ -14,13 +14,13 @@ if(!THREE.ShaderChunk.__kuroStyle){
     THREE.ShaderChunk[k]=RAMP+c.replace(a,'float dotNL = kuroRamp( dot( geometryNormal, directLight.direction ) );');
   }
 }
-// Paletas: lift = cor das sombras (verde-azulado/oliva frio), gain = cor das luzes (âmbar-dourado quente)
-const L=(lift,gain,o={})=>({lift,gain,sat:.88,con:.36,exp:1.06,vig:.36,acc:.65,...o});
+// Paletas por hora: shade = tom das sombras (frio), light = tom das luzes (quente), lift = piso das sombras
+const L=(shade,light,o={})=>({shade,light,lift:[.004,.008,.022],sat:1.04,con:.22,exp:1.12,vig:.24,acc:.3,...o});
 export const LOOKS={
-  aurora:L([.018,.042,.058],[1.08,1.00,.86]),
-  dia:L([.010,.048,.044],[1.08,1.03,.84]),
-  entardecer:L([.028,.034,.042],[1.14,.99,.76],{sat:.92}),
-  noite:L([.006,.036,.054],[.92,1.04,1.02],{sat:.82,exp:1.18}),
-  arena:L([.026,.038,.030],[1.14,.98,.74],{sat:.82,con:.42})};
-export const WEATHER_LOOK={nevoa:{sat:.88,con:.88},chuva:{sat:.80,con:.96},limpo:{},vento:{}};
+  aurora:L([.95,.96,1.08],[1.05,.99,.97],{lift:[.014,.010,.028]}),
+  dia:L([.93,.99,1.08],[1.03,1.0,.955],{exp:1.1}),
+  entardecer:L([.93,.98,1.09],[1.06,1.0,.91],{lift:[.008,.012,.022],exp:1.34,con:.2,sat:1.1,vig:.2}),
+  noite:L([.86,.97,1.16],[.95,1.0,1.08],{lift:[.012,.022,.048],sat:.92,exp:1.58,con:.14}),
+  arena:L([.95,.92,1.06],[1.09,.97,.88],{sat:.95,con:.3})};
+export const WEATHER_LOOK={nevoa:{sat:.84,con:.9},chuva:{sat:.78,con:.96},limpo:{},vento:{}};
 export function lookFor(time,weather,kind){const b=LOOKS[kind==='arena'?'arena':time]||LOOKS.dia,w=WEATHER_LOOK[weather]||{};return{...b,sat:b.sat*(w.sat||1),con:b.con*(w.con||1)};}

@@ -2,7 +2,7 @@
 import {makeRng,lerp} from './util.js';
 export const SPEC=[ // 0 retorcido em S, 1 inclinado ao vento, 2 alto de copa em camadas, 3 livre; 4 bordo vermelho (acento da cena)
   {h:7.4,r:.34,bend:1.6,pads:8,R:1.95,H:.74,low:.44,hex:0x5f7d5c},{h:6.4,r:.32,bend:2,lean:2.5,pads:7,R:2.05,H:.68,low:.42,hex:0x6f8558},
-  {h:10.6,r:.36,bend:.8,pads:10,R:1.95,H:.74,low:.4,hex:0x4d7060},{h:7.4,r:.34,bend:1.6,pads:8,R:1.95,H:.74,low:.44,hex:0x5f7d5c},{h:6,r:.25,bend:.8,pads:8,R:1.85,H:1.2,low:.4,hex:0x9e3c28,leaf:2}];
+  {h:10.6,r:.36,bend:.8,pads:10,R:1.95,H:.74,low:.4,hex:0x4d7060},{h:7.4,r:.34,bend:1.6,pads:8,R:1.95,H:.74,low:.44,hex:0x5f7d5c},{h:6,r:.25,bend:.8,pads:8,R:1.85,H:1.2,low:.4,hex:0x8c5442,leaf:2}];
 export function treeSkeleton(v){
   const S=SPEC[v],r=makeRng(400+v*31),dir=r.range(0,6.28),lx=Math.cos(dir),lz=Math.sin(dir),phase=r.range(0,6);
   const at=t=>{const y=t*S.h,b=Math.sin(t*5.2+phase)*S.bend*.56*t*(1.25-t*.5),b2=Math.cos(t*4.1+phase*1.7)*S.bend*.3*t,le=(S.lean||0)*Math.pow(t,1.5);return[lx*(b+le)-lz*b2,y*(1-(S.lean?.12*t:0)),lz*(b+le)+lx*b2];};

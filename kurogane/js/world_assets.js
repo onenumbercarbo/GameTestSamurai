@@ -16,3 +16,9 @@ export function foliageInto(out){
     for(let i=o;i<o+S*S*4;i+=4)if(out[i+3]<40){out[i]=r/n*.9;out[i+1]=g/n*.9;out[i+2]=b/n*.9;}}
   return true;
 }
+// chão pintado (blender/env_ground.py): duas texturas em camadas 0 relva, 1 terra, 2 lajes, 3 folhas
+const gA=await pixels(new URL('../assets/tex/env_ground.webp',import.meta.url)),gB=await pixels(new URL('../assets/tex/env_ground_n.webp',import.meta.url));
+export function groundData(half){const S=half?256:512,cut=im=>{const out=new Uint8Array(S*S*4*4),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=c.height=S*2;
+    if(im){const s=document.createElement('canvas');s.width=im.width;s.height=im.height;s.getContext('2d').putImageData(im,0,0);x.drawImage(s,0,0,S*2,S*2);}else{x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,S*2,S*2);}
+    for(let i=0;i<4;i++)out.set(x.getImageData((i%2)*S,(i>>1)*S,S,S).data,i*S*S*4);return out;};
+  const n=cut(gB);if(!gB)for(let i=2;i<n.length;i+=4)n[i]=100;return{S,a:cut(gA),n};}

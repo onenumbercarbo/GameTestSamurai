@@ -1,0 +1,3 @@
+Capturas de movimento: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), criada com apoio da NSF EIA-0196217. Uso livre.
+
+Corpos, rostos, pesos e expressões: dados base do MakeHuman (makehumancommunity.org), licença CC0 1.0.

@@ -164,7 +164,7 @@ export function createCutscene(G){
     for(const[i,side]of[[0,-1.15],[1,1.15]]){
       const[x,,z]=Q(i?-.3:0,side*1.05,0),g=new THREE.Group();g.position.set(x,h(x,z),z);g.rotation.y=C.yaw;g.add(propMesh('cagebase',G.quality));const door=propMesh('cagedoor',G.quality);door.position.set(-.76,0,.86);g.add(door);add(g);
       const[vx,,vz]=Q(i?0:.3,side*1.05,0),[bx,,bz]=Q(i?-.9:-.6,side*1.05,0);glow(bx,1.05,bz,2.3,0xffa850,.5);
-      const v=actor('aldeao',vx,vz,C.yaw+(i?-.2:.15),{variant:i?2:1,lift:.17});play(v,i?'sit':'kneel',{dur:1.8,loop:true});
+      const v=actor('aldeao',vx,vz,C.yaw+(i?-.2:.15),{variant:i?2:1,lift:.17});if(i&&v)v.rig.activity?.('preso');else play(v,'kneel',{dur:1.8,loop:true});
     }
     if(portrait())move([...Q(5.6,.2,1.5),...Q(0,-1,.95)],[...Q(3.6,-.6,1.2),...Q(0,-1.1,.9)],9,[62,62]);
     else move([...Q(4,.9,1.45),...Q(0,-.2,.95)],[...Q(2.9,-.5,1.2),...Q(0,-.4,.9)],9,[46,66]);
@@ -176,7 +176,7 @@ export function createCutscene(G){
     const ren=actor('ren',.75,-10.6,-2.3,{weapon:wpn,armor}),tae=actor('monge',-1.15,-11.3,1.25);
     play(ren,'death',{dur:.05,instant:true});play(tae,'sweep_floor',{dur:1.8,loop:true});
     at(2.4,()=>play(ren,'kneel',{dur:1.6,loop:true,fade:.6}));at(5.2,()=>{ren?.rig.stop();if(ren)ren.face=-.15;});
-    at(6.4,()=>{if(tae)tae.face=1;});
+    at(6.4,()=>{if(tae)tae.face=1;tae?.rig.stop();tae?.rig.activity?.('conversar');if(ren)tae?.rig.setLook?.(ren.rig.root.position);});
     music('casa');const L=LINE.casa;
     if(portrait())move([.5,2.4,-17.6,-.2,.7,-10.8],[-.5,11,-24,-.2,.5,0],14,[60,70]);
     else move([2,1.6,-15.2,-.3,.35,-10.8],[-.6,8.5,-23,-.6,.5,1],14,[46,66]);

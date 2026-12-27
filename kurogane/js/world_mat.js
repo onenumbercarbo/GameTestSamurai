@@ -48,7 +48,7 @@ if(!THREE.ShaderChunk.__kuroSh){
     #ifdef KURO_RAMP
     kp+=vec2(kBrush,-kBrush)*.35;
     #endif
-    if(shadowRadius>1.&&(shadowRadius>1.4||kShD<18.)){
+    if(shadowRadius>1.&&(shadowRadius>1.4||kShD<11.)){
       vec2 kc=(floor(kp)+.5)*kd,f=fract(kp)-.5;
       vec3 wx=vec3(.5*(.5-f.x)*(.5-f.x),.75-f.x*f.x,.5*(.5+f.x)*(.5+f.x)),wy=vec3(.5*(.5-f.y)*(.5-f.y),.75-f.y*f.y,.5*(.5+f.y)*(.5+f.y));
       #define KT(i,j) texture2DCompare(shadowMap,kc+vec2(i,j)*kd,shadowCoord.z)

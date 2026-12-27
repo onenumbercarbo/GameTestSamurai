@@ -25,16 +25,17 @@ export function createWorld(G,o){
   const p=skyPreset(o.time||'dia',o.weather||'limpo');
   if(kind==='sanctuary'){p.mist=.35;p.rays=1;}if(kind==='home'){p.mist=Math.min(p.mist,.3);if(p.night)p.hi*=1.15;else{p.hi*=1.3;p.hg.lerp(new THREE.Color(0xc8b090),.35);}}if(kind==='arena'){p.mist=.4;p.i*=1.25;p.fog.lerp(new THREE.Color(0x7f9a96),.42);p.hor.lerp(new THREE.Color(0xffc988),.5);p.cl.lerp(new THREE.Color(0xffd9a0),.5);p.mid.lerp(new THREE.Color(0x8a8f8c),.4);p.hs.lerp(new THREE.Color(0x7fa6ac),.5);}
   // névoa: área de jogo limpa, fundo esfumaçado; o que ela esconde não é desenhado
-  const low=q==='baixa';p.n=low?24:28;p.f=low?44:53;
-  if(kind==='home'){p.n=low?30:36;p.f=low?62:74;}else if(kind==='sanctuary'){p.n=28;p.f=72;}else if(kind==='arena'){p.n=low?28:34;p.f=low?54:64;}
-  if(p.thick){p.n-=8;p.f-=12;}else if(p.wet){p.n-=4;p.f-=6;}
+  const range=low=>{let n=low?24:28,f=low?44:53;
+    if(kind==='home'){n=low?30:36;f=low?62:74;}else if(kind==='sanctuary'){n=28;f=72;}else if(kind==='arena'){n=low?28:34;f=low?54:64;}
+    if(p.thick){n-=8;f-=12;}else if(p.wet){n-=4;f-=6;}return[n,f];};
+  [p.n,p.f]=range(q==='baixa');
   const CUT=p.f*1.12+2,FAR=p.f*1.38+8,oldFar=G.camera.far;G.camera.far=FAR;G.camera.updateProjectionMatrix();
   setCharLight(p);
   // animação reduzida onde a névoa começa; nada anima nem aparece além do corte (chefe e arena nunca são cortados)
   const viewCut=kind==='arena'?1e4:CUT;G.lodFar=Math.min(28,p.n);G.viewCut=viewCut;
   const terrain=buildTerrain(L,group,q);
   const sky=createSky(G,L,p,group);
-  buildProps(L,group,q);buildStory(L,group,q);const marks=buildLandmarks(L,group,p,CUT,FAR),home=kind==='home'?createHomeBuildings(G,L,group,p,changed):null,chunks=group.children.filter(m=>m.userData.prop),vis=CUT,pv=CUT;let cullT=0;const baseM=solidMaterial(false,q),nearM=solidMaterial(false,q,true);{const c0=chunks.find(m=>m.userData.caster);if(c0&&kind!=='sanctuary')c0.material=nearM;}
+  buildProps(L,group,q);buildStory(L,group,q);const marks=buildLandmarks(L,group,p,CUT,FAR),home=kind==='home'?createHomeBuildings(G,L,group,p,changed):null,chunks=group.children.filter(m=>m.userData.prop),vis=CUT;let cullT=0,pv=CUT;const baseM=solidMaterial(false,q),nearM=solidMaterial(false,q,true);{const c0=chunks.find(m=>m.userData.caster);if(c0&&kind!=='sanctuary')c0.material=nearM;}
   const flora=buildFlora(L,group,q,vis),grass=buildGrass(L,group,q),amb=createAmbient(G,L,sky,group);
   const brk=kind==='mission'||kind==='arena'?createBreakables(G,L,group,{touch:()=>sky.touch(),onBreak:(p,v)=>G.mission?.onBreak?.(p,v)}):null;
   const contacts=createContacts(G,L,group,viewCut);
@@ -44,6 +45,10 @@ export function createWorld(G,o){
     heightAt:L.heightAt,...col,breakAt:(x,z,r)=>brk?brk.breakAt(x,z,r):0,breakables:brk?brk.list:[],inTallGrass:(x,z)=>L.tallAt(x,z)>.45,minimap:drawMap(L),
     update(dt,focus){U.uT.value+=dt;U.uMist.value.w=U.uT.value;if(G.camera.far!==FAR){G.camera.far=FAR;G.camera.updateProjectionMatrix();}const f=focus||G.camera.position;col.tick(dt);const hero=ren?ren.root.position:f;U.uPl.value.set(hero.x,hero.y||0,hero.z);G.camera.updateMatrixWorld();if(G.scene.environment)G.scene.environment=null;
       sky.update(dt,kind==='sanctuary'?SF:f,G.camera,flora);flora.update(G.camera);cullT-=dt;if(cullT<=0&&(kind==='mission'||kind==='home')){cullT=.25;const c=G.camera.position;for(const m of chunks){const s=m.geometry.boundingSphere,d=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;m.visible=d<pv;if(m.userData.caster){const w=d<.5?nearM:baseM;if(m.material!==w)m.material=w;}const e=m.userData.early;if(e){const far=q!=='alta'&&d>{baixa:kind==='home'?-1e9:9,media:14}[q];if(far!==m.userData.far){m.userData.far=far;m.geometry.setDrawRange(0,far?e:Infinity);}}}}grass.update(G.camera);amb.update(dt,kind==='sanctuary'?SF:f);if(brk)brk.update(dt,G.camera);if(ren)ren.update(dt);if(home)home.crit.update(dt,w);contacts.update(dt);},
+    // troca de qualidade com o mapa já montado: névoa mais densa, menos capim e folhagem, chão simples e só a sombra de contato
+    ground(q){terrain.setTier(q);},
+    setTier(t){const low=t==='baixa',[n,f]=range(low),F=f*1.12+2;if(G.scene.fog){G.scene.fog.near=n;G.scene.fog.far=f;}pv=Math.min(F,CUT);G.viewCut=kind==='arena'?1e4:pv;G.lodFar=Math.min(low?20:28,n);
+      terrain.setTier(t);grass.setTier(low);flora.setTier(low);sky.setTier(low);cullT=0;},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);if(ren){scene.remove(ren.root);ren.dispose();}flora.dispose();marks.dispose();contacts.dispose();brk?.dispose();home?.dispose();terrain.dispose();sky.dispose();amb.dispose();
       group.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry&&m.geometry.attributes.ex)m.geometry.dispose();});group.clear();if(scene.fog&&scene.fog!==oldFog)scene.fog=oldFog;scene.background=oldBg;}};
   if(home){w.spawn={...L.spawn,yaw:innerWidth<innerHeight?-.21:0};
@@ -66,6 +71,8 @@ export function createWorld(G,o){
     const wide={pos:[.35,y+1.15,-8.3],look:[1.55,y+2.35,0]},tall={pos:[-.5,y+1.5,-9.8],look:[-.35,y+.6,0]};
     Object.defineProperty(w,'camAnchor',{get:()=>innerWidth<innerHeight?tall:wide});w.ren=ren;
   }
+  // mapa montado numa qualidade mais alta que a atual (ou já na 'baixa'): acerta sombra e afins
+  if(q==='baixa'){sky.setTier(true);G.lodFar=Math.min(20,p.n);}
   warm(G,group);return w;
 }
 // compila os programas com a cena já montada, no mesmo alvo HDR do pós-processamento: nada trava no primeiro quadro

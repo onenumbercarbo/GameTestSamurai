@@ -73,7 +73,7 @@ class Scatter{
   constructor(group,items,o){this.o=o;this.lv=o.levels.map(l=>({...l,sets:new Map(),d2:l.d*l.d}));
     const q=new THREE.Quaternion(),e=new THREE.Euler(),s=V(),p=V(),cnt=this.lv.map(()=>new Map());
     for(const it of items){e.set(it.tilt||0,it.yaw,(it.tilt||0)*.6);q.setFromEuler(e);it.m=new Float32Array(new THREE.Matrix4().compose(p.set(it.x,it.y,it.z),q,s.set(it.s,it.s*(it.sy||1),it.s)).elements);const k=it.tint??1,h=(o.hue||0)*(it.h||0);it.c=[k*(1+h),k,k*(1-h)];this.lv.forEach((l,i)=>{const v=l.map(it.v);cnt[i].set(v,(cnt[i].get(v)||0)+1);});}
-    this.items=items;this.lv.forEach((l,i)=>{for(const[v,n]of cnt[i]){const G=l.geo(v),mk=(geo,mat)=>{const im=new THREE.InstancedMesh(geo,mat,n);im.boundingSphere=BIG;im.castShadow=false;im.receiveShadow=!!l.recv;im.count=0;im.visible=false;im.matrixAutoUpdate=false;group.add(im);return im;};
+    this.items=items;this.lv.forEach((l,i)=>{for(const[v,n]of cnt[i]){const G=l.geo(v),mk=(geo,mat)=>{const im=new THREE.InstancedMesh(geo,mat,n);im.userData.flora=1;im.boundingSphere=BIG;im.castShadow=false;im.receiveShadow=!!l.recv;im.count=0;im.visible=false;im.matrixAutoUpdate=false;group.add(im);return im;};
       const a=mk(G.o||G,l.mat),set={n:0,im:[a]};a.instanceMatrix.setUsage(THREE.DynamicDrawUsage);a.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);a.instanceColor.setUsage(THREE.DynamicDrawUsage);if(G.c){const b=mk(G.c,l.mat2);b.instanceMatrix=a.instanceMatrix;b.instanceColor=a.instanceColor;set.im.push(b);}l.sets.set(v,set);}});}
   update(cx,cz,fx,fz,cosA){const L=this.lv;for(const l of L)for(const s of l.sets.values())s.n=0;
     for(const it of this.items){const dx=it.x-cx,dz=it.z-cz,d2=dx*dx+dz*dz,dot=dx*fx+dz*fz,R=4.5*it.s;if(dot<-R||(d2>90&&dot+R<Math.sqrt(d2)*cosA-R))continue;
@@ -98,6 +98,7 @@ export function buildFlora(L,group,q,vis=220){
   for(const im of cast){im.boundingSphere=BIG;im.visible=false;im.castShadow=false;im.userData.caster=1;im.matrixAutoUpdate=false;group.add(im);}
   const last={x:1e9,z:0,a:9};
   return{castShadows(x,z,R){for(const im of cast){let n=0;for(const t of im.userData.items)if((t.x-x)**2+(t.z-z)**2<R*R){im.instanceMatrix.array.set(t.m,n*16);n++;}im.count=n;im.instanceMatrix.needsUpdate=true;}},
+    setTier(low){const k_=low&&q==='media'?.72:1;for(const s of S)for(const l of s.lv){const d=l.d*k_;l.d2=d*d;}last.x=1e9;},
     update(cam){const e=cam.matrixWorld.elements;let fx=-e[8],fz=-e[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;const a=Math.atan2(fx,fz),x=cam.position.x,z=cam.position.z;let da=Math.abs(a-last.a);if(da>Math.PI)da=Math.PI*2-da;if((x-last.x)**2+(z-last.z)**2<1.4&&da<.09)return;last.x=x;last.z=z;last.a=a;
       const half=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)+.2,c=Math.cos(Math.min(1.5,half));for(const s of S)s.update(x,z,fx,fz,c);},reset(){last.x=1e9;},dispose(){for(const s of S)s.dispose();for(const m of cast)m.dispose();}};
 }
@@ -140,12 +141,14 @@ function patchGeo(kind,n,L,blades,seed,seg=1){return memo('gg'+kind+n+L+seg,()=>
     if(kind==='near'){const[T,W]={2:[[0,.55],[1,.75]],3:[[0,.4,.73],[.9,.95,.6]],4:[[0,.3,.58,.82],[.85,1,.78,.48]]}[seg];T.forEach((t,k)=>P.push(-W[k],t,b+.5,W[k],t,b+.5));P.push(0,1,b+.5);for(let k=0;k+1<seg;k++){const a=i+k*2;I.push(a,a+1,a+3,a,a+3,a+2);}const e=i+seg*2;I.push(e-2,e-1,e);}
     else if(seg>1){P.push(-.8,0,b+.5,.8,0,b+.5,-.7,.55,b+.5,.7,.55,b+.5,0,1,b+.5);I.push(i,i+1,i+3,i,i+3,i+2,i+2,i+3,i+4);}else{P.push(-1,0,b+.5,1,0,b+.5,0,1,b+.5);I.push(i,i+1,i+2);}}
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);
-  const O=new Float32Array(n*4),R=new Float32Array(n*4),m=Math.ceil(Math.sqrt(n));for(let i=0;i<n;i++){O[i*4]=((i%m)+r.next())/m*L;O[i*4+1]=(Math.floor(i/m)+r.next())/m*L;O[i*4+2]=r.next();for(let k=0;k<4;k++)R[i*4+k]=r.next();}
+  const O=new Float32Array(n*4),R=new Float32Array(n*4),m=Math.ceil(Math.sqrt(n)),ord=[...Array(n).keys()],r2=makeRng(seed+91);for(let i=n-1;i>0;i--){const j=(r2.next()*(i+1))|0;[ord[i],ord[j]]=[ord[j],ord[i]];}for(let k_=0;k_<n;k_++){const i=ord[k_],at=k_*4;O[at]=((i%m)+r.next())/m*L;O[at+1]=(Math.floor(i/m)+r.next())/m*L;O[at+2]=r.next();for(let k=0;k<4;k++)R[at+k]=r.next();}
   g.setAttribute('aO',new THREE.InstancedBufferAttribute(O,4));g.setAttribute('aR',new THREE.InstancedBufferAttribute(R,4));g.instanceCount=n;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);return g;});}
 export function buildGrass(L,group,q){
   const home=L.kind==='home',N={baixa:home?[150,4,260]:[340,5,600],media:home?[620,9,900]:[446,10,615],alta:[2000,12,5000]}[q],bl=24,cl={baixa:38,media:46,alta:70}[q];
   grassU.wm.value=q==='baixa'?.68:1;
   const a=new THREE.Mesh(patchGeo('near',N[0],bl,N[1],5,{baixa:2,media:2,alta:3}[q]),grassMat('near')),b=new THREE.Mesh(patchGeo('far',N[2],cl,q==='baixa'?4:5,6,q==='alta'?2:1),grassMat('far'));
-  for(const m of[a,b]){m.frustumCulled=false;m.receiveShadow=true;m.matrixAutoUpdate=false;group.add(m);}
-  return{update(cam){grassU.uGL.far.value=cl;const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,fx=-e[8]/l,fz=-e[10]/l;grassU.uGC.near.value.set(cam.position.x+fx*bl*.4,cam.position.z+fz*bl*.4);grassU.uGC.far.value.set(cam.position.x+fx*cl*.42,cam.position.z+fz*cl*.42);}};
+  for(const m of[a,b]){m.userData.grass=1;m.renderOrder=2;m.frustumCulled=false;m.receiveShadow=true;m.matrixAutoUpdate=false;group.add(m);}
+  return{// menos touceiras, espalhadas por igual (a ordem das instâncias é embaralhada na criação)
+    setTier(low){const k=low&&q==='media';a.geometry.instanceCount=Math.round(N[0]*(k?.7:1));b.geometry.instanceCount=Math.round(N[2]*(k?.6:1));},
+    update(cam){grassU.uGL.far.value=cl;const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,fx=-e[8]/l,fz=-e[10]/l;grassU.uGC.near.value.set(cam.position.x+fx*bl*.4,cam.position.z+fz*bl*.4);grassU.uGC.far.value.set(cam.position.x+fx*cl*.42,cam.position.z+fz*cl*.42);}};
 }

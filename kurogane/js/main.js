@@ -22,27 +22,33 @@ import {spawnAlly,updateAllies} from './ally.js';
 import {createCloud} from './cloud.js';
 import {MAT} from './home_data.js';
 import {createCutscene} from './cutscene.js';
+import {createPace,storedAuto} from './pace.js';
+import {createBench} from './bench.js';
 
 const TEST=window.__TEST||null;
 const canvas=document.getElementById('game');
 const G=window.__G={state:'boot',time:0,bus:new Bus(),enemies:[],allies:[],atHome:false,run:null,world:null,mission:null,player:null,STORY};
 G.isTouch=TEST?.touch??(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0);
 G.meta=createMeta(G);G.settings=G.meta.settings;G.home=createHome(G);G.cloud=createCloud(G);
-const auto=()=>G.isTouch?'media':'alta';
+const auto=()=>G.isTouch?storedAuto()||'media':'alta';
 G.quality=TEST?.quality||(['baixa','media','alta'].includes(G.settings.quality)?G.settings.quality:auto());
-const renderer=G.renderer=new THREE.WebGLRenderer({canvas,antialias:G.quality==='baixa',powerPreference:'high-performance'});
+const renderer=G.renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 G.scene=new THREE.Scene();G.camera=new THREE.PerspectiveCamera(58,1,.1,900);
-let post,dynScale=1;
+// no celular a cena sai em menos pontos que a tela (a interface em HTML segue nítida); só a 'alta' muda de tamanho ao ajustar
+let post,testScale=1;
 function resize(){
-  const cap={baixa:1.5,media:2,alta:2}[G.quality];
-  renderer.setPixelRatio(TEST?1:Math.min(devicePixelRatio||1,cap)*dynScale);
+  const cap={baixa:G.isTouch?1.3:1.5,media:G.isTouch?1.5:2,alta:2}[G.quality],dpr=TEST&&!TEST.dpr?1:Math.min(devicePixelRatio||1,cap);
+  renderer.setPixelRatio(dpr*(G.quality==='alta'?(G.renderScale||1)*testScale:1));
   renderer.setSize(innerWidth,innerHeight,false);
   G.camera.aspect=innerWidth/innerHeight;G.camera.fov=innerWidth<innerHeight?72:58;G.camera.updateProjectionMatrix();post?.rebuild();
 }
 resize();post=createPost(G);addEventListener('resize',resize);
-G.setQuality=q=>{G.settings.quality=q;G.quality=q==='auto'?auto():q;dynScale=1;resize();G.meta.save();};
+// troca de qualidade sem refazer o mapa
+const setTier=q=>{G.quality=q;resize();G.world?.setTier(q);};
+const pace=createPace(G,{quality:q=>{setTier(q);pace.reset();},rescale:()=>{if(G.quality==='alta')resize();},auto:()=>(G.settings.quality||'auto')==='auto'});
+G.setQuality=q=>{G.settings.quality=q;pace.reset();setTier(q==='auto'?auto():q);G.meta.save();};
 
 let stopT=0,slowT=0,slowS=1,hurt=0,shake=0,kick=0;
 G.hitstop=s=>{stopT=Math.max(stopT,Math.min(s,.18));};
@@ -96,6 +102,7 @@ function step(raw){
     guard('player',()=>G.player.update(dt));if(!G.atHome){guard('enemies',()=>updateEnemies(G,dt));guard('allies',()=>updateAllies(G,dt));}
     guard('proj',()=>G.projectiles.update(dt));guard('mission',()=>G.mission?.update(dt));
     if(G.input.pressed('pause'))pauseGame();
+  }else if(G.state==='bench'){guard('bench',()=>bench.step(dt));
   }else if(G.state==='cut'){guard('cut',()=>G.cutscene.update(dt));
   }else if(['dialog','dead','victory','choice'].includes(G.state)){
     guard('rigs',()=>{G.player?.rig?.update(dt);for(const e of G.enemies)e.rig?.update(dt);for(const a of G.allies)a.rig?.update(dt);if(G.atHome)G.mission?.idle?.(dt);});
@@ -105,16 +112,22 @@ function step(raw){
   hurt=Math.max(0,hurt-raw*1.8);G.input.endFrame();
 }
 const render=()=>{const p=G.player,low=p&&G.state==='play'&&p.hp<p.maxHp*.3?.35+.15*Math.sin(G.time*5):0;post.render(Math.max(hurt,low));};
-let last=0,sdt=1/60,ema=1/60,calm=0;const perf={n:0,t:0,worst:0,slow:0};G.perf=perf;
-// Ritmo de quadros: o passo é suavizado para o movimento não tremer, e a resolução sobe ou desce aos poucos.
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(document.hidden||raw<=0)return;
+let last=0,sdt=1/60;const perf={n:0,t:0,worst:0,slow:0};G.perf=perf;
+// Ritmo de quadros: o passo é suavizado para o movimento não tremer; o ajuste de resolução e qualidade fica em pace.js.
+function frame(t){const raw=(t-last)/1000;if(document.hidden||raw<=0){last=t;return;}if(!pace.due(t))return;last=t;
   if(raw<.1){sdt+=(raw-sdt)*.22;if(Math.abs(raw-sdt)>sdt*.6)sdt=raw;}else sdt=raw;
-  step(sdt);render();
-  if(G.state==='play'&&raw<.25){ema+=(raw-ema)*.04;calm-=raw;perf.n++;perf.t+=raw;perf.worst=Math.max(perf.worst,raw);if(raw>1/28)perf.slow++;
-    if(calm<=0){if(ema>1/45&&dynScale>.62){dynScale=Math.max(.62,dynScale*(ema>1/30?.82:.9));calm=1.6;resize();}
-      else if(ema>1/32&&G.quality!=='baixa'&&(G.settings.quality||'auto')==='auto'){G.quality='baixa';dynScale=.8;calm=3;resize();}
-      else if(ema<1/57&&dynScale<1){dynScale=Math.min(1,dynScale*1.06);calm=6;resize();}else calm=.5;}}}
-G.perfInfo=()=>({fps:Math.round(perf.n/Math.max(.001,perf.t)),lentos:+(100*perf.slow/Math.max(1,perf.n)).toFixed(1),pior:Math.round(perf.worst*1000),w:renderer.domElement.width,h:renderer.domElement.height,dpr:+(devicePixelRatio||1).toFixed(2),escala:+dynScale.toFixed(2),q:G.quality});
+  const t0=performance.now();step(sdt);const t1=performance.now();render();
+  if(G.state==='bench'){bench.tick(Math.min(raw,.5),t1-t0,performance.now()-t1);return;}
+  pace.sample(raw);
+  if(G.state==='play'&&raw<.25){perf.n++;perf.t+=raw;perf.worst=Math.max(perf.worst,raw);if(raw>1/28)perf.slow++;}}
+function loop(t){requestAnimationFrame(loop);frame(t);}
+G.perfInfo=()=>{const T=post.target,s=G.quality==='alta'?1:G.renderScale||1;return{fps:Math.round(perf.n/Math.max(.001,perf.t)),lentos:+(100*perf.slow/Math.max(1,perf.n)).toFixed(1),pior:Math.round(perf.worst*1000),w:Math.round((T?.width||renderer.domElement.width)*s),h:Math.round((T?.height||renderer.domElement.height)*s),dpr:+(devicePixelRatio||1).toFixed(2),escala:+(G.renderScale||1).toFixed(2),trava:pace.locked?30:60,q:G.quality};};
+const bench=createBench(G,{post:()=>post,resize,setTier,
+  build:async()=>{pace.reset();clearStage();G.atHome=false;newRun(99);G.ui.hud(false);buildStage({kind:'mission',type:'caca',seed:5,time:'entardecer',weather:'limpo',modifier:null});G.mission.update=()=>{};await tick();},
+  restore:async()=>{await enterHome();G.ui.loading(null);G.ui.hud(true);G.state='play';G.mission.start();pace.reset();},
+  scaleTest:k=>{const s=G.renderScale;if(G.quality==='alta'){testScale=k;resize();return()=>{testScale=1;resize();};}G.renderScale=s*k;return()=>{G.renderScale=s;};}});
+G.runBench=()=>bench.run().catch(e=>console.error('bench',e));
+window.__frame=frame;
 
 const until=f=>new Promise(r=>{const off=setInterval(()=>{if(f()){clearInterval(off);r();}},TEST?.fast?4:50);});
 const tick=()=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,30));
@@ -158,7 +171,7 @@ const talk=async lines=>{if(!lines||!lines.length)return;const s=G.state;G.state
 async function pauseGame(){
   if(G.state!=='play')return;G.state='paused';G.input.unlockPointer();G.audio.suspend(true);
   const r=await G.ui.pause();G.audio.suspend(false);G.input.reset();
-  if(r==='quit'){G.quit=true;}G.state='play';if(r!=='quit')G.input.lockPointer();
+  if(r==='quit'){G.quit=true;}G.state='play';if(G.benchAsk){G.benchAsk=false;if(G.atHome){await G.runBench();return;}}if(r!=='quit')G.input.lockPointer();
 }
 // ao sair do jogo no meio de uma partida, a medição de fluidez também fica guardada
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||TEST)return;pauseGame();if(perf.n>300)guard('perf',()=>{G.meta.data.perf=G.perfInfo();G.meta.save();G.cloud.push(true);});});

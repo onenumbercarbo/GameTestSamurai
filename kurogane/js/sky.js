@@ -85,10 +85,11 @@ export function createSky(G,L,p,group){
       // bancos de névoa que passam devagar
       c=mix(c,fg,smoothstep(.40,.78,nb*.6+nb2*.4)*smoothstep(.11,.01,el)*.85);
       c=mix(c,fg,smoothstep(.012,-.03,el));c+=flash*vec3(.6,.7,.75)*(al*.6+.35);gl_FragColor=vec4(c,1.);}`}));
-  dome.frustumCulled=false;dome.renderOrder=-10;group.add(dome);own.push(dome.geometry,dome.material);
+  dome.frustumCulled=false;dome.renderOrder=10;// depois dos opacos: o céu só é calculado onde aparece
+ group.add(dome);own.push(dome.geometry,dome.material);
   // ---- luzes: sun guarda a sombra do cenário (redesenhada só quando o foco anda); duel é a mesma luz, sem intensidade, só com os lutadores
   const sun=new THREE.DirectionalLight(p.sun,p.i),duel=new THREE.DirectionalLight(p.sun,0),hemi=new THREE.HemisphereLight(p.hs,p.hg,p.hi);
-  const E={baixa:22,media:27,alta:36}[q],S={baixa:1024,media:1536,alta:2048}[q],E2=q==='alta'?20:15,S2=q==='baixa'?512:1024;
+  const E={baixa:22,media:27,alta:36}[q],S={baixa:1024,media:1024,alta:2048}[q],E2=q==='alta'?20:q==='media'?12:15,S2=q==='baixa'?512:q==='media'?768:1024;
   for(const[l,e,s,b]of[[sun,E,S,-.0009],[duel,E2,S2,-.0012]]){l.castShadow=true;l.shadow.mapSize.set(s,s);const c=l.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.near=1;c.far=150;l.shadow.bias=b;l.shadow.normalBias=l===sun?.05:.02;l.shadow.radius=q==='baixa'?.9:q==='alta'?1.5:1.25;l.shadow.intensity=p.night?.8:p.time==='entardecer'?.82:.9;group.add(l,l.target);}
   sun.shadow.autoUpdate=false;group.add(hemi);
   U.uSky.value.copy(p.hor).lerp(p.zen,.35);U.uRim.value.copy(p.sun).multiplyScalar(p.i*.22).add(p.hs.clone().multiplyScalar(p.hi*.25));U.uWet.value=p.wet;U.uWind.value.set(Math.sin(az+1.9),Math.cos(az+1.9),p.wind);
@@ -101,10 +102,12 @@ export function createSky(G,L,p,group){
   const shScene=new THREE.Scene(),shCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,1),shRT=new THREE.WebGLRenderTarget(4,4);shCam.position.set(0,-9000,0);shCam.rotation.x=-Math.PI/2;shCam.updateMatrixWorld();shScene.children=[group];const vis=[];
   let fl=0,next=rng.range(5,12),dirty=true;
   return{dir,az,sun,preset:p,strike:0,touch(){dirty=true;},
+    // troca de qualidade sem refazer o mapa: na 'baixa' o mapa dos lutadores é limpo uma vez e deixa de ser redesenhado
+    setTier(low){duel.shadow.autoUpdate=!low;duel.shadow.needsUpdate=true;},
     // redesenha o mapa dos objetos parados: só os lançadores entram, em um passe à parte que não toca na tela
     statics(flora){const R=G.renderer;dirty=false;last.copy(wide);snap(sun,wide.x,wide.y,wide.z,2*E/S);flora.castShadows(wide.x,wide.z,E+6);group.updateMatrixWorld();
       vis.length=0;for(const o of group.children){vis.push(o.visible);if(o.isLight||o===sun.target||o===duel.target)continue;const c=o.userData.caster;o.visible=!!c;o.castShadow=!!c;}
-      const rt=R.getRenderTarget(),ar=R.info.autoReset;shScene.fog=G.scene.fog;sun.shadow.needsUpdate=true;duel.shadow.autoUpdate=false;R.info.autoReset=false;R.setRenderTarget(shRT);try{R.render(shScene,shCam);}finally{R.setRenderTarget(rt);R.info.autoReset=ar;duel.shadow.autoUpdate=true;
+      const rt=R.getRenderTarget(),ar=R.info.autoReset;shScene.fog=G.scene.fog;sun.shadow.needsUpdate=true;const da=duel.shadow.autoUpdate,dn=duel.shadow.needsUpdate;duel.shadow.autoUpdate=duel.shadow.needsUpdate=false;R.info.autoReset=false;R.setRenderTarget(shRT);try{R.render(shScene,shCam);}finally{R.setRenderTarget(rt);R.info.autoReset=ar;duel.shadow.autoUpdate=da;duel.shadow.needsUpdate=dn;
         group.children.forEach((o,i)=>{o.visible=vis[i];if(!o.isLight)o.castShadow=false;});}},
     update(dt,f,cam,flora){atmo.base+=(f.y-1-atmo.base)*Math.min(1,dt*.8||1);const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,ux=e[8]/l,uz=e[10]/l;
       snap(duel,f.x-ux*E2*.3,f.y,f.z-uz*E2*.3,2*E2/S2);wide.set(f.x-ux*E*.3,f.y,f.z-uz*E*.3);if(dirty||wide.distanceToSquared(last)>49)this.statics(flora);

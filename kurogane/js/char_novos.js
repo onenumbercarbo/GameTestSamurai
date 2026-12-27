@@ -19,7 +19,7 @@ function cone(b,o){b.at(mat4(o.p,o.r),()=>{const{R,H}=o,n=32;b.surf(n,6,(u,v)=>{
 // monta r: corpo comum + peças do tipo
 function body(kind,o){const J=joints(o.j),b=new Builder(),r={J,b,chains:[],weapon:o.weapon,grip2:o.grip2??0,smooth:1,...o.rig};const sk=o.sk;
   if(o.skirt)skirtBones(r,o.skirt);
-  const base=getMesh('char_base'),J0=base.joints,head=o.head||'m',hs=o.hand||1,hd=o.headSc||1;
+  const base=getMesh('char_base'),J0=base.joints,head=o.head||'m',hs=o.hand||1,hd=o.headSc||1;b.handSc=hs;
   const pal={skin:[sk,SK],face:[sk,[.58,0,7],(x,y)=>faceUV(o.face,x,y-HC[1])],hair:[o.hair||hex(0x1c1411),HR],...o.pal};
   const gl=o.glove?{...pal,skin:o.glove}:null;
   const hands=['handL','handR'];
@@ -27,6 +27,7 @@ function body(kind,o){const J=joints(o.j),b=new Builder(),r={J,b,chains:[],weapo
   addAsset(b,base,pal,hbase,hd===1?null:(x,y,z,g)=>g&&g.startsWith('head')?[HC[0]+(x-HC[0])*hd,HC[1]+(y-HC[1])*hd,HC[2]+(z-HC[2])*hd]:[x,y,z]);
   addAsset(b,base,gl||pal,hands,(x,y,z,g)=>{const k=g==='handL'?B.haL:B.haR,w0=J0[k],w=J[k];return[w[0]+(x-w0[0])*hs,w[1]+(y-w0[1])*hs,w[2]+(z-w0[2])*hs];});
   addAsset(b,getMesh('char_'+kind),pal,o.groups||['base']);
+  if(gl)b.skinPal={skin:gl.skin};
   return r;}
 
 export const NOVOS={

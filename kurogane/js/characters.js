@@ -82,9 +82,9 @@ export function createCharacter(G,kind,opt={}){
     for(let k=0;k<it;k++){hand.copy(wrist);
       if(holds>0){gax.set(0,1,0).applyQuaternion(si?wtQ:(holdBow>0?bowQ:wtQ));/* eixo do cabo */v3.copy(fdir).addScaledVector(gax,-fdir.dot(gax));{const k=.45*(1-smooth(.0,.30,v3.lengthSq()));if(k>0)v3.addScaledVector(v4.set(0,-.2,1).applyQuaternion(jq[B.chest]),k).addScaledVector(gax,-v3.dot(gax));}basis(gax,v3,q2).multiply(gripBasis[si]);v5.copy(GR[si]).applyQuaternion(q2);hand.addScaledVector(v5,-holds);}
       ik(jp[ua],hand,A1,A2,pole,elbow,1);fdir.subVectors(hand,elbow).normalize();}
-    v3.subVectors(elbow,jp[ua]).normalize();v4.copy(pole).negate();basis(v3,v5.copy(pole).multiplyScalar(-1),jq[ua]);
-    // referência secundária: frente do peito perpendicular
-    v5.set(0,0,1).applyQuaternion(jq[B.chest]);const secU=v5;basis(v3,secU,jq[ua]);jq[ua].multiply(restArm[si]);
+    v3.subVectors(elbow,jp[ua]).normalize();
+    // referência secundária suave: mistura o plano do cotovelo com a frente do peito (evita giro seco no ombro)
+    v4.copy(pole).multiplyScalar(-1);v5.set(0,0,1).applyQuaternion(jq[B.chest]).lerp(v4,0.45);basis(v3,v5,jq[ua]);jq[ua].multiply(restArm[si]);
     jp[fa].copy(elbow);if(holds>0)v4.copy(gax).lerp(v5.set(0,0,1).applyQuaternion(jq[ua]),.5);else v4.set(0,0,1).applyQuaternion(jq[ua]);basis(fdir,v4,jq[fa]);jq[fa].multiply(restArm[si]);
     jp[ha].copy(hand);jq[ha].copy(jq[fa]);if(holds>0)jq[ha].slerp(q2,holds);else{q1.setFromEuler(e1.set(0,0,-s*.12));jq[ha].multiply(q1);}
     setBone(cl);setBone(ua);setBone(fa);setBone(ha);}
@@ -103,32 +103,35 @@ export function createCharacter(G,kind,opt={}){
     // relógio do clipe (em segundos; tangentes contínuas até no instante do golpe). O quadril vai um pouco à frente das mãos.
     let u=0;if(clip){ct+=dt;let q=ct;if(clip.loop&&(clip.hold||loopO)){const a=timeOf(track,clip.loop[0]),L=timeOf(track,clip.loop[1])-a;if(q>a){let k=(q-a)/L%2;if(k>1)k=2-k;q=a+k*k*(3-2*k)*L;}}
       else if(ct>=cdur){if(clip.cycle||loopO&&!clip.hold){ct-=cdur;q=ct;trail?.reset();}else if(clip.hold||loopO)q=cdur;else endClip(13);}
-      if(clip){u=q<track.hit?q/track.hit:1+(q-track.hit)/Math.max(1e-4,cdur-track.hit);const lead=clip.trail?Math.min(.028,track.hit*.10):0;sample(track,q,clipP,9);sample(track,q+lead,clipP,0,6);sample(track,q+lead*.5,clipP,6,9);if(lead)sample(track,q-lead*.6,clipP,9,12);
+      if(clip){u=q<track.hit?q/track.hit:1+(q-track.hit)/Math.max(1e-4,cdur-track.hit);const lead=clip.trail?Math.min(.046,track.hit*.15):clip.upper?0:Math.min(.020,cdur*.04);sample(track,q,clipP,9);sample(track,q+lead,clipP,0,6);sample(track,q+lead*.5,clipP,6,9);if(lead)sample(track,q-lead*.55,clipP,9,12);
         if(clip.tremble){const k=clip.tremble*smooth(.4,.8,u)*.006;clipP[I.R]+=Math.sin(t*37)*k;clipP[I.R+1]+=Math.sin(t*41)*k;clipP[I.s+2]+=Math.sin(t*31)*k*1.6;clipP[I.h]+=Math.sin(t*39)*k*.4;}}}
     // velocidades em unidades do modelo
-    if(clip&&clip.legs==='gait'&&!vx&&!vz){const s=Math.sin(yaw),c=Math.cos(yaw);sd(sX,(vel.x*c-vel.z*s)/S,20,dt);sd(sZ,(vel.x*s+vel.z*c)/S,20,dt);}else{sd(sX,vx/S,19,dt);sd(sZ,vz/S,19,dt);}svx=sX.x;svz=sZ.x;const sp=Math.hypot(svx,svz);speedU=sp;
-    const run=smooth(1.6,4.2,sp),mv=smooth(.12,.9,sp);armT=Math.max(0,armT-dt);
+    if(clip&&clip.legs==='gait'&&!vx&&!vz){const s=Math.sin(yaw),c=Math.cos(yaw);sd(sX,(vel.x*c-vel.z*s)/S,20,dt);sd(sZ,(vel.x*s+vel.z*c)/S,20,dt);}else{sd(sX,vx/S,17,dt);sd(sZ,vz/S,17,dt);}svx=sX.x;svz=sZ.x;const sp=Math.hypot(svx,svz);speedU=sp;
+    const run=smooth(1.8,4.6,sp),mv=smooth(.10,.85,sp);armT=Math.max(0,armT-dt);
     const empty=clip&&clip.empty,tool=clip&&clip.tool?1:0;const needArm=isRen?armT>0||guardOn:!can||(drawn&&!empty&&!tool&&rig.current!=='sit');const wantBow=aimOn||(clip&&clip.bow);armed=can?(wantBow&&isRen?Math.max(0,armed-dt*6):needArm?Math.min(1,armed+dt*13):Math.max(0,armed-dt*1.9)):1;
     guard=clamp(sd(sGuard,guardOn?1:0,17,dt));aim=clamp(sd(sAim,aimOn?1:0,20,dt));bowW=clamp(sd(sBow,wantBow?1:0,24,dt));
     // ---- parte de cima: relaxado / armado / correndo
     const as=smooth(0,1,armed),A=tmpA;
-    if(can){mixPose(A,SETS.relax,SET._idle,as);if(run>0||mv>0)mixPose(A,A,SET._run,as*Math.max(run,mv*.75));}else mixPose(A,SET._idle,SET._run,run);
-    // marcha
-    const freq=clamp(.78+.222*sp,.78,2.08)/Math.sqrt(S);const cyc=sp/freq/ (1);const sf=Math.min(.62,.70/Math.max(.1,cyc));if(sp>.35&&!moving0){const fx=svx/sp,fz=svz/sp,a=feet[0].l.x*fx+feet[0].l.z*fz,b=feet[1].l.x*fx+feet[1].l.z*fz;phase=a<b?sf:(sf+.5)%1;}moving0=sp>(moving0?.22:.35);if(moving0)phase=(phase+dt*freq)%1;
-    let dir=sp>.05?Math.atan2(svx,svz):0,back=0;if(Math.abs(dir)>1.95){back=1;dir=angleDelta(PI,dir);}const twist=clamp(dir,-1.25,1.25)*mv;bodyYaw=sd(sBody,twist*.55,15,dt);
-    const c1=Math.cos(TAU*phase),fz=back?-1:1,free=1-(isRen?as*.0:0);const c2=Math.cos(2*TAU*(phase-sf*.5));
-    A[I.h+1]+=mv*((-.018-.045*run)+(run>.5?-1:1)*c2*(run>.5?.030*run:.013));A[I.h]+=mv*(1-run)*.018*Math.sin(TAU*phase);
-    A[I.hr]+=.09*run*fz*mv+.02*mv*fz;A[I.hr+1]=A[I.hr+1]*(1-mv)+bodyYaw-c1*(.13+.12*run)*mv*fz;A[I.hr+2]+=mv*(.035*Math.sin(TAU*phase));
-    A[I.s]+=mv*fz*(.07+.19*run);A[I.s+1]=A[I.s+1]*(1-mv*.8)-bodyYaw*.8+c1*(.20+.30*run)*mv*fz;A[I.s+2]+=-mv*.03*Math.sin(TAU*phase);A[I.n]+=.04*run;A[I.n+1]+=clamp(turn*.05,-.3,.3);
-    // inércia do tronco: arranca inclinado, freia para trás, deita na curva
-    {const az=clamp(sZ.v,-28,28),ax=clamp(sX.v,-28,28);sd(sLean,az*.0135,15,dt);sd(sRoll,-ax*.0095-clamp(turn*sp*.010,-.14,.14),15,dt);const k=clip&&!clip.upper?.35:1;A[I.hr]+=sLean.x*.45*k;A[I.s]+=sLean.x*.75*k;A[I.hr+2]+=sRoll.x*.7*k;A[I.s+2]+=sRoll.x*.5*k;A[I.h+1]-=Math.min(.05,Math.abs(sLean.x)*.16)*k;}
+    if(can){mixPose(A,SETS.relax,SET._idle,as);if(run>0||mv>0)mixPose(A,A,SET._run,as*Math.max(run,mv*.72));}else mixPose(A,SET._idle,SET._run,run);
+    // marcha biomecânica: apoio ~62% na caminhada, ~43% na corrida leve, ~38% no pique (pés nunca patinam nem voam juntos)
+    const gSp=Math.min(sp,clip&&clip.legs==='gait'&&!clip.cycle?6.5:9.0);
+    const freq=clamp(.82+.245*gSp-.008*gSp*gSp,.82,2.45)/Math.sqrt(S);const sf=clamp(.64-.042*gSp,.38,.64);
+    if(sp>.32&&!moving0){const fx=svx/sp,fz=svz/sp,a=feet[0].l.x*fx+feet[0].l.z*fz,b=feet[1].l.x*fx+feet[1].l.z*fz;phase=a<b?sf:(sf+.5)%1;}moving0=sp>(moving0?.18:.32);if(moving0)phase=(phase+dt*freq)%1;
+    let dir=sp>.05?Math.atan2(svx,svz):0,back=0;if(Math.abs(dir)>1.95){back=1;dir=angleDelta(PI,dir);}const twist=clamp(dir,-1.25,1.25)*mv;bodyYaw=sd(sBody,twist*.58,13,dt);
+    const c1=Math.cos(TAU*phase),s1=Math.sin(TAU*phase),fz=back?-1:1;const c2=Math.cos(2*TAU*(phase-sf*.5));
+    const bobW=.016,bobR=-.036*run,bob=bobW+(bobR-bobW)*smooth(.22,.78,run);
+    A[I.h+1]+=mv*((-.022-.052*run)+c2*bob);A[I.h]+=mv*(.022*(1-run)+.010*run)*s1;
+    A[I.hr]+=.13*run*fz*mv+.03*mv*fz;A[I.hr+1]=A[I.hr+1]*(1-mv)+bodyYaw-c1*(.15+.13*run)*mv*fz;A[I.hr+2]+=mv*(.042*s1*(1-run*.35));
+    A[I.s]+=mv*fz*(.06+.24*run);A[I.s+1]=A[I.s+1]*(1-mv*.85)-bodyYaw*.82+c1*(.24+.32*run)*mv*fz;A[I.s+2]+=-mv*(.048*s1*(1-run*.35));A[I.n]+=.03*run-.02*mv;A[I.n+1]+=clamp(turn*.075,-.38,.38);A[I.n+2]+=-mv*.018*s1;
+    // inércia do tronco: arranca inclinado, freia para trás, deita na curva com peso natural
+    {const az=clamp(sZ.v,-18,18),ax=clamp(sX.v,-18,18);sd(sLean,az*.0155,10,dt);sd(sRoll,-ax*.0115-clamp(turn*sp*.014,-.20,.20),10,dt);const k=clip&&!clip.upper?.35:1;A[I.hr]+=sLean.x*.48*k;A[I.s]+=sLean.x*.78*k;A[I.hr+2]+=sRoll.x*.72*k;A[I.s+2]+=sRoll.x*.52*k;A[I.h+1]-=Math.min(.065,Math.abs(sLean.x)*.20+Math.abs(sRoll.x)*.14)*k;}
     // postura de combate viva: o peso troca de pé e a arma respira
-    {const g=(1-mv)*(M.weapon==='none'?0:can?as:guardOn||armT>0?1:.35),b=Math.sin(t*3.3);A[I.h]+=Math.sin(t*1.65)*.016*g;A[I.h+1]+=(b*b*.5-.5)*.018*g;A[I.hr+1]+=Math.sin(t*1.65+.5)*.035*g;A[I.s+1]-=Math.sin(t*1.65+.2)*.045*g;A[I.R+1]+=Math.sin(t*3.3-.7)*.007*g;A[I.R+2]+=Math.sin(t*1.65-.4)*.010*g;}
+    {const g=(1-mv)*(M.weapon==='none'?0:can?as:guardOn||armT>0?1:.35),b=Math.sin(t*3.1);A[I.h]+=Math.sin(t*1.55)*.020*g;A[I.h+1]+=(b*b*.5-.5)*.022*g;A[I.hr+1]+=Math.sin(t*1.55+.5)*.042*g;A[I.s+1]-=Math.sin(t*1.55+.2)*.052*g;A[I.R+1]+=Math.sin(t*3.1-.7)*.009*g;A[I.R+2]+=Math.sin(t*1.55-.4)*.012*g;}
     // respiração
-    const br=Math.sin(t*1.7);A[I.s]+=br*.012*(1-run);A[I.h+1]+=br*.0028*(1-mv);A[I.h]+=Math.sin(t*.7)*.008*(1-mv);A[I.R+1]+=br*.004;A[I.L+1]+=br*.004;
-    // balanço dos braços livres
-    const sw=c1*mv;const freeR=(can?1-as*(cls==='bow'?0:1):(cls==='none'||cls==='bow')?1:.22);const swA=.13+.17*run;A[I.R]+=freeR*mv*.035*run;A[I.R+2]+=freeR*sw*swA*fz+freeR*run*.09;A[I.R+1]+=freeR*(run*.17+Math.max(0,sw)*(.05+.14*run));
-    const freeL=(A[I.lg]>.5||cls==='staff')?0:cls==='bow'?.4:1;A[I.L]-=freeL*mv*.02*run;A[I.L+2]+=freeL*(-sw*swA*fz+run*.09);A[I.L+1]+=freeL*(run*.17+Math.max(0,-sw)*(.05+.14*run));if(as>.5&&isRen){A[I.R+2]+=sw*.05;}
+    const br=Math.sin(t*1.7);A[I.s]+=br*.015*(1-run);A[I.h+1]+=br*.0035*(1-mv);A[I.h]+=Math.sin(t*.7)*.009*(1-mv);A[I.R+1]+=br*.005;A[I.L+1]+=br*.005;
+    // balanço dos braços livres (mais orgânico e com leve acompanhamento armado na corrida)
+    const sw=c1*mv;const freeR=(can?1-as*(cls==='bow'?0:1):(cls==='none'||cls==='bow')?1:.22);const swA=.16+.20*run;A[I.R]+=freeR*mv*.04*run;A[I.R+2]+=freeR*sw*swA*fz+freeR*run*.11;A[I.R+1]+=freeR*(run*.17+Math.max(0,sw)*(.06+.15*run));
+    const freeL=(A[I.lg]>.5||cls==='staff')?0:cls==='bow'?.4:1;A[I.L]-=freeL*mv*.025*run;A[I.L+2]+=freeL*(-sw*swA*fz+run*.11);A[I.L+1]+=freeL*(run*.17+Math.max(0,-sw)*(.06+.15*run));if(as>.5&&isRen){A[I.R+2]+=sw*(.06+.04*run);A[I.R+1]+=Math.abs(sw)*.012*run;}
     if(guard>.01){mixPose(tmpB,A,SET._guard,guard);for(const i of[0,2,3,4,5])tmpB[i]=A[i]*(1-guard*(1-mv))+SET._guard[i]*guard*(1-mv);tmpB[1]=A[1]+(SET._guard[1]-SET._idle[1])*guard;if(mv>.01)for(let i=6;i<9;i++)tmpB[i]=tmpB[i]*(1-mv*.5)+A[i]*mv*.5;A.set(tmpB);}
     if(aim>.01){mixPose(tmpB,A,clip&&clip.bow?clipP:SET._aim0,aim);for(const i of[0,1,2,3])tmpB[i]=A[i];A.set(tmpB);}
     // ---- clipe por cima
@@ -136,10 +139,10 @@ export function createCharacter(G,kind,opt={}){
     if(clip){out.set(clipP);const up=clip.upper||0;if(clip.upper){if(mv>.01){for(let i=0;i<6;i++)out[i]=A[i]+(out[i]-A[i])*(1-mv);for(let i=6;i<9;i++)out[i]+=A[i]*mv*.6;for(let i=I.fl;i<I.eR;i++)out[i]=A[i];}legsT=(up===1?.35:1)*(1-mv);}
       else if(clip.legs==='gait'){const f=sp>.05?svz/sp:0,l=sp>.05?svx/sp:0,k=smooth(.3,2,sp);if(clip.cycle){for(let i=0;i<6;i++)out[i]=A[i]+(out[i]-A[i])*(1-mv);}else{out[I.hr]+=k*.22*f;out[I.hr+2]-=k*.30*l;out[I.s]*=1-k*(f<0?1.1:.2);}legsT=1-smooth(.2,.6,sp);}
       else legsT=clip.trail?1-smooth(2.2,4.5,sp)*.8:1;}
-    const legs=clamp(sd(sLegs,legsT,30,dt));
+    const legs=clamp(sd(sLegs,legsT,26,dt));
     // mistura por inércia: guarda a diferença e a velocidade no corte e as dissolve; nenhuma pose é congelada
     {if(out[15]*cur[15]+out[16]*cur[16]+out[17]*cur[17]+out[18]*cur[18]<0)for(let i=15;i<19;i++)out[i]=-out[i];const id=dt>1e-5?1/dt:0;
-      if(tr){tr=false;const w=Math.round((cur[4]-out[4])/TAU)*TAU;if(w)cur[4]-=w;for(let i=0;i<N;i++){const v0=clip?0:clamp((A[i]-Aprev[i])*id,-8,8);off[i]=cur[i]+curV[i]*dt-out[i];offV[i]=clamp(curV[i],-9,9)-v0;}for(let i=I.lg;i<=I.hs;i++)offV[i]=0;offV[I.ff]=offV[I.nc]=offV[I.gs]=offV[I.hsL]=0;}
+      if(tr){tr=false;const w=Math.round((cur[4]-out[4])/TAU)*TAU;if(w){cur[4]-=w;curV[4]=0;}for(let i=0;i<N;i++){const v0=clip?0:clamp((A[i]-Aprev[i])*id,-8,8);off[i]=cur[i]+curV[i]*dt-out[i];offV[i]=clamp(curV[i],-9,9)-v0;}for(let i=I.lg;i<=I.hs;i++)offV[i]=0;offV[I.ff]=offV[I.nc]=offV[I.gs]=offV[I.hsL]=0;}
       else if(dt>0){const k0=Math.exp(-ow*dt),wg=Math.min(ow,17),kg=Math.exp(-wg*dt);for(let i=0;i<N;i++){const gr=i===I.lg||i===I.hs||i===I.hsL,w=gr?wg:ow,k=gr?kg:k0,q=(offV[i]+w*off[i])*dt;off[i]=(off[i]+q)*k;offV[i]=(offV[i]-w*q)*k;}}
       for(let i=0;i<N;i++){const x=out[i]+off[i];curV[i]=(x-cur[i])*id;cur[i]=x;Aprev[i]=A[i];}const l=Math.hypot(cur[15],cur[16],cur[17],cur[18])||1;for(let i=15;i<19;i++)cur[i]/=l;}
     const p=cur;
@@ -157,26 +160,26 @@ export function createCharacter(G,kind,opt={}){
         const k0=(phase+(f.s>0?0:.5))%1;
         if(moving){const sw=k0>=sf;if(sw&&!f.sw&&f.last!==1){f.sw=true;f.gaitS=f.gm=true;f.dx=f.dz=f.dy=0;f.t=0;f.t0=(k0-sf)/(1-sf);f.from.copy(f.w);f.fy=f.yaw;f.p0=f.pit;}f.last=sw?1:0;}else f.last=-1;
         if(f.sw){let rem;if(f.gaitS&&moving){const kk=clamp(((k0>=sf?(k0-sf)/(1-sf):1)-f.t0)/(1-f.t0+1e-4));f.t=clamp(Math.max(f.t,kk),0,f.t+dt*freq/(1-sf)*1.7);rem=(1-f.t)*(1-sf)/freq;}else{f.t=Math.min(1,f.t+dt/f.d);rem=(1-f.t)*f.d;}
-          if(moving){const ay=yaw+clamp(turn,-3,3)*(rem+TS*.4)*.8,c=Math.cos(ay),q=Math.sin(ay),off=f.s*.095*(1-.42*run)*(M.wideArm?1.35:1)*S,ox=off*Math.cos(bodyYaw),oz=-off*Math.sin(bodyYaw)-.02*S*run;tx=rx+ox*c+oz*q+wvx*(rem+TS*FR);tz=rz-ox*q+oz*c+wvz*(rem+TS*FR);ty=ay+bodyYaw*1.1+f.s*.10;}
+          if(moving){const ay=yaw+clamp(turn,-3,3)*(rem+TS*.4)*.8,c=Math.cos(ay),q=Math.sin(ay),off=f.s*.098*(1-.38*run)*(M.wideArm?1.35:1)*S,ox=off*Math.cos(bodyYaw),oz=-off*Math.sin(bodyYaw)-.02*S*run;tx=rx+ox*c+oz*q+wvx*(rem+TS*FR);tz=rz-ox*q+oz*c+wvz*(rem+TS*FR);ty=ay+bodyYaw*1.1+f.s*.09;}
           else{v1.set(p[si],0,p[si+2]).applyMatrix4(wM);const lv=Math.min(1,rem*8);tx=v1.x+vel.x*rem*lv;tz=v1.z+vel.z*rem*lv;ty=yaw+p[si+3];}
           if(f.t>0&&f.gaitS!==moving&&f.gm!==moving){const k=f.t,e=k*k*k*(k*(6*k-15)+10),r=1/Math.max(.08,1-e);f.dx=(f.tx-tx)*r;f.dz=(f.tz-tz)*r;f.dy=angleDelta(ty,f.ty)*r;f.d=.19;f.gm=moving;}
           f.tx=tx;f.tz=tz;f.ty=ty;
-          const k=f.t>.995?1:f.t,e=k*k*k*(k*(6*k-15)+10);if(f.dx||f.dz||f.dy){tx+=f.dx*(1-e);tz+=f.dz*(1-e);ty+=f.dy*(1-e);f.tx=tx;f.tz=tz;f.ty=ty;}const dd=Math.hypot(tx-f.from.x,tz-f.from.z)/S;f.w.x=f.from.x+(tx-f.from.x)*e;f.w.z=f.from.z+(tz-f.from.z)*e;f.yaw=f.fy+angleDelta(f.fy,ty)*e;const b=16*k*k*(1-k)*(1-k);lift=b*(f.gaitS?.062+.17*run:Math.min(.085,.022+dd*.13));
-          tp=f.gaitS?(back?-.4:1)*(f.p0*(1-k)*(1-k)+.55*run*b-.26*smooth(.6,1,k)*(1-.55*run)):b*.35;
+          const k=f.t>.995?1:f.t,e=k*k*k*(k*(6*k-15)+10);if(f.dx||f.dz||f.dy){tx+=f.dx*(1-e);tz+=f.dz*(1-e);ty+=f.dy*(1-e);f.tx=tx;f.tz=tz;f.ty=ty;}const dd=Math.hypot(tx-f.from.x,tz-f.from.z)/S;f.w.x=f.from.x+(tx-f.from.x)*e;f.w.z=f.from.z+(tz-f.from.z)*e;f.yaw=f.fy+angleDelta(f.fy,ty)*e;const b=16*k*k*(1-k)*(1-k);lift=b*(f.gaitS?.065+.145*run:Math.min(.085,.022+dd*.13));
+          tp=f.gaitS?(back?-.4:1)*(f.p0*(1-k)*(1-k)+.52*run*b-.24*smooth(.6,1,k)*(1-.52*run)):b*.32;
           if(k>=1){f.sw=false;f.w.x=tx;f.w.z=tz;f.dx=f.dz=f.dy=0;}}
-        else if(moving&&k0<sf){const q=k0/sf;tp=back?0:-.26*(1-.55*run)*(1-smooth(0,.22,q))+(.60+.18*run)*smooth(.55,1,q)*(.55+.45*run);}// apoio: calcanhar sobe no fim
+        else if(moving&&k0<sf){const q=k0/sf;tp=back?0:-.24*(1-.52*run)*(1-smooth(0,.22,q))+(.55+.16*run)*smooth(.55,1,q)*(.55+.45*run);}// apoio: calcanhar sobe no fim
         else if(!moving){v1.set(p[si],0,p[si+2]).applyMatrix4(wM);const d=Math.hypot(v1.x-f.w.x,v1.z-f.w.z)/S,dy=Math.abs(angleDelta(f.yaw,yaw+p[si+3]));tp=p[si+4];
-          if((d>.075||dy>.30)&&(!o.sw||d>.34)&&!(!o.sw&&o.want>d+.05)){f.sw=true;f.gaitS=f.gm=false;f.dx=f.dz=f.dy=0;f.t=0;f.d=clamp((clip?.105:.17)+d*.10,.10,.26);f.from.copy(f.w);f.fy=f.yaw;f.p0=0;}f.want=d;}
+          if((d>.105||dy>.36)&&(!o.sw||d>.34)&&!(!o.sw&&o.want>d+.06)){f.sw=true;f.gaitS=f.gm=false;f.dx=f.dz=f.dy=0;f.t=0;f.d=clamp((clip?.105:.165)+d*.10,.10,.25);f.from.copy(f.w);f.fy=f.yaw;f.p0=0;}f.want=d;}
         f.pit=tp;const lx=(f.w.x-rx)/S,lz=(f.w.z-rz)/S;px=lx*cY-lz*sY;pz=lx*sY+lz*cY;pyw=angleDelta(yaw,f.yaw);py=lift+Math.max(0,p[si+1])*legs;pp=tp;}
       // troca de modo sem degrau
       if(f.free!==mode&&!f.fresh){f.o.set(f.prev.x-px,f.prev.y-py,f.prev.z-pz);f.oy=angleDelta(pyw,f.py);f.op=f.pp-pp;f.ov.set(0,0,0);}f.fresh=false;f.free=mode;
       {const w=22,q=Math.exp(-w*dt),a=(f.ov.x+w*f.o.x)*dt,b=(f.ov.y+w*f.o.y)*dt,c=(f.ov.z+w*f.o.z)*dt;f.o.x=(f.o.x+a)*q;f.o.y=(f.o.y+b)*q;f.o.z=(f.o.z+c)*q;f.ov.x=(f.ov.x-w*a)*q;f.ov.y=(f.ov.y-w*b)*q;f.ov.z=(f.ov.z-w*c)*q;f.oy*=q;f.op*=q;}
-      px+=f.o.x;py+=f.o.y;pz+=f.o.z;pyw+=f.oy;f.pitch=damp(f.pitch,pp+f.op,34,dt);f.prev.set(px,py,pz);f.py=pyw;f.pp=pp;
+      px+=f.o.x;py+=f.o.y;pz+=f.o.z;pyw+=f.oy;f.pitch=damp(f.pitch,pp+f.op,24,dt);f.prev.set(px,py,pz);f.py=pyw;f.pp=pp;
       // com o calcanhar no ar, a sola gira sobre a ponta, que fica parada
       const pt=mode?0:Math.max(0,f.pitch),up=.058*(Math.cos(pt)-1)+.112*Math.sin(pt),fw=.112*(1-Math.cos(pt))+.058*Math.sin(pt);
       f.l.set(px+Math.sin(pyw)*fw,py+f.g+up,pz+Math.cos(pyw)*fw);f.lyaw=pyw;}
-    // baixa o quadril se a perna de apoio não alcançar
-    {const mx=(L1+L2)*.997;let drop=0;for(const f of feet){const bi=f.s>0?B.thL:B.thR;v1.set(J[bi][0],J[bi][1]-J[0][1],0).applyQuaternion(jq[0]).add(hp);const h=Math.hypot(v1.x-f.l.x,v1.z-f.l.z),y=f.l.y+.088;if(h<mx*.98&&(!f.sw||f.t>.8)){const need=y+Math.sqrt(mx*mx-h*h);if(v1.y>need)drop=Math.max(drop,v1.y-need);}}hp.y-=Math.max(0,sd(sDrop,Math.min(drop,.17),32,dt));}
+    // baixa o quadril se a perna de apoio não alcançar (com mola suave para não travar o joelho)
+    {const mx=(L1+L2)*.985;let drop=0;for(const f of feet){const bi=f.s>0?B.thL:B.thR;v1.set(J[bi][0],J[bi][1]-J[0][1],J[bi][2]-J[0][2]).applyQuaternion(jq[0]).add(hp);const h=Math.hypot(v1.x-f.l.x,v1.z-f.l.z),y=f.l.y+.088;if(h<mx*.99&&(!f.sw||f.t>.75)){const need=y+Math.sqrt(Math.max(0,mx*mx-h*h));if(v1.y>need)drop=Math.max(drop,v1.y-need);}}hp.y-=Math.max(0,sd(sDrop,Math.min(drop,.24),20,dt));}
     // coluna
     q1.identity();euler(p,I.s,q3);q2.copy(q1).slerp(q3,.42);fk(B.spine,B.hips);jq[B.spine].multiplyQuaternions(jq[0],q2);fk(B.chest,B.spine);jq[B.chest].multiplyQuaternions(jq[0],q3);
     // olhar: Ren procura o alvo travado ou o perigo mais próximo; os outros, Ren
@@ -211,11 +214,10 @@ export function createCharacter(G,kind,opt={}){
       if(has)v4.lerp(v3,drawing*sc);else if(clip&&rig.current==='shoot'){v4.addScaledVector(v5.set(0,0,1).applyQuaternion(bowQ),Math.sin(u*60)*.02*Math.max(0,1.4-u));}
       jp[B.str].copy(v4);jq[B.str].copy(bowQ);bones[B.str].matrixWorld.compose(v4,bowQ,ONE);const arrow=has?1:0;v5.subVectors(v1.set(.012,.10,.03).applyQuaternion(bowQ).add(bowP),v4).normalize();q1.setFromUnitVectors(v3.set(0,1,0),v5);bones[B.arr].matrixWorld.compose(v4,q1,arrow?ONE:ZERO);if(M.weapon==='bow'){wpP.copy(bowP);wpQ.copy(q1);}}
     else for(const k of[B.bow,B.str,B.arr])bones[k].matrixWorld.compose(hp,q1.identity(),ZERO);
-    // ---- pernas
+    // ---- pernas (IK macia evita travar/estalar o joelho; polo acompanha quadril e pé)
     for(const f of feet){const L=f.s>0,th=L?B.thL:B.thR,sh=L?B.shL:B.shR,ft=L?B.ftL:B.ftR,to=L?B.toL:B.toR;fk(th,B.hips);const ank=hand.set(f.l.x,f.l.y+.088,f.l.z);
-      // tornozelo recua com o calcanhar erguido
-      const kp=p[L?I.kL:I.kR];pole.set(Math.sin(f.lyaw)*.65+f.s*.10,kp,Math.cos(f.lyaw)*.8+.2);if(p[I.ff]>.5&&Math.abs(p[I.hr])>.9)pole.set(f.s*.15,kp*(p[I.hr]<0?1:-1)*1,.2);
-      ik(jp[th],ank,L1,L2,pole,elbow);v3.subVectors(elbow,jp[th]).normalize();basis(v3,pole,jq[th]).multiply(restLeg);jp[sh].copy(elbow);v3.subVectors(ank,elbow).normalize();basis(v3,pole,jq[sh]).multiply(restLeg);
+      const kp=p[L?I.kL:I.kR];v4.set(0,0,1).applyQuaternion(jq[B.hips]);pole.set(Math.sin(f.lyaw)*.45+v4.x*.40+f.s*.09,kp,Math.cos(f.lyaw)*.50+v4.z*.40+.22);if(p[I.ff]>.5&&Math.abs(p[I.hr])>.9)pole.set(f.s*.15,kp*(p[I.hr]<0?1:-1)*1,.2);
+      ik(jp[th],ank,L1,L2,pole,elbow,1);v3.subVectors(elbow,jp[th]).normalize();basis(v3,pole,jq[th]).multiply(restLeg);jp[sh].copy(elbow);v3.subVectors(ank,elbow).normalize();basis(v3,pole,jq[sh]).multiply(restLeg);
       jp[ft].copy(ank);jq[ft].setFromEuler(e1.set(f.pitch,f.lyaw,0,'YXZ'));fk(to,ft);jq[to].copy(jq[ft]);if(f.pitch>.15&&p[I.ff]<.5){q1.setFromEuler(e1.set(-Math.min(.9,f.pitch*.85),0,0));jq[to].multiply(q1);}setBone(th);setBone(sh);setBone(ft);setBone(to);}
     if(sk)solveSkirt(dt);if(chains.length)solveChains(dt);
     // materiais
@@ -244,16 +246,16 @@ export function createCharacter(G,kind,opt={}){
       const jr=J[bi];if(r===0){v1.set(jr[0]-sx*r0w,jr[1]-1.0,jr[2]-cz*r0w).normalize();v2.set(k.x-sx*r0w,k.y-yw,k.z-cz*r0w).normalize();}else{const ju=J[bi-sk.n],q=skP[i];v1.set(jr[0]-ju[0],jr[1]-ju[1],jr[2]-ju[2]).normalize();v2.subVectors(k,q).normalize();}
       q1.setFromUnitVectors(v1,v2);jq[bi].multiplyQuaternions(hq,q1);jp[bi].copy(k).applyQuaternion(hq).add(hp);{const o=jp[bi],mn=r?.04:.10;if(o.y<mn){const w=(mn-o.y)*.55;o.x+=(o.x-hp.x)/(Math.hypot(o.x-hp.x,o.z-hp.z)||1)*w;o.z+=(o.z-hp.z)/(Math.hypot(o.x-hp.x,o.z-hp.z)||1)*w;o.y=mn;}else if(!lgd){const mx=hp.y+(r?.05:.13);if(o.y>mx)o.y=mx;}}setBone(bi);}
     skInit=true;}
-  function solveChains(dt){const h=Math.min(dt,.034),g=9.8*h*h*S*.8;const w=G.world,ws=(w&&w.weather==='vento'?2.4:1);
+  function solveChains(dt){const h=Math.min(dt,.034),g=9.8*h*h*S*.8;const w=G.world,ws=(w&&w.weather==='vento'?2.4:1)+clamp(speedU*.22,0,1.4);
     for(const c of chains){const aq=jq[c.anchor];q3.copy(jq[c.anchor===B.hips?B.hips:B.chest]);const cb=c.anchor===B.hips?B.hips:B.chest;q2.copy(q3).invert();
       for(let k=0;k<c.n;k++){const ji=J[c.first+k],ja=J[c.anchor];v1.set(ji[0]-ja[0],ji[1]-ja[1],ji[2]-ja[2]).applyQuaternion(aq).add(jp[c.anchor]);// alvo local
         const P=c.p[k],O=c.o[k];
         if(k===0||!chInit){P.copy(v1).applyMatrix4(wM);O.copy(P);}
         else{v2.copy(v1).applyMatrix4(wM);const f=k/(c.n-1),dr=Math.pow(c.drag,h*60);v3.copy(P);P.x+=(P.x-O.x)*dr;P.y+=(P.y-O.y)*dr-g*c.grav;P.z+=(P.z-O.z)*dr;O.copy(v3);
-          const wf=c.wind*ws*h*h*S*f;P.x+=(Math.sin(t*1.7+k*.9+c.first)*1.5+1.1)*wf;P.z+=(Math.sin(t*1.2+k*.7+c.first*2)*1.4)*wf;P.y+=Math.sin(t*2.6+k+c.first)*.6*wf;
+          const wf=c.wind*ws*h*h*S*f;P.x+=(Math.sin(t*2.1+k*.95+c.first)*1.65+1.15)*wf;P.z+=(Math.sin(t*1.5+k*.75+c.first*2)*1.5)*wf;P.y+=Math.sin(t*3.1+k+c.first)*.65*wf;
           const st=1-Math.pow(1-c.stiff*(1-f*.72),h*60);P.lerp(v2,st);
-          for(let z=0;z<2;z++){v3.subVectors(P,c.p[k-1]);const L=v3.length()||1e-4;P.copy(c.p[k-1]).addScaledVector(v3,c.len[k]*S/L);
-            v4.copy(P).applyMatrix4(iM);if(c.back>0){v5.copy(v4).sub(jp[cb]).applyQuaternion(q2);const jy=v5.y+J[cb][1];if(jy>.55&&jy<1.52&&Math.abs(v5.x)<.3){const lim=-(c.back-(v5.x*v5.x)*.6);if(v5.z-J[cb][2]*-1>lim){v5.z=lim+J[cb][2]*-1;v4.copy(v5).applyQuaternion(q3).add(jp[cb]);}}}
+          for(let z=0;z<4;z++){v3.subVectors(P,c.p[k-1]);const L=v3.length()||1e-4;P.copy(c.p[k-1]).addScaledVector(v3,c.len[k]*S/L);
+            v4.copy(P).applyMatrix4(iM);if(c.back>0){v5.copy(v4).sub(jp[cb]).applyQuaternion(q2);const jy=v5.y+J[cb][1];if(jy>.45&&jy<1.52&&Math.abs(v5.x)<.42){const lim=-(c.back-(v5.x*v5.x)*.45);if(v5.z-J[cb][2]*-1>lim){v5.z=lim+J[cb][2]*-1;v4.copy(v5).applyQuaternion(q3).add(jp[cb]);}}}
             if(v4.y<.03)v4.y=.03;P.copy(v4).applyMatrix4(wM);}}
         }
       for(let k=0;k<c.n;k++){const bi=c.first+k;jp[bi].copy(c.p[k]).applyMatrix4(iM);}

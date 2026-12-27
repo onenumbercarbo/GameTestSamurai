@@ -77,10 +77,10 @@ export function createPlayer(G,o){
   const yawOf=e=>Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);
   // deslocamento do golpe: antecipa parado, explode junto com o corte e assenta; devolve a posição (m) no tempo t
   function path(a,t){
-    if(a.mo==='through')return reach*smooth(.18,1,t/(p.dur*.66));
+    if(a.mo==='through')return reach*smooth(.12,1,t/(p.dur*.66));
     if(a.mo==='retreat')return reach*smooth(0,1,t/(p.hitT*.62));
-    const f=reach*smooth(.15,1,t/p.hitT);
-    return a.mo==='away'?f-2.5*smooth(0,1,(t-p.hitT)/(p.dur-p.hitT)*1.25):f+(t>p.hitT?.22*smooth(0,1,(t-p.hitT)/.18):0);
+    const f=reach*smooth(.08,.96,t/p.hitT);
+    return a.mo==='away'?f-2.5*smooth(0,1,(t-p.hitT)/(p.dur-p.hitT)*1.25):f+(t>p.hitT?.22*smooth(0,1,(t-p.hitT)/.22):0);
   }
   function doHit(){
     const a=atk,q=m(),W=wpn.stats,full=p.charge>=1,c=p.charge,charged=a.id[0]==='h'||a.id==='yh',spin=full&&charged&&knows('redemoinho');
@@ -317,21 +317,21 @@ export function createPlayer(G,o){
     if(p.state==='move'&&inp.held('guard'))startGuard0();
     if(!p.alive)return;
 
-    let vx=0,vz=0,k=14,turn=0;const tg=targetOK(G.cam.target)?G.cam.target:null,my=moveYaw();
+    let vx=0,vz=0,k=11.5,turn=0;const tg=targetOK(G.cam.target)?G.cam.target:null,my=moveYaw();
     switch(p.state){
       case'move':case'guard':case'heal':case'bow':case'charge':{
-        const s=p.state;let sp=5;
+        const s=p.state;let sp=5.1;
         // corrida: botão, ou direcional no fim por mais de 0,9 s (toque e controle)
         const auto=(inp.device!=='kbm'||G.isTouch)&&mag>.94&&!tg;sprintT=auto?sprintT+dt:0;
         const danger=G.combat.alert,wants=s==='move'&&mag>.5&&(inp.held('sprint')||sprintT>.9);
         if(!wants||p.stamina<=0&&danger)sprinting=false;else if(p.stamina>12||!danger)sprinting=true;
         if(sprinting){sp=7.4;if(danger)spend(9*dt);p.noise=Math.max(p.noise,7);}
         if(s==='guard')sp=2.2;else if(s==='heal')sp=1.7;else if(s==='bow')sp=2.3;else if(s==='charge')sp=1.9;
-        if(my!==null){vx=Math.sin(my)*sp*mag;vz=Math.cos(my)*sp*mag;}
+        if(my!==null){vx=Math.sin(my)*sp*mag;vz=Math.cos(my)*sp*mag;k=sprinting?9.5:10.5;}else k=12.5;
         if(s==='bow')p.yaw=dampAngle(p.yaw,G.cam.yaw,20,dt);
-        else if(tg&&!sprinting)p.yaw=dampAngle(p.yaw,Math.atan2(tg.pos.x-p.pos.x,tg.pos.z-p.pos.z),13,dt);
-        else if(s==='guard'||s==='charge'){const e=findTarget(my??p.yaw,6,2.2);if(e)p.yaw=dampAngle(p.yaw,Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),9,dt);else if(my!==null)p.yaw=dampAngle(p.yaw,my,8,dt);}
-        else if(my!==null)p.yaw=dampAngle(p.yaw,my,13,dt);
+        else if(tg&&!sprinting)p.yaw=dampAngle(p.yaw,Math.atan2(tg.pos.x-p.pos.x,tg.pos.z-p.pos.z),14,dt);
+        else if(s==='guard'||s==='charge'){const e=findTarget(my??p.yaw,6,2.2);if(e)p.yaw=dampAngle(p.yaw,Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),10,dt);else if(my!==null)p.yaw=dampAngle(p.yaw,my,9,dt);}
+        else if(my!==null)p.yaw=dampAngle(p.yaw,my,15,dt);
         if(s==='guard'){p.guarding=true;if(!inp.held('guard')&&p.t>.24){p.guarding=false;rig.setGuard(false);free();}}
         else if(s==='heal'){if(!healed&&p.t>.95*.5){healed=true;p.flasks--;p.heal(Math.round((45*q.flaskPower+p.maxHp*.05)*p.eff.flaskPower*(run.bell?.flask||1)));sfx('heal');}if(p.t>=.95)free();}
         else if(s==='charge'){
@@ -346,13 +346,15 @@ export function createPlayer(G,o){
       case'attack':{
         const a=atk,u=path(a,p.t),st=u-moved;moved=u;if(dt>1e-5){vx=Math.sin(p.aimYaw)*st/dt;vz=Math.cos(p.aimYaw)*st/dt;}k=400;
         if(p.t<p.hitT*.75&&atkE?.alive&&a.mo!=='through'){p.aimYaw=dampAngle(p.aimYaw,yawOf(atkE),10,dt);}
-        if(p.ghost&&p.t>p.hitT+.05){if(atkE?.alive)p.yaw=dampAngle(p.yaw,yawOf(atkE),16,dt);if(p.t>p.dur*.7)p.ghost=false;}else p.yaw=dampAngle(p.yaw,p.aimYaw,p.t<p.hitT?26:8,dt);
+        if(p.ghost&&p.t>p.hitT+.05){if(atkE?.alive)p.yaw=dampAngle(p.yaw,yawOf(atkE),16,dt);if(p.t>p.dur*.7)p.ghost=false;}else p.yaw=dampAngle(p.yaw,p.aimYaw,p.t<p.hitT?26:9,dt);
         if(!slashed&&p.t>=(a.hits?p.dur*a.hits[hitI]:p.hitT)-.06){slashed=true;sfx(atk.heavy?'swing_heavy':'swing',{pitch:1+.045*p.seq.length});V.set(p.pos.x+Math.sin(p.yaw)*.7,p.pos.y+(a.low?.45:1.15),p.pos.z+Math.cos(p.yaw)*.7);if(atk.line&&atk.mo!=='through'){V.x+=Math.sin(p.yaw)*(p.rg-1.1);V.z+=Math.cos(p.yaw)*(p.rg-1.1);G.fx.sparks(V,mul>1?6:2);}else if(atk.combo!=='salto')G.fx.slash(V,p.yaw,{color:mul>1?0xc8f0ff:q.burn?0xffb070:0xffffff,strong:!!(atk.heavy||atk.combo),scale:(atk.heavy||atk.combo?p.rg/2.35*.86:Math.min(1.05,p.rg/2.35*.86))*(p.charge>=1?1.3:1),tilt:atk.tilt});}
         if(!hitDone&&p.t>=(a.hits?p.dur*a.hits[hitI]:p.hitT)){doHit();p.noise=Math.max(p.noise,6);if(a.hits&&++hitI<a.hits.length)slashed=false;else hitDone=true;}
         if(p.state==='attack'&&(p.t>=p.dur||hitDone&&p.t>p.hitT+atk.link+.08&&(!a.hits||p.t>p.dur*.8)&&a.mo!=='away'&&mag>.3&&!buf&&!qn))free();
         break;}
       case'dodge':{
-        const u=clamp(p.t/DODGE_T),v=DODGE_D*q.dodgeDist/DODGE_T*(1.62*(1-u)+.25);vx=ddx*v*.9;vz=ddz*v*.9;k=60;iT=Math.max(iT,p.t<.3?.02:0);
+        const u=clamp(p.t/DODGE_T),spD=DODGE_D*q.dodgeDist/DODGE_T*(1.55*Math.pow(1-u,1.25)+.32);vx=ddx*spD*.9;vz=ddz*spD*.9;
+        if(u>.70&&my!==null){const bl=smooth(.70,1,u);vx=vx*(1-bl)+Math.sin(my)*5.1*mag*bl;vz=vz*(1-bl)+Math.cos(my)*5.1*mag*bl;p.yaw=dampAngle(p.yaw,my,10*bl,dt);}
+        k=32;iT=Math.max(iT,p.t<.3?.02:0);
         if(q.dodgeFire){fireT-=dt;if(fireT<=0){fireT=.14;G.projectiles.fire({x:p.pos.x,z:p.pos.z,r:1.1,dur:2.5,dps:q.dodgeFire});}}
         if(p.t>=DODGE_T)free();break;}
       case'finisher':{
@@ -380,9 +382,11 @@ export function createPlayer(G,o){
   function homeUpdate(dt){
     const mv=inp.move,mag=Math.min(1,Math.hypot(mv.x,mv.y)),my=moveYaw();p.t+=dt;p.hp=p.maxHp;p.stamina=p.maxStamina;p.hidden=false;p.noise=0;p.lock=G.cam.target=null;p.execTarget=null;iT=0;buf=null;qn=0;G.focus=0;
     if(!['move','dodge'].includes(p.state)){clearAct();set('move');}
-    let vx=0,vz=0,k=14;sprintT=(inp.device!=='kbm'||G.isTouch)&&mag>.94?sprintT+dt:0;sprinting=mag>.5&&(inp.held('sprint')||sprintT>1.2);
-    if(p.state==='dodge'){const u=clamp(p.t/DODGE_T),v=DODGE_D/DODGE_T*(1.62*(1-u)+.25)*.9;vx=ddx*v;vz=ddz*v;k=60;if(p.t>=DODGE_T)set('move');}
-    else{const sp=sprinting?6.4:3.7;if(my!==null){vx=Math.sin(my)*sp*mag;vz=Math.cos(my)*sp*mag;p.yaw=dampAngle(p.yaw,my,11,dt);if(inp.pressed('dodge')){startDodge();iT=0;p.stamina=p.maxStamina;}}}
+    let vx=0,vz=0,k=11.5;sprintT=(inp.device!=='kbm'||G.isTouch)&&mag>.94?sprintT+dt:0;sprinting=mag>.5&&(inp.held('sprint')||sprintT>1.2);
+    if(p.state==='dodge'){const u=clamp(p.t/DODGE_T),spD=DODGE_D/DODGE_T*(1.55*Math.pow(1-u,1.25)+.32)*.9;vx=ddx*spD;vz=ddz*spD;
+      if(u>.70&&my!==null){const bl=smooth(.70,1,u);vx=vx*(1-bl)+Math.sin(my)*3.9*mag*bl;vz=vz*(1-bl)+Math.cos(my)*3.9*mag*bl;p.yaw=dampAngle(p.yaw,my,10*bl,dt);}
+      k=32;if(p.t>=DODGE_T)set('move');}
+    else{const sp=sprinting?6.5:3.8;if(my!==null){vx=Math.sin(my)*sp*mag;vz=Math.cos(my)*sp*mag;k=sprinting?9.5:10.5;p.yaw=dampAngle(p.yaw,my,13,dt);if(inp.pressed('dodge')){startDodge();iT=0;p.stamina=p.maxStamina;}}else k=12.5;}
     physics(dt,vx,vz,k);const v=Math.hypot(p.vel.x,p.vel.z);if(p.state==='move'&&v>.8){stepD+=v*dt;if(stepD>(sprinting?2.2:1.4)){stepD=0;sfx('step',{vol:.45,pos:p.pos});}}
     p.sprinting=sprinting;sync(dt);
   }
@@ -391,7 +395,7 @@ export function createPlayer(G,o){
   }
   function sync(dt){
     const r=rig.root;r.position.copy(p.pos);r.position.y+=p.airY||0;r.rotation.y=p.yaw;
-    const s=Math.sin(p.yaw),c=Math.cos(p.yaw);if(p.state==='dodge'||p.state==='finisher'||p.state==='attack')rig.locomotion(0,0);else rig.locomotion(p.vel.x*c-p.vel.z*s,p.vel.x*s+p.vel.z*c);
+    const s=Math.sin(p.yaw),c=Math.cos(p.yaw);if((p.state==='dodge'&&p.t<DODGE_T*.72)||p.state==='finisher'||p.state==='attack')rig.locomotion(0,0);else rig.locomotion(p.vel.x*c-p.vel.z*s,p.vel.x*s+p.vel.z*c);
     rig.update(dt);
   }
   p.invulnerable=()=>iT>0;

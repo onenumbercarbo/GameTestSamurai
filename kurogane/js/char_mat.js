@@ -45,16 +45,16 @@ if(uSoft>.5){if(kK<.5||kK>6.5)normal=normalize(mix(normal,normalize(vViewPositio
 kBrush=br*1.5+(kT.g-.5)*.8;`)
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vM.w*6.*uEmb;')
     .replace('#include <opaque_fragment>',`vec3 vv=normalize(vViewPosition);float nv=saturate(dot(normal,vv));vec3 wn=inverseTransformDirection(normal,viewMatrix);
-if(kMetal>.05){vec3 wr=inverseTransformDirection(reflect(-vv,normal),viewMatrix);float h=smoothstep(.10,.22,wr.y+kBrush*.12)*.55+smoothstep(.62,.72,wr.y+kBrush*.12)*1.1;outgoingLight=outgoingLight*(1.-.35*kMetal)+(uSky*.75+uWarm*.35)*diffuseColor.rgb*h*kMetal*1.5;}
-float ed=1.-nv+kBrush*.07,sd=.5;
+if(kMetal>.05){vec3 wr=inverseTransformDirection(reflect(-vv,normal),viewMatrix);float h=smoothstep(.08,.20,wr.y+kBrush*.10)*.65+smoothstep(.58,.70,wr.y+kBrush*.10)*1.25;outgoingLight=outgoingLight*(1.-.38*kMetal)+(uSky*.70+uWarm*.55)*diffuseColor.rgb*h*kMetal*1.75;}
+float ed=1.-nv+kBrush*.05,sd=.5;
 #if NUM_DIR_LIGHTS > 0
-sd=smoothstep(-.35,.45,dot(normal,directionalLights[0].direction));
+sd=smoothstep(-.30,.40,dot(normal,directionalLights[0].direction));
 #endif
-float rm=smoothstep(mix(.60,.48,uSoft),mix(.74,.92,uSoft),ed)*(.25+.75*smoothstep(-.35,.35,wn.y));outgoingLight+=mix(uSky*.30,uWarm*1.05,sd)*rm*(.14+.62*diffuseColor.rgb)*(kK>6.5?.4:(kK>3.5&&kK<4.5?.22:1.));
+float rm=smoothstep(mix(.54,.40,uSoft),mix(.70,.84,uSoft),ed)*(.38+.62*smoothstep(-.40,.35,wn.y));outgoingLight+=mix(uSky*.46,uWarm*1.32,sd)*rm*(.36+.64*diffuseColor.rgb)*(kK>6.5?.42:(kK>3.5&&kK<4.5?.32:1.));
 outgoingLight+=uGlow.rgb*uGlow.a*(smoothstep(.50,.72,ed)*1.3+.05);outgoingLight=mix(outgoingLight,uFlash.rgb,uFlash.a*(.12+.80*smoothstep(.35,.7,1.-nv)));
 if(uSoft>.5){
-if(kK>3.5&&kK<4.5){float st=texture2D(uDet,vec2(vD.x*3.1,vD.y*.35)).b;float h=exp(-pow((wn.y-.42+(st-.5)*.22)/.24,2.));outgoingLight+=(uSky*.055+uWarm*.03)*h*(.55+.8*st);}
-else outgoingLight*=mix(kK>.5&&kK<1.5?vec3(.86,.94,1.14):vec3(.95,.97,1.05),vec3(1.),sd);}
+if(kK>3.5&&kK<4.5){float st=texture2D(uDet,vec2(vD.x*3.1,vD.y*.35)).b;float h=exp(-pow((wn.y-.42+(st-.5)*.22)/.24,2.));outgoingLight+=(uSky*.08+uWarm*.05)*h*(.55+.8*st);}
+else outgoingLight*=mix(kK>.5&&kK<1.5?vec3(.88,1.00,1.08):vec3(.94,1.00,1.02),vec3(1.04,1.01,.94),sd);}
 outgoingLight+=vec3(1.6,.42,.12)*kEdge*1.6;
 #include <opaque_fragment>`);};
   m.customProgramCacheKey=()=>'kuro-char5'+(cut.v?'c':'');return m;

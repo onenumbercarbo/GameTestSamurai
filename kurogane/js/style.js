@@ -4,7 +4,7 @@ const RAMP=`
 #ifndef KURO_RAMP
 #define KURO_RAMP
 float kBrush=0.;// cada material pode deslocar a borda da luz (-1..1) com sua textura de pincel, antes das luzes
-float kuroRamp(float d){d+=kBrush*.07;float w=clamp(d*.80+.20,0.,1.);return mix(w*w*(3.-2.*w),smoothstep(.02,.62,d),.45);}// degradê macio, com pouca pincelada na borda
+float kuroRamp(float d){d+=kBrush*.055;float w=clamp(d*.84+.16,0.,1.);return mix(w*w*(3.-2.*w),smoothstep(.04,.54,d),.58);}// degradê limpo em planos estilizados (estilo Sifu)
 #endif
 `;
 if(!THREE.ShaderChunk.__kuroStyle){
@@ -14,13 +14,13 @@ if(!THREE.ShaderChunk.__kuroStyle){
     THREE.ShaderChunk[k]=RAMP+c.replace(a,'float dotNL = kuroRamp( dot( geometryNormal, directLight.direction ) );');
   }
 }
-// Paletas: lift = cor das sombras, gain = cor das luzes, sat, con = contraste, exp = exposição, vig = vinheta, acc = quanto o vermelho/laranja resiste à dessaturação
-const L=(lift,gain,o={})=>({lift,gain,sat:.86,con:.3,exp:1.05,vig:.34,acc:.6,...o});
+// Paletas: lift = cor das sombras (verde-azulado/oliva frio), gain = cor das luzes (âmbar-dourado quente)
+const L=(lift,gain,o={})=>({lift,gain,sat:.88,con:.36,exp:1.06,vig:.36,acc:.65,...o});
 export const LOOKS={
-  aurora:L([.030,.040,.075],[1.06,.98,.93]),
-  dia:L([.012,.042,.046],[1.05,1.02,.90]),
-  entardecer:L([.050,.018,.052],[1.12,.97,.80],{sat:.9}),
-  noite:L([.008,.028,.062],[.94,1.0,1.08],{sat:.8,exp:1.15}),
-  arena:L([.050,.026,.020],[1.10,.95,.80],{sat:.78,con:.38})};
-export const WEATHER_LOOK={nevoa:{sat:.88,con:.85},chuva:{sat:.78,con:.95},limpo:{},vento:{}};
+  aurora:L([.018,.042,.058],[1.08,1.00,.86]),
+  dia:L([.010,.048,.044],[1.08,1.03,.84]),
+  entardecer:L([.028,.034,.042],[1.14,.99,.76],{sat:.92}),
+  noite:L([.006,.036,.054],[.92,1.04,1.02],{sat:.82,exp:1.18}),
+  arena:L([.026,.038,.030],[1.14,.98,.74],{sat:.82,con:.42})};
+export const WEATHER_LOOK={nevoa:{sat:.88,con:.88},chuva:{sat:.80,con:.96},limpo:{},vento:{}};
 export function lookFor(time,weather,kind){const b=LOOKS[kind==='arena'?'arena':time]||LOOKS.dia,w=WEATHER_LOOK[weather]||{};return{...b,sat:b.sat*(w.sat||1),con:b.con*(w.con||1)};}

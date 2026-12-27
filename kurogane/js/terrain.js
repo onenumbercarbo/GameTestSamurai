@@ -41,19 +41,19 @@ function terrainMat(){return tm||(tm=patch(new THREE.MeshLambertMaterial(),'kt',
       if(max(max(wRock,wStone),wDirt)<.997){vec3 g=kField(p+br*.5)*mix(1.,.93,smoothstep(0.,.5,-br));
         // manchas pintadas: tufos escuros e claros, um toque quente
         vec4 N3=texture2D(tNz,p*.085+.37);g*=1.+(N2.g-.5)*.5+(N2.b-.5)*.28;g=mix(g,g*vec3(1.22,1.12,.72),smoothstep(.52,.68,N3.g)*.7);g*=1.-.2*smoothstep(.55,.7,N3.b);float wg=1.;LAYER(wg,q,gx,gy,0.,g)
-        LAYER(wLit,q,gx,gy,2.,vec3(.175,.135,.09))}
-      float dm=smoothstep(.55,1.,vDirt);vec3 dirt=mix(vec3(.232,.19,.138),vec3(.305,.258,.185),smoothstep(.3,.7,N.r+br*.05))*(1.-.1*dm);
+        LAYER(wLit,q,gx,gy,2.,vec3(.145,.118,.078))}
+      float dm=smoothstep(.55,1.,vDirt);vec3 dirt=mix(vec3(.165,.170,.122),vec3(.240,.226,.155),smoothstep(.3,.7,N.r+br*.05))*(1.-.12*dm);
       // chão batido: manchas macias e seixos com sombrinha
-      if(wDirt>.003){vec2 pp=vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8)*.71+(N2.gb-.5)*.22;float P0=texture2D(tNz,pp).a,P1=texture2D(tNz,pp+vec2(.02,.027)).a,on=smoothstep(.5,.62,N2.r)*smoothstep(.38,.55,N.g);float peb=smoothstep(.73,.82,P0+(N2.b-.5)*.14)*on,sh=smoothstep(.71,.82,P1+(N2.b-.5)*.14)*on*(1.-peb);dirt*=1.+(N2.g-.5)*.34+(N2.b-.5)*.2;dirt=mix(dirt,dirt*vec3(1.2,1.22,1.26),peb);dirt*=1.-.22*sh;}
+      if(wDirt>.003){vec2 pp=vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8)*.71+(N2.gb-.5)*.22;float P0=texture2D(tNz,pp).a,P1=texture2D(tNz,pp+vec2(.02,.027)).a,on=smoothstep(.5,.62,N2.r)*smoothstep(.38,.55,N.g);float peb=smoothstep(.73,.82,P0+(N2.b-.5)*.14)*on,sh=smoothstep(.71,.82,P1+(N2.b-.5)*.14)*on*(1.-peb);dirt*=1.+(N2.g-.5)*.34+(N2.b-.5)*.2;dirt=mix(dirt,dirt*vec3(1.16,1.20,1.22),peb);dirt*=1.-.26*sh;}
       LAYER(wDirt,q,gx,gy,1.,dirt)
-      LAYER(wStone,q,gx,gy,7.,vec3(.30,.295,.265))
-      if(wRock>.003){vec3 rc=mix(vec3(.17,.185,.18),vec3(.255,.245,.215),smoothstep(.35,.65,N.r));kt=textureGrad(tSolid,vec3(ruv,3.),rgx,rgy);rc*=kt.rgb*2.;
+      LAYER(wStone,q,gx,gy,7.,vec3(.215,.242,.222))
+      if(wRock>.003){vec3 rc=mix(vec3(.125,.155,.150),vec3(.205,.215,.185),smoothstep(.35,.65,N.r));kt=textureGrad(tSolid,vec3(ruv,3.),rgx,rgy);rc*=kt.rgb*2.;
         float ms=kEdge(vWN.y*.7+(N.g-.5)*.9+(kt.a-.5)*.16,.5,.12);rc=mix(rc,kField(p)*1.05,ms*.85);col=mix(col,rc,wRock);cb=mix(cb,kt.a,wRock);}
       kBrush=(cb*2.-1.)*.6;
       float wet=C.a;kPud=kEdge(wet*(.6+uWet*.44)+(N.r-.5)*.6+br*.02,.70,.025)*kEdge(vWN.y,.93,.01)*(1.-wRock);
       col*=1.-.3*kEdge(wet+br*.05,.55,.16);col*=(1.-uWet*.24)*mix(.5,1.,D.r);diffuseColor.rgb=mix(col,vec3(.03,.036,.036),kPud*.7);`)
     .replace('#include <normal_fragment_maps>','')
-    .replace('#include <opaque_fragment>',`outgoingLight*=1.+.14*(1.-smoothstep(3.,13.,distance(vWP.xz,uPl.xz)));// a área de luta lê primeiro
+    .replace('#include <opaque_fragment>',`outgoingLight*=mix(vec3(.95,1.02,1.02),vec3(1.09,1.09,.99),1.-smoothstep(3.5,14.5,distance(vWP.xz,uPl.xz)));// área de luta iluminada em tom quente (estilo Sifu)
       outgoingLight+=diffuseColor.rgb*vec3(1.,.44,.14)*texture2D(uL,mu).r*uFire*2.6;
       if(kPud>.003){vec3 V=normalize(vViewPosition);float fr=1.-clamp(dot(normal,V),0.,1.);outgoingLight+=uSky*(.10+.5*smoothstep(.45,.9,fr+kBrush*.05))*kPud;}
       #include <opaque_fragment>`);

@@ -84,7 +84,7 @@ export function buildFlora(L,group,q,vis=220){
 }
 
 // cor das massas de relva: a mesma no chão e nos tufos, para o campo ler como um plano pintado
-export const FIELD=`vec3 kField(vec2 p){vec2 m=textureLod(tNz,p*.0105,0.).rg;vec3 a=mix(vec3(.078,.118,.072),vec3(.128,.158,.074),smoothstep(.40,.47,m.x));return mix(a,vec3(.215,.198,.098),smoothstep(.56,.61,m.x+(m.y-.5)*.25));}\n`;
+export const FIELD=`vec3 kField(vec2 p){vec2 m=textureLod(tNz,p*.0105,0.).rg;vec3 a=mix(vec3(.048,.092,.068),vec3(.092,.138,.072),smoothstep(.40,.47,m.x));return mix(a,vec3(.188,.192,.092),smoothstep(.56,.61,m.x+(m.y-.5)*.25));}\n`;
 // Relva: tufos largos de poucas lâminas, opacos, em células que se repetem ao redor da câmera (altura e densidade vêm das máscaras).
 function grassMat(kind){return memo('gm'+kind,()=>patch(new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),'kg'+kind,s=>{
   s.uniforms.uGL=grassU.uGL[kind];s.uniforms.uGC=grassU.uGC[kind];const far=kind==='far';

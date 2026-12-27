@@ -21,7 +21,7 @@ export function createPost(G){
     c=mix(vec3(l),c,mix(sat,1.12,hot*acc)*mix(1.,.55,focus));c=c*gain+lift*(1.-c)*(1.-l);c=mix(c,c*c*(3.-2.*c),con);
     float d=length((u-.5)*vec2(1.,.92));c*=1.-(vig+focus*.3)*smoothstep(.34,.86,d);c=mix(c,vec3(.42,.03,.03),hurt*smoothstep(.25,.8,d)*.75);
     c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`,
-    {t:v(),b0:v(),b1:v(),px:{value:new THREE.Vector2()},lift:{value:new THREE.Vector3()},gain:{value:new THREE.Vector3(1,1,1)},sat:{value:1},con:{value:.3},expo:{value:1},vig:{value:.35},acc:{value:.6},hurt:{value:0},bl:{value:.5},sharp:{value:.16},focus:{value:0}});
+    {t:v(),b0:v(),b1:v(),px:{value:new THREE.Vector2()},lift:{value:new THREE.Vector3()},gain:{value:new THREE.Vector3(1,1,1)},sat:{value:1},con:{value:.3},expo:{value:1},vig:{value:.35},acc:{value:.6},hurt:{value:0},bl:{value:.5},sharp:{value:.21},focus:{value:0}});
   const q=new FullScreenQuad(),pass=(m,to)=>{q.material=m;R.setRenderTarget(to);q.render(R);};
   const build=()=>{rt?.dispose();b.forEach(x=>x.dispose());const s=R.getDrawingBufferSize(new THREE.Vector2()),o={type:THREE.HalfFloatType,depthBuffer:false};
     rt=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,samples:G.quality==='alta'?4:2});

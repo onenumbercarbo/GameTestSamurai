@@ -7,10 +7,10 @@ import {U,getTextures} from './world_mat.js';
 const C=h=>new THREE.Color(h);
 // Paleta restrita: dominante fria esverdeada, creme nas luzes, vermelho/laranja só como acento
 const TIME={
-  aurora:{el:.24,sun:0xffc09a,i:3.5,hs:0x9fb4c8,hg:0x72766a,hi:2.45,zen:0x4f7f9c,mid:0xb9b9b8,hor:0xffdcb8,glow:0xff9a62,fog:0xc4bfb6,n:14,f:150,cl:0xffe6cc,cd:0x93a2ae,mt:0x54707c,cov:.62,mist:.42,night:0},
-  dia:{el:.6,sun:0xffeecb,i:4,hs:0x9cc6cc,hg:0x6c7654,hi:1.75,zen:0x2b7088,mid:0x7fb4b8,hor:0xe9e6c8,glow:0x9a8a5c,fog:0xb4cbbf,n:19,f:165,cl:0xfff6df,cd:0x8db0b4,mt:0x467074,cov:.66,mist:.1,night:0},
-  entardecer:{el:.27,sun:0xffb469,i:4.5,hs:0x86a6b0,hg:0x74624c,hi:2.2,zen:0x34607a,mid:0xc79a80,hor:0xffd596,glow:0xff8538,fog:0xd8ae84,n:15,f:150,cl:0xffe0ae,cd:0x86808c,mt:0x4e6068,cov:.62,mist:.24,night:0},
-  noite:{el:.6,sun:0xb6d4e8,i:2.7,hs:0x5c8ea8,hg:0x36505a,hi:2.7,zen:0x081c2c,mid:0x174052,hor:0x4a7e88,glow:0xb4dce8,fog:0x24505c,n:13,f:140,cl:0x86b0b8,cd:0x17384a,mt:0x173644,cov:.5,mist:.32,night:1}};
+  aurora:{el:.24,sun:0xffd092,i:3.8,hs:0x7ea8a8,hg:0x4f6458,hi:2.2,zen:0x2d5e6b,mid:0x88a4a2,hor:0xf5d4a8,glow:0xff9c55,fog:0x94aba0,n:14,f:145,cl:0xffe6c4,cd:0x6d8e8c,mt:0x395a5c,cov:.60,mist:.44,night:0},
+  dia:{el:.56,sun:0xffeba8,i:4.35,hs:0x78b2a8,hg:0x4b6352,hi:1.85,zen:0x1e5662,mid:0x5f9996,hor:0xdde3b8,glow:0xb59c56,fog:0x8ca89a,n:18,f:158,cl:0xfff4d4,cd:0x68918c,mt:0x325856,cov:.62,mist:.18,night:0},
+  entardecer:{el:.27,sun:0xffbc68,i:4.7,hs:0x699b96,hg:0x4c5848,hi:2.05,zen:0x224a58,mid:0x8f907a,hor:0xffd488,glow:0xff8f3a,fog:0x9ea07d,n:15,f:148,cl:0xffe0a6,cd:0x5e7c78,mt:0x334d4b,cov:.60,mist:.28,night:0},
+  noite:{el:.6,sun:0xb8dcd8,i:2.9,hs:0x4d848a,hg:0x284648,hi:2.6,zen:0x061b24,mid:0x123c46,hor:0x41787a,glow:0x9fd8d2,fog:0x1e484d,n:13,f:138,cl:0x7baea8,cd:0x14383f,mt:0x123238,cov:.5,mist:.34,night:1}};
 export function skyPreset(time,weather){
   const T=TIME[time]||TIME.dia,p={...T};for(const k of['sun','hs','hg','zen','mid','hor','glow','fog','cl','cd','mt'])p[k]=C(T[k]);p.wind=.85;p.wet=0;p.rays=time==='noite'?.35:time==='dia'?.55:1;p.time=time;p.weather=weather;
   const lum=c=>c.r*.3+c.g*.55+c.b*.15,gray=(c,k,m=1)=>{const l=lum(c)*m;c.lerp(C(0).setRGB(l*.93,l,l*1.06),k);};

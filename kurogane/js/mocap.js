@@ -5,19 +5,20 @@ import * as THREE from 'three';
 import {CLIPS} from './assets/anim_cmu.js';
 import {B} from './char_parts.js';
 import {ATIV} from './assets/anim_acao.js';
+import {VIDA} from './assets/anim_vida.js';
 import {createAcao} from './mocap_acao.js';
 import {clamp,smooth,angleDelta} from './util.js';
 const Q=THREE.Quaternion,V=THREE.Vector3,NB=21,PI=Math.PI,TAU=PI*2;
 export const PAR=[-1,0,1,2,3,2,5,6,7,2,9,10,11,0,13,14,15,0,17,18,19];
 // ---------- clipes ----------
 const cache={};
-export function getClip(name){let c=cache[name];if(c)return c;const s=CLIPS[name]||ATIV[name];if(!s)return null;
+export function getClip(name){let c=cache[name];if(c)return c;const s=CLIPS[name]||ATIV[name]||VIDA[name];if(!s)return null;
   const bin=atob(s.d),a=new Int16Array(bin.length>>1);for(let i=0;i<a.length;i++){const x=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;a[i]=x>32767?x-65536:x;}
   const n=s.n,q=new Float32Array(n*NB*4),h=new Float32Array(n*3),ct=new Uint8Array(n);let o=0;
   const read=(f,b)=>{const k=(f*NB+b)*4,x=a[o++]/32767,y=a[o++]/32767,z=a[o++]/32767;q[k]=x;q[k+1]=y;q[k+2]=z;q[k+3]=Math.sqrt(Math.max(0,1-x*x-y*y-z*z));};
   for(let b=0;b<NB;b++)if(!(s.m>>b&1))read(0,b);
   for(let f=0;f<n;f++){h[f*3]=a[o++]/8000;h[f*3+1]=a[o++]/8000;h[f*3+2]=a[o++]/8000;for(let b=0;b<NB;b++){if(s.m>>b&1)read(f,b);else if(f){const k=(f*NB+b)*4,j=b*4;q[k]=q[j];q[k+1]=q[j+1];q[k+2]=q[j+2];q[k+3]=q[j+3];}}ct[f]=+s.c[f];}
-  c=cache[name]={name,n,dur:s.dur,loop:s.loop,hit:s.hit,v:s.v,spd:Math.hypot(s.v[0],s.v[1]),q,h,ct};return c;}
+  c=cache[name]={name,n,r:s.r,dur:s.dur,loop:s.loop,hit:s.hit,v:s.v,spd:Math.hypot(s.v[0],s.v[1]),q,h,ct};return c;}
 // pose = Float32Array(87): 21 quats + quadril
 const P=()=>new Float32Array(NB*4+3);const H0=NB*4;
 function sample(c,u,out){const n=c.n;let f=c.loop?(u-Math.floor(u))*n:clamp(u)*(n-1);let i=Math.floor(f)%n;const j=c.loop?(i+1)%n:Math.min(n-1,i+1),t=f-Math.floor(f),q=c.q,a=i*NB*4,b=j*NB*4;
@@ -60,14 +61,16 @@ export function createMocap(kind,variant,M,J){
   const tgt=P(),out=P(),tmp=P(),prev=P(),off=new Float32Array(NB*3),offV=new Float32Array(NB*3),offH=new Float32Array(3),offHV=new Float32Array(3),delta=P();
   const OFF=J.map((j,i)=>i<NB&&i?new V(j[0]-J[PAR[i]][0],j[1]-J[PAR[i]][1],j[2]-J[PAR[i]][2]):new V());
   const W=new Float32Array(NB),loc=[];for(let i=0;i<NB;i++)loc.push(new Q());
-  const style=styleFor(kind,variant,M);let act=null,aG=0,pivo=-1;
+  const style=styleFor(kind,variant,M);let cw=0,oa=null,ow=0,tw=0,sig='',actT=0,act=null,aG=0,pivo=-1;
   let phase=Math.random(),tIdle=Math.random()*9,idleI=0,idleNext=7+Math.random()*7,key='',has=false,mvw=0,warp=1,dirX=0,dirZ=1,wLeg=0,wTor=0,wHead=0,wAL=0,wAR=0,lastSp=0,stopT=9,sw=null,swU=0,swW=0,ctL=1,ctR=1,lastDrop=0,lean=0,leanV=0,roll=0,rollV=0,csp=0;
   const sx=new Float32Array(8),sv=new Float32Array(8);const spr=(i,to,w,dt)=>{const e=Math.exp(-w*dt),d=sx[i]-to,q=(sv[i]+w*d)*dt;sx[i]=to+(d+q)*e;sv[i]=(sv[i]-w*q)*e;return clamp(sx[i]);};
     const feet=[0,1].map(s=>({s,on:false,done:false,toe:false,lx:0,lz:0,yaw:0,ox:0,oz:0,oy:0,vx:0,vz:0,vy:0,step:9,fx:0,fz:0,fyaw:0,w:0}));
   const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
   // locomoção: pose capturada para a velocidade (no referencial do personagem) em `tgt`
-  function locomotion(dt,vx,vz,armed,turn){
-    const sp=Math.hypot(vx,vz);mvw=damp(mvw,smooth(.1,.75,sp),14,dt);if(sp>.12&&Math.abs(turn)<3.5){/* em meia-volta a direção relativa gira sozinha: mantém */dirX=damp(dirX,vx/sp,12,dt);dirZ=damp(dirZ,vz/sp,12,dt);}
+  function locomotion(dt,vx,vz,armed,turn,tr,tu){
+    const sp=Math.hypot(vx,vz);
+    if(tr){// partida, parada e giro: a captura inteira no tempo dela; a raiz anda junto (npc_life)
+      const f=sample(getClip(tr),tu,tgt);norm(tgt);ctL=f&1;ctR=f&2?1:0;mvw=1;warp=1;dirX=0;dirZ=1;csp=sp;phase=0;return;}mvw=damp(mvw,smooth(.1,.75,sp),14,dt);if(sp>.12&&Math.abs(turn)<3.5){/* em meia-volta a direção relativa gira sozinha: mantém */dirX=damp(dirX,vx/sp,12,dt);dirZ=damp(dirZ,vz/sp,12,dt);}
     csp=damp(csp,sp,16,dt);const m=Math.hypot(dirX,dirZ)||1,dx=dirX/m,dz=dirZ/m;
     let wf=Math.max(0,dz),wb=Math.max(0,-dz),wl=Math.max(0,dx),wr=Math.max(0,-dx);wf*=wf;wb*=wb;wl*=wl;wr*=wr;
     // degrau da escada para frente
@@ -80,8 +83,8 @@ export function createMocap(kind,variant,M,J){
     warp=damp(warp,clamp(csp/(freq*dist),.35,1.55),18,dt);if(sp>.1)phase=(phase+dt*freq)%1;
     // parado
     tIdle+=dt;if((idleNext-=dt)<=0&&st.idle.length>1&&mvw<.05){idleNext=9+Math.random()*9;idleI=(idleI+1)%st.idle.length;swapKey();}
-    let first=true;const ic=getClip(act==='preso'?'sentar':act&&act!=='carregar'?act:armed>.5?st.stance:st.idle[idleI]);let cl=3,cr=3;
-    if(mvw<.999){sample(ic,tIdle/ic.dur,tmp);acc(tgt,tmp,1-mvw,true);first=false;}
+    let first=true;const ic=getClip(act==='preso'?'sentar':act==='olhar'||act==='apoiar'?'pesar':act&&act!=='carregar'?act:armed>.5?st.stance:st.idle[idleI]);let cl=3,cr=3;
+    if(mvw<.999){sample(ic,(act?actT:tIdle)/ic.dur,tmp);acc(tgt,tmp,1-mvw,true);first=false;}
     if(mvw>.001){let top=0,ct=3;const put=(c,w)=>{if(w<.005)return;const f=sample(c,phase,tmp);acc(tgt,tmp,w*mvw/sum,first);first=false;if(w>top){top=w;ct=f;}};
       put(A,wf*(1-k));put(C,wf*k);put(Bk,wb);put(Lf,wl);put(Rt,wr);if(mvw>.5){cl=ct&1;cr=ct&2;}}
     norm(tgt);ctL=cl&1;ctR=cr&3?1:0;
@@ -96,19 +99,20 @@ export function createMocap(kind,variant,M,J){
     for(let i=0;i<NB;i++){getQ(tgt,i,qb);fromVec(off[i*3],off[i*3+1],off[i*3+2],qa).multiply(qb);setQ(out,i,qa);}
     for(let z=0;z<3;z++)out[H0+z]=tgt[H0+z]+offH[z];prev.set(out);has=true;
   }
-  const api={get phase(){return phase;},feet,get dbg(){return{warp,drop:lastDrop,mvw};},
+  const api={get phase(){return phase;},perna:LEG,feet,get dbg(){return{warp,drop:lastDrop,mvw};},
     // golpe levado: h = [frente, lado, rolagem] do impacto, k = intensidade 1..3
     react(h,k){ac.react(h,k);ac.corta(.14,true);},
     reset(){has=false;pivo=-1;aG=0;ac.reset();off.fill(0);offV.fill(0);offH.fill(0);offHV.fill(0);for(const f of feet){f.on=false;f.ox=f.oz=f.oy=0;f.step=9;}},
     // C: estado vindo do rig. jp/jq: pose autoral já resolvida (espaço do modelo); é alterada no lugar.
     apply(dt,C,jp,jq){
       if(api.off)return false;const{clip,name,u,armed,holdL,holdR,aim}=C;
-      act=C.act;const gaitClip=clip&&clip.legs==='gait'&&clip.cycle,free=!clip||gaitClip||!!act,s=clip&&u>=0&&!act&&SWING[name];
+      act=C.act;actT=C.actT||0;const gaitClip=clip&&clip.legs==='gait'&&clip.cycle,free=!clip||gaitClip||!!act,s=clip&&u>=0&&!act&&SWING[name];
       const esq=name==='dodge'&&!!clip;if(esq&&!api.esq)ac.corta(.34);api.esq=esq;
-      aG=ac.giro(dt,C.yaw,free||esq,jp,jq,st.peso||1);if(Math.abs(aG)>.35)ac.corta(.2);
-      {const c=Math.cos(aG),sn=Math.sin(aG);locomotion(dt,C.vx*c-C.vz*sn,C.vx*sn+C.vz*c,armed,C.turn);}
+      aG=ac.giro(dt,C.yaw,(free||esq)&&!C.tr,jp,jq,st.peso||1);if(C.tr)aG=0;if(Math.abs(aG)>.35)ac.corta(.2);
+      {const c=Math.cos(aG),sn=Math.sin(aG);locomotion(dt,C.vx*c-C.vz*sn,C.vx*sn+C.vz*c,armed,C.turn,free?C.tr:null,C.trU);}
       const atk=!!clip&&!!clip.trail&&!act;if(!atk&&api.atk)ac.corta(.22,true);api.atk=atk;
-      inertia(dt,idleI+(act||'')+(armed>.5?'a':'r'));
+      {const k=(act||'')+(C.carry||0);if(k!==sig){sig=k;ac.corta(.35);}}
+      inertia(dt,idleI+(C.tr||'')+(act||'')+(armed>.5?'a':'r'));
       // parada: o tronco assenta com o fim de uma captura de corrida que freia
       const sp=Math.hypot(C.vx,C.vz);if(lastSp>2.2&&sp<2.2&&free)stopT=0;lastSp=sp;
       // pesos por região
@@ -117,7 +121,7 @@ export function createMocap(kind,variant,M,J){
       const sen=act==='sentar'||act==='preso';
       wLeg=spr(0,ok&&!sen?1:0,ok?14:17,dt);wTor=spr(1,ok*(1-(act?0:.35*armed)),ok?12:18,dt);wHead=spr(2,ok*(1-(act?0:.5*armed)),12,dt);
       wAL=spr(3,ok*(act?1:(1-clamp(holdL*1.4))*(armed>.5&&kind==='ren'?0:1)*(gaitClip?.4:1)),ok?11:18,dt);wAR=spr(4,ok*(act?1:(1-clamp(holdR*1.4))*(gaitClip?0:1)),ok?11:18,dt);
-      const golpeia=!!clip&&u>=0&&!act&&(!!clip.trail||name==='dodge'),quieto=wLeg<.002&&wAL<.002&&wAR<.002&&wTor<.002&&!(s||swW>.002)&&wPas<.002&&!golpeia&&!ac.reagindo&&Math.abs(aG)<.003&&!sen;
+      const golpeia=!!clip&&u>=0&&!act&&(!!clip.trail||name==='dodge'),quieto=wLeg<.002&&wAL<.002&&wAR<.002&&wTor<.002&&!(s||swW>.002)&&wPas<.002&&!golpeia&&!ac.reagindo&&!C.gest&&!C.carry&&cw<=0&&ow<=0&&tw<=0&&Math.abs(aG)<.003&&!sen;
       if(quieto){ac.amortece(dt,jp,jq);wLeg=wTor=wHead=wAL=wAR=0;sx.fill(0);sv.fill(0);ac.solta();for(const f of feet){f.on=false;f.ox=f.oz=f.oy=0;f.step=9;}return false;}
       for(let i=0;i<NB;i++)W[i]=(i===0?wLeg:i<3?wTor:i<5?wHead:i<9?wAL:i<13?wAR:wLeg)*(i===0||i>=13?1-wPas:i<5?1-wGu:1);
       // local autoral
@@ -143,7 +147,10 @@ export function createMocap(kind,variant,M,J){
       if(Math.abs(aG)>.003){qa.setFromAxisAngle(v1.set(0,1,0),aG);for(let i=0;i<21;i++){jp[i].applyQuaternion(qa);jq[i].premultiply(qa);}ac.giroCima(jp,jq);}
       if(wl>.02&&!C.far)plant(dt,C,jp,jq,wl);else{pivo=-1;for(const f of feet){f.on=false;f.ox=f.oz=f.oy=0;f.step=9;}}
       if(wPas>.02)ac.passada(dt,C,jp,jq,wOld>wGu?ac.IDOSO:ac.GUARDA,wPas);else ac.solta();
-      ac.bracosIdoso(C,jp,jq,wOld);if(act==='carregar')ac.carregar(jp,jq,wAL);if(act==='preso')ac.amarrado(jp,jq);
+      ac.bracosIdoso(C,jp,jq,wOld);if(act==='carregar')ac.carregar(jp,jq,wAL);if(C.carry||cw>0){cw=clamp(cw+dt*(C.carry?1.8:-2.5));if(act!=='carregar')ac.carregar(jp,jq,smooth(0,1,cw));}
+      // ofício e ferramenta entram e saem aos poucos
+      if(act&&act!==oa){oa=act;ow=0;}if(oa){ow=clamp(ow+dt*(act===oa?1.7:-3));ac.oficio(oa,actT,jp,jq,smooth(0,1,ow));if(!act&&ow<=0)oa=null;}
+      tw=clamp(tw+dt*(C.tool?1.7:-3));if(tw>0)ac.ferramenta(dt,C.grip,jp,jq,smooth(0,1,tw));if(C.gest)ac.gesto(C,jp,jq);if(act==='preso')ac.amarrado(jp,jq);
       ac.zero();ac.reacao(dt,jp,jq,holdL);ac.golpe(dt,golpeia?name:null,u,jp,jq,holdL);ac.aplica(jp,jq);
       ac.amortece(dt,jp,jq);
       return true;}};
@@ -168,8 +175,8 @@ export function createMocap(kind,variant,M,J){
       t.y+=(f.s?C.gr:C.gl)-C.ground;
       // ponta: se o calcanhar subiu, o apoio passa para ela
       v1.copy(OFF[ft+1]).applyQuaternion(q);const heel=-v1.y>.088;/* calcanhar no ar: o apoio passa para a ponta */
-      const gira=Math.abs(aG)>.12;if(gira&&pivo<0)pivo=jp[16].y<jp[20].y?0:1;if(!gira)pivo=-1;
-      let ct=gira?f.s===pivo&&wl>.6:(f.s?ctR:ctL)&&wl>.6&&(f.on||t.y<.13)&&Math.abs(C.turn)<3.5;if(!ct)f.done=false;
+      const gira=Math.abs(aG)>.12&&(kind==='ren'||mvw<.5);/* morador andando em curva: valem os apoios da marcha, senão um pé nunca trava */if(gira&&pivo<0)pivo=jp[16].y<jp[20].y?0:1;if(!gira)pivo=-1;
+      let ct=gira?f.s===pivo&&wl>.6:(f.s?ctR:ctL)&&wl>.6&&(f.on||t.y<.13||(kind!=='ren'&&heel&&t.y+v1.y<.08/* calcanhar já erguido: trava pela ponta */))&&Math.abs(C.turn)<3.5;if(!ct)f.done=false;
       // a perna não alcança mais o ponto travado (pique): o pé sai do chão antes
       if(f.on){const a=jp[th],ex=(f.lx-w0.set(heel?t.x+v1.x:t.x,0,heel?t.z+v1.z:t.z).applyMatrix4(wM).x)/S,ez=(f.lz-w0.z)/S,c=Math.cos(yaw),s=Math.sin(yaw),ax=t.x+ex*c-ez*s,az=t.z+ex*s+ez*c,cap=mvw>.5&&csp>2?.05:.15;if(Math.hypot(a.x-ax,a.y-cap-t.y,a.z-az)>(L1+L2)*.993)f.done=true;}
       if(f.done)ct=false;const px=heel?t.x+v1.x:t.x,pz=heel?t.z+v1.z:t.z;w0.set(px,0,pz).applyMatrix4(wM);

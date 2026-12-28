@@ -33,7 +33,7 @@ let QBOW=wq([0,1,.0],[0,0,1],new Q()),QBOWI=wq([.12,.86,.42],[0,-.42,.9],new Q()
 const spr=()=>({x:0,v:0});const sd=(s,to,w,dt)=>{const k=Math.exp(-w*dt),d=s.x-to,t=(s.v+w*d)*dt;s.x=to+(d+t)*k;s.v=(s.v-w*t)*k;return s.x;};
 // direção do empurrão no tronco por reação (x: inclina, y: gira, z: tomba)
 const HIT={hurt:[-.5,.2,0],hurt_l:[-.15,-.6,-.3],hurt_r:[-.15,.6,.3],hurt_gut:[.6,.1,0],hurt_head:[-.7,.15,0],hurt_low:[.25,.2,.45],block_hit:[-.3,.1,0],stagger:[-.4,.3,.15],guard_break:[-.6,.35,.2]};
-const QUIET=new Set(['sit','rise','kneel','heal','death','hurt','dodge','knock','bow_draw','shoot','roar','bow_greet','cheer','sweep_floor','down','hurt_l','hurt_r','hurt_gut','hurt_head','hurt_low','launch','trip','crumple','wallhit','taunt']);
+const QUIET=new Set(['sit','rise','senta','levanta','kneel','heal','death','hurt','dodge','knock','bow_draw','shoot','roar','bow_greet','cheer','sweep_floor','down','hurt_l','hurt_r','hurt_gut','hurt_head','hurt_low','launch','trip','crumple','wallhit','taunt']);
 // aquece a variante com descarte (dissolução) uma vez por cena, fora da luta
 const warmed=new WeakMap();function warmCut(G,geo){const w=G.world;if(!w||warmed.has(w))return;warmed.set(w,1);const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex([0,0,0]);const m=charMaterial();m.kuroCut=true;const b=new THREE.Bone(),me=new THREE.SkinnedMesh(g,m);me.bind(new THREE.Skeleton([b],[new THREE.Matrix4()]),new THREE.Matrix4());me.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);me.frustumCulled=false;me.receiveShadow=true;let n=0;me.onAfterRender=()=>{if(++n===2)queueMicrotask(()=>{G.scene.remove(me);me.skeleton.dispose();m.dispose();});};G.scene.add(me);}
 export function createCharacter(G,kind,opt={}){
@@ -52,7 +52,7 @@ export function createCharacter(G,kind,opt={}){
   const sX=spr(),sZ=spr(),sGuard=spr(),sAim=spr(),sBow=spr(),sTurn=spr(),sBody=spr(),sLegs=spr(),sYaw=spr(),sPit=spr(),sLean=spr(),sStk=spr(),sRoll=spr(),sDrop=spr();let lookT=null,autoT=null,scanT=Math.random()*.3,moving0=false;
   let vx=0,vz=0,svx=0,svz=0,phase=Math.random(),t=Math.random()*9,armed=can&&isRen?0:1,armT=0,guard=0,guardOn=false,aim=0,aimOn=false,aimPitch=0,speedU=0,bodyYaw=0;
   const LOD_DT=.1,CUT={baixa:42,media:55,alta:70};
-  let actName=null,clip=null,ct=0,cdur=1,chit=.45,loopO=false,lastYaw=null,turn=0,seen=false,acc=0,opacity=1,dis=0,flashV=0,trailOn=false,trailAuto=false,low=false,disposed=false,bowW=0;
+  let actW=0,trN=null,trU=0,gSide=1,toolH=false,actName=null,actT=0,actR=1,gest=null,gT=0,gD=1,held=null,clip=null,ct=0,cdur=1,chit=.45,loopO=false,lastYaw=null,turn=0,seen=false,acc=0,opacity=1,dis=0,flashV=0,trailOn=false,trailAuto=false,low=false,disposed=false,bowW=0;
   const wpP=new V(),wpQ=new Q(),wM=new THREE.Matrix4(),iM=new THREE.Matrix4(),rootQ=new Q(),lastPos=new V(),vel=new V();
   const feet=[1,-1].map(s=>({s,w:new V(),yaw:0,from:new V(),fy:0,t:1,init:false,sw:false,free:false,gaitS:false,last:-1,fresh:true,want:0,gm:false,tx:0,tz:0,ty:0,dx:0,dz:0,dy:0,t0:0,d:.2,p0:0,pit:0,g:0,l:new V(),lyaw:0,pitch:0,o:new V(),ov:new V(),oy:0,op:0,prev:new V(),py:0,pp:0}));
   const thL=J[B.shL],L1=Math.hypot(J[B.thL][0]-thL[0],J[B.thL][1]-thL[1],J[B.thL][2]-thL[2]),L2=Math.hypot(J[B.ftL][0]-thL[0],J[B.ftL][1]-thL[1],J[B.ftL][2]-thL[2]),A1=.285*J.al,A2=.255*J.al;
@@ -73,6 +73,10 @@ export function createCharacter(G,kind,opt={}){
         v1.set(h[1],.25,-Math.abs(h[0])-.3).multiplyScalar(.5*k);for(const q of skV)q.add(v1);v1.applyQuaternion(rootQ).multiplyScalar(.014*S*k);for(const c of chains)for(let i=1;i<c.n;i++)c.p[i].add(v1);}actName=null;if(name==='bow_draw'||name==='shoot')armT=Math.min(armT,0);if(name==='sit'||c.empty||c.tool)armT=0;trailAuto=!!c.trail;if(trail&&trailAuto)trail.reset();},
     stop(){actName=null;if(clip)endClip(clip.hold?11:16);},setLook(v){lookT=v||null;},setArmor(g){if(!isRen||g===loadout.armor||(g&&g.id===loadout.armor?.id))return;loadout.armor=g||null;swap();},
     locomotion(x,z){vx=x||0;vz=z||0;},
+    // moradores: atividade capturada (fase e ritmo próprios), gesto curto por cima e objeto na mão
+    vida(n,o={}){if(clip&&rig.current!=='bow_greet')endClip(11);actName=n||null;actT=o.t0||0;actR=o.rate||1;},
+    gesto(n,dur){gest=n||null;gT=0;gD=dur||2;gSide=Math.random()<.5?-1:1;},segura(k){held=k||null;},get dezHz(){return lod;},
+    passo(n,u){trN=n||null;trU=u||0;},get fase(){return moc.phase;},get escala(){return moc.perna*S;},get gesture(){return gest;},
     // atividade em casa: 'varrer','plantar','cavar','carregar','conversar','sentar','treinar' (null encerra)
     activity(n){if(n==='varrer'){rig.play('sweep_floor',{dur:1.8,loop:true});return;}if(n==='sentar'){rig.play('sit',{dur:2,loop:true});return;}if(n==='treinar'){rig.play('train1',{dur:2.6,loop:true});return;}if(n==='preso'){rig.play('sit',{dur:2,loop:true});actName=n;return;}if(clip&&rig.current!=='bow_greet')endClip(11);actName=n||null;},setGuard(b){guardOn=!!b;if(b)combat();},setAim(b,p=0){aimOn=!!b;aimPitch=p||0;if(b)armT=0;},
     setArmed(b){armT=b?5:0;drawn=!!b;},setCombat(b){if(b)combat();},
@@ -134,7 +138,7 @@ export function createCharacter(G,kind,opt={}){
     // LOD de animação: a névoa cobre depois de ~28 m (G.lodFar) e nada anima além do corte (G.viewCut)
     const real=far*S;if(seen&&!rag.on&&!ragWant&&real>(G.viewCut||CUT[G.quality]||55)){fora=true;return;}
     if(fora){fora=false;seen=false;lod=false;}
-    const longe=seen&&!rag.on&&!ragWant&&real>(G.lodFar||28)+(lod?-1.5:0);
+    const longe=seen&&!rag.on&&!ragWant&&real>(G.lodFar||28)+(isRen?0:5)+(lod?-1.5:0);
     if(longe!==lod){lod=longe;acc=0;if(longe){lodInit();lodT=LOD_DT;}else{chInit=skInit=false;cape?.reset();}}
     if(longe){lodT+=dt;if(lodT<LOD_DT){lodMix(lodT/LOD_DT);return;}dt=Math.min(lodT,.14);lodT=0;}else{acc+=dt;dt=Math.min(acc,.066);acc=0;}t+=dt;
     if(line){// largura acompanha a distância (traço fino na tela); some além de ~14 m; na 'baixa' só o Ren e o alvo
@@ -255,7 +259,7 @@ export function createCharacter(G,kind,opt={}){
     if(isRen&&M.sheath&&armed<1&&bowW<.5){const h=M.sheath;{const q=h.r||h.p;chestPt(q[0],q[1],q[2],v5);}const reach=needArm?0:Math.sin(PI*clamp(armed*1.05))*.95;tgR.lerp(v5,clamp(reach));}
     arms.update(dt,t,phase,freq,moving0,sp,dir,back,sZ.v,turn,mv,!clip,guard,Math.max(aim,bowW),holdR,holdL,clip);
     // mão relaxada quando livre; punho só ao segurar algo ou golpear
-    {const busy=!!(clip&&clip.trail);const m=(!busy&&holdL<(hm&1?.55:.35)?1:0)|(!busy&&holdR<(hm&2?.55:.35)?2:0);if(m!==hm){hm=m;setGeo();}}
+    {const busy=!!(clip&&clip.trail)||toolH;const m=(!busy&&holdL<(hm&1?.55:.35)?1:0)|(!busy&&holdR<(hm&2?.55:.35)?2:0);if(m!==hm){hm=m;setGeo();}}
     stk=clamp(sd(sStk,clip&&clip.trail?1:0,28,dt));
     solveArm(1,p);
     // arma direita segue a mão resolvida
@@ -264,7 +268,7 @@ export function createCharacter(G,kind,opt={}){
     if(gripL>.5&&two){v5.set(0,g2*p[I.gs],0).applyQuaternion(wpQ).add(wpP);tgL.lerp(v5,gripL);}
     if(!seen){hL.copy(tgL);hLv.set(0,0,0);}else if(dt>0){const w=34,k=Math.exp(-w*dt);for(const c of XYZ){const d=hL[c]-tgL[c],q=(hLv[c]+w*d)*dt;hL[c]=tgL[c]+(d+q)*k;hLv[c]=(hLv[c]-w*q)*k;}}{const g=smooth(.55,1,Math.max(gripL,holdBow));if(!seen){fH.copy(tgL);fV.set(0,0,0);}else if(dt>0){const n=dt>.02?3:2,h=dt/n;for(let z=0;z<n;z++){fV.x+=((tgL.x-fH.x)*784-fV.x*38)*h;fV.y+=((tgL.y-fH.y)*784-fV.y*38)*h;fV.z+=((tgL.z-fH.z)*784-fV.z*38)*h;fH.addScaledVector(fV,h);}}tgL.set(fH.x+(hL.x-fH.x)*g,fH.y+(hL.y-fH.y)*g,fH.z+(hL.z-fH.z)*g);}
     solveArm(0,p);
-    jp[B.wpn].copy(wpP);jq[B.wpn].copy(wpQ);bones[B.wpn].matrixWorld.compose(wpP,wpQ,M.weapon==='none'||cls==='bow'||tool>.5||(can&&!isRen&&as<.5)?ZERO:ONE);if(M.broom)bones[M.broom].matrixWorld.compose(wpP,wpQ,tool>.5?ONE:ZERO);
+    jp[B.wpn].copy(wpP);jq[B.wpn].copy(wpQ);bones[B.wpn].matrixWorld.compose(wpP,wpQ,M.weapon==='none'||opt.weapon==='none'||cls==='bow'||tool>.5||(can&&!isRen&&as<.5)?ZERO:ONE);if(M.broom)bones[M.broom].matrixWorld.compose(wpP,wpQ,tool>.5?ONE:ZERO);
     if(M.weapon==='bow'||isRen){bowP.copy(GR[0]).applyQuaternion(jq[B.haL]).add(jp[B.haL]);const sc=isRen?smooth(.15,.6,bowW):can?smooth(.3,.7,bw):1;v5.setScalar(Math.max(1e-4,sc));bones[B.bow].matrixWorld.compose(bowP,bowQ,v5);
       v3.copy(GR[1]).applyQuaternion(jq[B.haR]).add(jp[B.haR]);const drawing=clip&&clip.bow&&rig.current==='bow_draw'?smooth(.35,.6,u):clip&&rig.current==='shoot'&&u<1?1:clip&&clip.shotAt?(u<clip.shotAt?smooth(.55,.75,u):0):(aimOn&&!clip?.0:0);const has=drawing>.02;v4.set(0,.10,-.13).applyQuaternion(bowQ).multiplyScalar(sc).add(bowP);
       if(has)v4.lerp(v3,drawing*sc);else if(clip&&rig.current==='shoot'){v4.addScaledVector(v5.set(0,0,1).applyQuaternion(bowQ),Math.sin(u*60)*.02*Math.max(0,1.4-u));}
@@ -277,20 +281,31 @@ export function createCharacter(G,kind,opt={}){
       ik(jp[th],ank,L1,L2,pole,elbow);v3.subVectors(elbow,jp[th]).normalize();basis(v3,pole,jq[th]).multiply(restLeg);jp[sh].copy(elbow);v3.subVectors(ank,elbow).normalize();basis(v3,pole,jq[sh]).multiply(restLeg);
       jp[ft].copy(ank);jq[ft].setFromEuler(e1.set(f.pitch,f.lyaw,0,'YXZ'));fk(to,ft);jq[to].copy(jq[ft]);if(f.pitch>.15&&p[I.ff]<.5){q1.setFromEuler(e1.set(-Math.min(.9,f.pitch*.85),0,0));jq[to].multiply(q1);}setBone(th);setBone(sh);setBone(ft);setBone(to);}
     // ---- camada de captura (mistura, golpe, pés plantados)
-    {const c=mocC;c.clip=clip;c.name=rig.current;c.u=u;c.vx=svx;c.vz=svz;c.ax=sX.v;c.az=sZ.v;c.turn=turn;c.armed=M.weapon==='none'?0:can?as:(guardOn||armT>0?1:0);c.holdL=holdL;c.holdR=holdR;c.aim=Math.max(aim,bowW);c.grounded=grounded;c.gl=gl;c.gr=gr;c.ground=clamp(Math.min(gl,gr),-.22,0)*.85;c.look=sYaw.x;c.pit=sPit.x;c.wM=wM;c.iM=iM;c.yaw=yaw;c.S=S;c.guard=guardOn;c.far=lod;
-      const at=actName==='preso'&&rig.current==='sit'?'preso':actName&&sp<.2&&!clip?actName:clip&&rig.current==='sweep_floor'?'varrer':clip&&rig.current==='sit'?'sentar':null;c.act=at;skCalm=at==='plantar'||at==='sentar'||at==='preso'||at==='cavar';skSit=at==='sentar'||at==='preso';for(const k in props)props[k].visible=false;if(at){c.armed=0;c.holdL=c.holdR=0;}
+    {const c=mocC;c.clip=clip;c.name=rig.current;c.u=u;c.vx=svx;c.vz=svz;c.ax=sX.v;c.az=sZ.v;c.turn=turn;c.armed=M.weapon==='none'||opt.weapon==='none'?0:can?as:(guardOn||armT>0?1:0);c.holdL=holdL;c.holdR=holdR;c.aim=Math.max(aim,bowW);c.grounded=grounded;c.gl=gl;c.gr=gr;c.ground=clamp(Math.min(gl,gr),-.22,0)*.85;c.look=sYaw.x;c.pit=sPit.x;c.wM=wM;c.iM=iM;c.yaw=yaw;c.S=S;c.guard=guardOn;c.far=lod;c.tr=trN;c.trU=trU;
+      const at=actName==='preso'&&rig.current==='sit'?'preso':actName&&sp<.2&&!clip?actName:clip&&rig.current==='sweep_floor'?'varrer':clip&&rig.current==='sit'?'sentar':null;c.act=at;actT+=dt*actR;c.actT=actT;if(gest&&(gT+=dt)>=gD)gest=null;c.gest=gest;c.gT=gT;c.gD=gD;c.gS=gSide;skCalm=at==='plantar'||at==='sentar'||at==='preso'||at==='cavar';skSit=at==='sentar'||at==='preso';for(const k in props)props[k].visible=false;if(at){c.armed=0;c.holdL=c.holdR=0;}
+      c.tool=at==='varrer'||at==='varrer2'||at==='cavar';c.grip=GR;toolH=c.tool;c.carry=!at&&(held==='cesto'||held==='saco')?1:0;
       const wa=c.armed>.5?B.haR:B.chest;oldA.compose(jp[wa],jq[wa],ONE);oldB.compose(jp[B.haL],jq[B.haL],ONE);
       if(moc.apply(dt,c,jp,jq)){for(let i=0;i<B.wpn;i++)setBone(i);
         wpD.compose(jp[wa],jq[wa],ONE).multiply(oldA.invert());bones[B.wpn].matrixWorld.premultiply(wpD);wpP.applyMatrix4(wpD);wpQ.premultiply(wpDq.setFromRotationMatrix(wpD));
         if(M.broom)bones[M.broom].matrixWorld.premultiply(wpD);
         if(M.weapon==='bow'||isRen){wpD.compose(jp[B.haL],jq[B.haL],ONE).multiply(oldB.invert());for(const k of[B.bow,B.str,B.arr])bones[k].matrixWorld.premultiply(wpD);}}
       // ferramenta nas duas mãos: cabo da mão de cima para a de baixo, a cabeça no chão
-      if(at==='varrer'||at==='cavar'||at==='plantar'){bones[B.wpn].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);if(M.broom)bones[M.broom].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);
-        const tool=prop(at==='varrer'?'vassoura':at==='cavar'?'pa':'enxada'),hi=jp[B.haR].y>jp[B.haL].y?B.haR:B.haL,lo=hi===B.haR?B.haL:B.haR;
-        toolD.subVectors(jp[lo],jp[hi]);toolD.y-=.3;toolD.normalize();toolQ.setFromUnitVectors(toolY,toolD);tool.position.copy(jp[hi]);tool.quaternion.copy(toolQ);tool.scale.y=clamp((jp[hi].y-.04)/Math.max(.35,-toolD.y)/1.06,.62,1.2);tool.visible=true;}
+      if(at&&/^(varrer|varrer2|cavar|plantar|martelar|picar|mexer|beber|alongar|pegar|falar|rir|carregar)$/.test(at)&&kind==='aluno'&&M.weapon!=='none'){bones[B.wpn].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);}
+      const tk=at==='varrer'?'vassoura':at==='varrer2'?'enxada':at==='cavar'?'pa':null;
+      if(tk){bones[B.wpn].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);if(M.broom)bones[M.broom].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);
+        const tool=prop(tk),hi=jp[B.haR].y>jp[B.haL].y?B.haR:B.haL,lo=hi===B.haR?B.haL:B.haR;
+        gA.copy(GR[hi===B.haR?1:0]).applyQuaternion(jq[hi]).add(jp[hi]);gB.copy(GR[lo===B.haR?1:0]).applyQuaternion(jq[lo]).add(jp[lo]);
+        toolD.subVectors(gB,gA).normalize();toolQ.setFromUnitVectors(toolY,toolD);tool.position.copy(gA);tool.quaternion.copy(toolQ);tool.scale.y=clamp((gA.y-.04)/Math.max(.35,-toolD.y)/1.06,.62,1.3);tool.visible=true;}
       // sentado: o cajado ou a arma descansa no chão ao lado
       if(at==='sentar'&&M.weapon!=='none'){wpP.set(.42,.03,-.25);toolQ.setFromAxisAngle(v1.set(1,0,0),Math.PI/2);wpQ.copy(toolQ);bones[B.wpn].matrixWorld.compose(wpP,wpQ,ONE);}
-      if(at==='carregar'){const b=prop((opt.variant||0)%2?'saco':'cesto');b.position.copy(jp[B.haL]).add(jp[B.haR]).multiplyScalar(.5);b.position.y+=.08;b.quaternion.copy(jq[B.chest]);b.visible=true;}}
+      if(at==='apoiar'&&M.weapon==='staff'){const k=smooth(0,1,clamp(actW+=dt*2.2));wpP.set(0,1.05,.335).lerp(v1.copy(jp[B.haR]),1-k);toolQ.identity();wpQ.slerp(toolQ,k);bones[B.wpn].matrixWorld.compose(wpP,wpQ,ONE);}else actW=0;
+      if(at==='carregar'){const b=prop((opt.variant||0)%2?'saco':'cesto');b.position.copy(jp[B.haL]).add(jp[B.haR]).multiplyScalar(.5);b.position.y+=.08;b.quaternion.copy(jq[B.chest]);b.visible=true;}
+      // objetos de uma mão
+      const um=at==='martelar'?'martelo':at==='picar'?'faca':at==='mexer'?'colher':at==='beber'||gest==='cha'?'cuia':null;
+      if(um){const m=prop(um);m.position.copy(GR[1]).applyQuaternion(jq[B.haR]).add(jp[B.haR]);if(um==='cuia')m.quaternion.identity();else m.quaternion.copy(jq[B.haR]).multiply(TOOLQ);m.visible=true;}
+      if(held==='vassoura'&&!at&&M.weapon==='staff')bones[B.wpn].matrixWorld.compose(jp[B.haR],jq[B.haR],ZERO);
+      if(held&&!at){const m=prop(held);if(held==='cesto'||held==='saco'){m.position.copy(jp[B.haL]).add(jp[B.haR]).multiplyScalar(.5);m.position.y+=.08;m.quaternion.copy(jq[B.chest]);}
+        else{m.position.copy(GR[1]).applyQuaternion(jq[B.haR]).add(jp[B.haR]);m.quaternion.setFromAxisAngle(v1.set(1,0,0),Math.PI-.35).premultiply(rootQ0);m.position.y+=.12;}m.visible=true;}}
     // ---- queda física: assume os ossos a partir da pose que estava na tela
     // Tae (cega, serena): cabeça sempre ereta, sem a inclinação herdada da captura
     // cabeça anime é grande: parada, não pende de lado (nos golpes e nas quedas vale o clipe)
@@ -314,7 +329,7 @@ export function createCharacter(G,kind,opt={}){
   }
   // objetos das atividades (criados só quando usados; filhos da malha, no espaço do modelo)
   const props={};function prop(k){let p=props[k];if(!p){p=makeProp(k);mesh.add(p);props[k]=p;}return p;}
-  const pis=[true,true];let tombou=false,skCalm=false,skSit=false;const skQ=new Q(),toolD=new V(),toolQ=new Q(),toolY=new V(0,1,0);
+  const pis=[true,true];let tombou=false,skCalm=false,skSit=false;const gA=new V(),gB=new V(),TOOLQ=new Q().setFromAxisAngle(new V(1,0,0),Math.PI/2),rootQ0=new Q(),skQ=new Q(),toolD=new V(),toolQ=new Q(),toolY=new V(0,1,0);
   // longe: pose a 10 Hz, matrizes interpoladas entre as duas últimas; tecido rígido no quadril/peito
   const LOD_1=B.arr+1;let lod=false,fora=false,lodT=0,lodPrev=null,lodNext=null,lodRel=null,lodRef=null,lodFresh=true;
   function lodInit(){const n=bones.length;if(!lodPrev){lodPrev=new Float32Array(n*16);lodNext=new Float32Array(n*16);lodRel=bones.map(()=>new THREE.Matrix4());lodRef=new Uint8Array(n);}

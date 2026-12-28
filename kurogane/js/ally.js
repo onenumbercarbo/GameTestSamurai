@@ -127,7 +127,7 @@ class Ally{
         if(this.t>=a.dur){const n=this.next(a);this.stopAtk();if(n&&this.foe)this.start(n);else{this.set('seguir');this.cd=this.train==='arco'?.85:(this.train==='lanca'?.75:.7)+(a===M.e3?.75:0);}}break;}
       case'ferido':this.move(dt,0,0);if(this.t>=this.recT)this.set('seguir');break;
       case'esquiva':this.move(dt,0,0);if(this.t>=.4)this.set('seguir');break;
-      default:this.foe?this.fight(dt):this.follow(dt);
+      default:if(this.foe){this.rig.vida?.(null);this.rig.gesto?.(null);this.rig.setLook?.(null);this.walk=false;this.alerta=false;this.fight(dt);}else this.follow(dt);
     }
     // cede passagem a Ren
     const dx=this.pos.x-p.pos.x,dz=this.pos.z-p.pos.z,q=dx*dx+dz*dz;if(q<.64&&this.state!=='golpe'){const d=Math.sqrt(q)||.01,k=(.8-d)*Math.min(1,dt*9);const r=G.world.resolveCircle(this.pos.x+(d>.011?dx/d:1)*k,this.pos.z+dz/d*k,this.radius);this.pos.x=r.x;this.pos.z=r.z;}
@@ -136,8 +136,17 @@ class Ally{
   next(a){return this.train==='espada'&&this.level>=6?a===M.e1?M.e2:a===M.e2?M.e3:null:null;}
   follow(dt){ // ao lado esquerdo de Ren em relação à câmera, para não tapar a vista
     const G=this.G,p=G.player,y=G.cam.yaw,s=this.side,tx=p.pos.x+Math.cos(y)*2.1*s-Math.sin(y)*.3,tz=p.pos.z-Math.sin(y)*2.1*s-Math.cos(y)*.3,d=dist2(this.pos.x,this.pos.z,tx,tz),ps=Math.hypot(p.vel.x,p.vel.z);
-    if(d>(this.walk?.5:1.4)){this.walk=true;const sp=clamp(ps*1.02+(d-1)*1.1,1.4,d>5?8.2:7.4);this.go(dt,tx,tz,sp);this.heading(9,dt);}
-    else{this.walk=false;this.move(dt,0,0);if(ps<.5)this.yaw=dampAngle(this.yaw,p.yaw,2,dt);}
+    if(d>(this.walk?.5:1.4)){if(!this.walk){this.walk=true;this.fv=.4;this.rig.vida?.(null);this.rig.setLook?.(null);}
+      const sp=clamp(ps*1.02+(d-1)*1.1,1.4,d>5?8.2:7.4);this.fv=Math.min(sp,this.fv+(d>4?9:3)*dt);this.go(dt,tx,tz,this.fv);this.heading(9,dt);}
+    else{this.walk=false;this.move(dt,0,0);if(ps<.5)this.watch(dt,p);else this.rig.vida?.(null);}
+  }
+  // parado ao lado de Ren: olha em volta, troca o peso e ergue a guarda quando há inimigo por perto
+  watch(dt,p){
+    let foe=null,bd=16;for(const e of this.G.enemies)if(e.alive){const q=dist2(this.pos.x,this.pos.z,e.pos.x,e.pos.z);if(q<bd){bd=q;foe=e;}}
+    const guard=!!foe&&this.train!=='arco';if(guard!==!!this.alerta){this.alerta=guard;this.rig.setGuard(guard);if(guard)this.rig.vida?.(null);}
+    if((this.lookT=(this.lookT||0)-dt)<=0){this.lookT=2.5+Math.random()*3.5;this.off=(Math.random()-.5)*1.8;if(!foe){this.rig.vida?.(Math.random()<.6?'pesar':null,{t0:Math.random()*6});if(Math.random()<.2)this.rig.gesto?.('testa',2.2);}}
+    this.yaw=dampAngle(this.yaw,foe?this.yawTo(foe):p.yaw+(this.off||0)*.4,2,dt);
+    const L=this.lookP||(this.lookP=new THREE.Vector3()),a=this.yaw+(foe?0:this.off||0);if(foe)L.copy(foe.pos);else L.set(this.pos.x+Math.sin(a)*4,this.pos.y,this.pos.z+Math.cos(a)*4);L.y+=1.4;this.rig.setLook?.(L);
   }
   fight(dt){
     const f=this.foe,d=this.distTo(f)-f.radius,p=this.G.player,L=this.level,my=Math.atan2(this.pos.x-f.pos.x,this.pos.z-f.pos.z),sx=Math.sin(my),sz=Math.cos(my);

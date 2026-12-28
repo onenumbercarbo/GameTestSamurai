@@ -17,6 +17,12 @@ const MAKE={
     for(let i=0;i<34;i++){const a=i*2.399,r=Math.sqrt((i+.5)/34),x=Math.cos(a)*r,z=Math.sin(a)*r*.4;p.push([cyl(.007,.003,.24,3),i%3?STRAW:STRAWD,[x*.07,1.0,z*.07],[z*.45,0,-x*.5]]);}return build(p);},
   pa(){return build([...cabo(),[box(.1,.025,.025),WOODD,[0,-.13,0]],[cyl(.026,.022,.09,8),IRON,[0,.86,0]],[box(.17,.17,.012),IRON,[0,.98,.006]],[cyl(.085,.085,.012,3),IRON,[0,1.085,.006],[Math.PI/2,Math.PI,0]]]);},
   enxada(){return build([...cabo(),[cyl(.028,.028,.06,8),IRON,[0,.86,0]],[box(.15,.014,.15),IRON,[0,.875,.085],[.18,0,0]],[box(.15,.016,.012),0x84868a,[0,.862,.162],[.18,0,0]]]);},
+  martelo(){return build([[cyl(.014,.017,.28,7),WOOD,[0,.08,0]],[box(.05,.06,.12),IRON,[0,.23,0]]]);},
+  faca(){return build([[cyl(.014,.015,.1,7),WOODD,[0,0,0]],[box(.006,.17,.05),0x8a8d92,[0,.135,.008]]]);},
+  colher(){return build([[cyl(.009,.012,.34,6),WOOD,[0,.12,0]],[box(.045,.07,.012),WOOD,[0,.31,0]]]);},
+  cuia(){return build([[cyl(.042,.028,.06,10),0x6b3a2a,[0,.02,0]],[cyl(.036,.036,.004,10),0x6d7a44,[0,.052,0]]]);},
+  mesa(){const p=[[box(.82,.06,.46),WOOD,[0,.9,0]]];for(const x of[-.36,.36])for(const z of[-.18,.18])p.push([box(.06,.88,.06),WOODD,[x,.44,z]]);p.push([box(.24,.03,.18),0x9a7a52,[-.05,.945,0]],[cyl(.11,.08,.1,10),WICKER,[.26,.98,.02]]);return build(p);},
+  bigorna(){return build([[cyl(.2,.23,.56,10),WOODD,[0,.28,0]],[box(.14,.1,.13),IRON,[0,.61,0]],[box(.34,.09,.15),IRON,[0,.705,0]],[cyl(.001,.05,.16,7),IRON,[.25,.71,0],[0,0,-Math.PI/2]]]);},
   cesto(){const pts=[[0,-.11],[.11,-.11],[.14,-.02],[.17,.09]].map(a=>new THREE.Vector2(a[0],a[1]));const p=[[new THREE.LatheGeometry(pts,12),WICKER,[0,0,0],[0,0,0],.3],[new THREE.TorusGeometry(.17,.014,5,14),WOODD,[0,.09,0],[Math.PI/2,0,0]],[new THREE.TorusGeometry(.14,.008,4,14),WOODD,[0,-.02,0],[Math.PI/2,0,0]]];
     for(let i=0;i<9;i++){const a=i*2.399,r=Math.sqrt((i+.5)/9)*.11;p.push([new THREE.IcosahedronGeometry(.048,0),[0x7f9a4a,0xb9a06a,0xa4553a][i%3],[Math.cos(a)*r,.065+(i%2)*.02,Math.sin(a)*r],[i,i*2,0]]);}return build(p);},
   saco(){const pts=[[0,-.14],[.12,-.13],[.155,-.04],[.13,.07],[.05,.12],[.035,.14],[.065,.18]].map(a=>new THREE.Vector2(a[0],a[1]));return build([[new THREE.LatheGeometry(pts,10),CLOTH,[0,0,0],[0,0,0],.14],[new THREE.TorusGeometry(.043,.012,5,10),ROPE,[0,.135,0],[Math.PI/2,0,0]]]);}

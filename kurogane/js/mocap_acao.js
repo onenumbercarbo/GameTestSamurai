@@ -110,7 +110,33 @@ export function createAcao(J,style,legIK){
   // prisioneiro: punhos juntos atrás das costas, cabeça baixa
   function amarrado(jp,jq){for(let s=0;s<2;s++){const k=s?-1:1;tg.set(k*.035,.10,-.15).applyQuaternion(jq[0]).add(jp[0]);pole.set(k,.1,-.6);armIK(s?10:6,jp,jq,tg,pole,1);}
     eu(.22,0,0,qa);rotSub(3,qa,jp,jq);eu(.16,0,0,qa);rotSub(4,qa,jp,jq);}
-  function carregar(jp,jq,w){if(w<.01)return;for(let s=0;s<2;s++){const k=s?-1:1;tg.set(k*.15,-.12,.30).applyQuaternion(jq[2]).add(jp[2]);pole.set(k,-.7,-.5);armIK(s?10:6,jp,jq,tg,pole,w);}}
+  function carregar(jp,jq,w){if(w<.004)return;for(let s=0;s<2;s++){const k=s?-1:1,h=s?12:8;tg.set(k*.15,-.12,.30).applyQuaternion(jq[2]).add(jp[2]);tg.lerpVectors(jp[h],tg,w);pole.set(k,-.7,-.5);armIK(s?10:6,jp,jq,tg,pole,smooth(0,.35,w));}}
+  // ---- gestos curtos dos moradores (aceno, enxugar a testa, levar a cuia à boca)
+  // o alvo sai da mão que já está na pose e volta a ela: sem cotovelo virando de repente
+  const mao=(w,pole)=>{tg.lerpVectors(jp12,tg,w);armIK(10,JP,JQ,tg,pole,smooth(0,.35,w));};let jp12=null,JP=null,JQ=null;
+  function gesto(C,jp,jq){const t=C.gT,w=smooth(0,.6,t)*(1-smooth(C.gD-.65,C.gD,t));if(w<.004)return;JP=jp;JQ=jq;jp12=g0.copy(jp[12]);
+    if(C.gest==='ouve'){tg.set(-.125,.03,-.005).applyQuaternion(jq[4]).add(jp[4]);pole.set(-1,-.5,.3);mao(w,pole);eu(.03*w,.28*w,-.09*w,qa);rotSub(4,qa,jp,jq);}
+    else if(C.gest==='vira'){eu(0,.3*w*C.gS,0,qa);rotSub(1,qa,jp,jq);eu(0,.22*w*C.gS,.05*w*C.gS,qa);rotSub(3,qa,jp,jq);}
+    else if(C.gest==='inclina'){eu(.17*w,0,0,qa);rotSub(1,qa,jp,jq);eu(.1*w,.1*w*C.gS,0,qa);rotSub(4,qa,jp,jq);}
+    else if(C.gest==='aceno'){tg.set(-.30+Math.sin(t*8.5)*.07,.30,.16).applyQuaternion(jq[2]).add(jp[2]);pole.set(-.8,-.8,0);mao(w,pole);}
+    else if(C.gest==='testa'){tg.set(-.09+.13*smooth(.5,C.gD-.6,t),.11,.13).applyQuaternion(jq[4]).add(jp[4]);pole.set(-.7,-1,0);mao(w,pole);eu(-.14*w,0,0,qa);rotSub(4,qa,jp,jq);}
+    else if(C.gest==='cha'){const g=smooth(.3,.9,t)*(1-smooth(C.gD-.9,C.gD-.3,t));tg.set(-.02,.03,.15).applyQuaternion(jq[4]).add(jp[4]);v5.set(-.10,.02,.24).applyQuaternion(jq[2]).add(jp[1]);tg.lerp(v5,1-g);pole.set(-.8,-1,0);mao(w,pole);eu(-.16*g*w,0,0,qa);rotSub(4,qa,jp,jq);}}
+  // ---- ferramenta de cabo longo: a mão de baixo vai para o cabo (nunca flutua ao lado dele)
+  const g0=new V(),g1=new V(),co=[new V(),new V()];let th=12;
+  function ferramenta(dt,grip,jp,jq,w){const dh=jp[12].y-jp[8].y;if(Math.abs(dh)>.1)th=dh>0?12:8;const hi=th,lo=hi===12?8:12,e=1-Math.exp(-11*dt);
+    g0.copy(grip[hi===12?1:0]).applyQuaternion(jq[hi]).add(jp[hi]);g1.copy(grip[lo===12?1:0]).applyQuaternion(jq[lo]).add(jp[lo]);
+    v5.subVectors(g1,g0);const l=clamp(v5.length(),.2,.46),h=Math.hypot(v5.x,v5.z),min=-v5.length()*.8;
+    if(v5.y>min){v5.y=min;}if(h<.05)v5.z+=.08;v5.normalize();
+    tg.copy(g0).addScaledVector(v5,l).sub(g1);co[lo===12?1:0].lerp(tg,e);co[hi===12?1:0].multiplyScalar(1-e);
+    for(const h of[8,12]){const c=co[h===12?1:0];if(c.lengthSq()<4e-5)continue;tg.copy(jp[h]).addScaledVector(c,w);pole.set(h===12?-.8:.8,-.5,-.4);armIK(h-2,jp,jq,tg,pole,1);}}
+  // ---- ofícios de movimento curto (a captura quase não mexe as mãos): martelo, faca, colher; e o aceno de cabeça de quem escuta
+  function oficio(a,t,jp,jq,w){const c=jp[2],q=jq[2];JP=jp;JQ=jq;jp12=g0.copy(jp[12]);
+    if(a==='martelar'){const f=(t/1.35)%1,up=smooth(0,.5,f)*(1-smooth(.55,.9,f));/* descida sem tranco */tg.set(-.10-.14*up,0,.36-.16*up).applyQuaternion(q);tg.x+=c.x;tg.z+=c.z;tg.y=.84+.36*up;pole.set(-1,-.4,-.3);mao(w,pole);eu(.07*(1-up),.05*up,0,qa);rotSub(2,qa,jp,jq);}
+    else if(a==='picar'){const s=Math.abs(Math.sin(t*8.4)),g=.5+.5*Math.sin(t*.9);tg.set(-.10+.07*g,0,.38).applyQuaternion(q);tg.x+=c.x;tg.z+=c.z;tg.y=1.01+.075*s;pole.set(-1,-.5,-.3);mao(w,pole);}
+    else if(a==='mexer'){tg.set(-.08+.085*Math.sin(t*4.6),0,.37+.075*Math.cos(t*4.6)).applyQuaternion(q);tg.x+=c.x;tg.z+=c.z;tg.y=1.04+.012*Math.sin(t*9.2);pole.set(-1,-.5,-.3);mao(w,pole);}
+    else if(a==='apoiar'){const s=Math.sin(t*.55),r=Math.sin(t*.23+1);// as duas mãos sobre o cajado, o peso passando de uma perna à outra
+      eu(.10+.04*r,.07*s,.035*s,qa);rotSub(2,qa,jp,jq);eu(.02,.12*r,0,qa);rotSub(4,qa,jp,jq);for(const[h,y,x]of[[12,1.20,-.025],[8,1.09,.025]]){tg.set(x,y,.31);tg.lerp(jp[h],1-w);pole.set(h===12?-1:1,-1,-.2);armIK(h-2,jp,jq,tg,pole,1);}}
+    else if(a==='ouvir'){const f=(t%3.7)/3.7,n=f<.3?Math.sin(f/.3*PI*2)*Math.sin(f/.3*PI):0;if(n){eu(.13*n,0,0,qa);rotSub(4,qa,jp,jq);}}}
   // ---- giro: o corpo segue a guinada da raiz com atraso; a cabeça sai na frente, o quadril chega por último
   const G=[{a:0,v:0,w:12},{a:0,v:0,w:16},{a:0,v:0,w:23}];let gy=null;
   function giro(dt,yaw,livre,jp,jq,peso=1){const dy=gy===null?0:angleDelta(gy,yaw);gy=yaw;
@@ -137,6 +163,6 @@ export function createAcao(J,style,legIK){
     jp[0].copy(hc);jq[0].copy(cur[0]);for(let i=1;i<NB;i++){const p=PAR[i];jq[i].multiplyQuaternions(jq[p],cur[i]);jp[i].copy(off[i]).applyQuaternion(jq[p]).add(jp[p]);}
   }
   const off=[];for(let i=0;i<NB;i++)off.push(new V());
-  return {corpo,zero,aplica,golpe,react,reacao,passada,GUARDA,IDOSO,postura,cabeca,bracosIdoso,carregar,amarrado,giro,giroCima,amortece,
+  return {oficio,ferramenta,gesto,corpo,zero,aplica,golpe,react,reacao,passada,GUARDA,IDOSO,postura,cabeca,bracosIdoso,carregar,amarrado,giro,giroCima,amortece,
     get reagindo(){return r.t<r.dur;},corta(t,p){pernas=!!p&&(pernas||win<=0);win=Math.max(win,t);},solta(){sOn=false;},reset(){sOn=false;r.t=9;gw=0;gn=null;have=false;win=0;gy=null;for(const g of G)g.a=g.v=0;}};
 }

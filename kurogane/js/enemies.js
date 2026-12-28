@@ -73,7 +73,8 @@ class Enemy extends Foe{
   // ---- consciência ----
   wake(group=true,silent=false){
     if(this.alert||!this.alive)return;const G=this.G;this.alert=true;this.unaware=false;this.sus=1;this.lostT=0;this.alarmT=0;this.pickFoe();
-    this.rig.setGuard(this.type!=='arqueiro');
+    this.rig.setGuard(this.type!=='arqueiro');this.rig.vida?.(null);this.rig.gesto?.(null);this.rig.setLook?.(null);this.quirk=null;
+    if(!silent&&this.state==='idle')this.rig.moc?.react([-1,0,0],1);
     if(!silent){this.sfx('alert');chest(this,V,1.15);G.fx.burst(V,0xffd070,5);}
     if(this.state==='idle'||this.state==='search'||this.state==='return')this.set('idle');
     this.cdT=Math.max(this.cdT,silent?.4:.7);
@@ -167,18 +168,37 @@ class Enemy extends Foe{
   calmAI(dt){
     const w=this.G.world;
     if(this.sus>.35){ // desconfiado: vira para o ruído
-      const y=Math.atan2(this.last.x-this.pos.x,this.last.z-this.pos.z);this.yaw+=angleDelta(this.yaw,y)*(1-Math.exp(-3*dt));this.move(dt,0,0);this.waitT=1.5;return;}
+      this.rig.vida?.(null);this.rig.gesto?.(null);const y=Math.atan2(this.last.x-this.pos.x,this.last.z-this.pos.z);this.yaw+=angleDelta(this.yaw,y)*(1-Math.exp(-3*dt));this.move(dt,0,0);this.waitT=1.5;return;}
     const s=this.cfg.walk;
     if(this.state==='return'){if(dist2(this.pos.x,this.pos.z,this.home.x,this.home.z)<1.2||this.t>30){this.set('idle');this.waitT=1;}else{this.heading(dt);this.go(dt,this.home.x,this.home.z,s*1.4);return;}}
-    if(this.waitT>0){this.waitT-=dt;this.move(dt,0,0);
+    if(this.waitT>0){this.waitT-=dt;this.calmV=0;this.move(dt,0,0);this.idleLife(dt);
       this.yaw+=angleDelta(this.yaw,this.lookYaw)*(1-Math.exp(-1.6*dt));
-      if(this.waitT<=0){this.waitT=0;
+      if(this.waitT<=0){this.waitT=0;this.quirk=null;this.rig.vida?.(null);this.rig.setLook?.(null);
         if(this.patrol){const q=this.patrol[this.pi=(this.pi+1)%this.patrol.length];this.goal.x=q.x;this.goal.z=q.z;this.walkT=0;}
         else{const R=this.wander||2.2,a=this.rnd()*PI*2,d=Math.sqrt(this.rnd())*R;this.goal.x=this.home.x+Math.sin(a)*d;this.goal.z=this.home.z+Math.cos(a)*d;this.walkT=0;}}
       return;}
     this.walkT=(this.walkT||0)+dt;
-    if(dist2(this.pos.x,this.pos.z,this.goal.x,this.goal.z)<.7||this.walkT>18){this.waitT=1.4+this.rnd()*2.8;this.lookYaw=this.patrol?this.yaw+(this.rnd()-.5)*1.6:this.home.yaw+(this.rnd()-.5)*1.8;this.move(dt,0,0);return;}
-    this.heading(dt);this.go(dt,this.goal.x,this.goal.z,s);
+    if(dist2(this.pos.x,this.pos.z,this.goal.x,this.goal.z)<.7||this.walkT>18){this.waitT=2.2+this.rnd()*3.6;this.lookYaw=this.patrol?this.yaw+(this.rnd()-.5)*1.6:this.home.yaw+(this.rnd()-.5)*1.8;this.startQuirk();this.move(dt,0,0);return;}
+    // passo de quem não tem pressa: arranca e freia aos poucos
+    this.calmV=Math.min((this.calmV||0)+1.1*dt,s,Math.sqrt(2.2*Math.max(0,dist2(this.pos.x,this.pos.z,this.goal.x,this.goal.z)-.7))+.25);
+    this.heading(dt);this.go(dt,this.goal.x,this.goal.z,this.calmV);
+  }
+  // paradas com vida: escuta, olha em volta, coça a testa, troca o peso, puxa conversa
+  startQuirk(){
+    const q=this.rnd(),r=this.rig;this.qT=0;r.setLook?.(null);
+    const m=this.G.enemies.find(e=>e!==this&&e.alive&&!e.alert&&e.waitT>0&&e.quirk!=='papo'&&dist2(e.pos.x,e.pos.z,this.pos.x,this.pos.z)<4);
+    if(m&&q<.5){this.waitT=m.waitT=5+this.rnd()*3;this.quirk=m.quirk='papo';this.lookYaw=this.yawTo(m);m.lookYaw=m.yawTo(this);this.mate=m;m.mate=this;m.qT=0;r.vida?.('pesar',{t0:this.rnd()*5});m.rig.vida?.('ouvir',{t0:this.rnd()*8});this.turnT=m.turnT=1.8;return;}
+    this.quirk=q<.45?'olha':q<.65?'escuta':q<.82?'coca':'peso';
+    if(this.quirk==='peso')r.vida?.('pesar',{t0:this.rnd()*5,rate:.85+this.rnd()*.3});
+  }
+  idleLife(dt){
+    const r=this.rig,k=this.quirk;if(!k)return;this.qT+=dt;const V3=this.lookP||(this.lookP=this.pos.clone());
+    const olha=(a,h)=>{V3.set(this.pos.x+Math.sin(this.yaw+a)*4,this.pos.y+h,this.pos.z+Math.cos(this.yaw+a)*4);r.setLook?.(V3);};
+    if(k==='olha')olha(Math.sin(this.qT*1.4)*1.3,1.4);
+    else if(k==='escuta'){if(this.qT>.6)olha(1.1,2.2);}
+    else if(k==='coca'){if(this.qT>.7&&!this.cocou){this.cocou=true;r.gesto?.('testa',2.3);}if(this.qT>3)this.cocou=false;}
+    else if(k==='papo'){const m=this.mate;if(!m||!m.alive||m.alert||m.quirk!=='papo'){this.quirk=null;r.vida?.(null);return;}
+      V3.copy(m.pos);V3.y+=1.45;r.setLook?.(V3);if((this.turnT-=dt)<=0){this.turnT=2+this.rnd()*2;this.falando=!this.falando;r.vida?.(this.falando?'falar':'ouvir',{t0:this.rnd()*9});}}
   }
   heading(dt){if(Math.hypot(this.vel.x,this.vel.z)>.2)this.yaw+=angleDelta(this.yaw,Math.atan2(this.vel.x,this.vel.z))*(1-Math.exp(-6*dt));}
   search(dt){

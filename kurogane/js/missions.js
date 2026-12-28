@@ -1,4 +1,5 @@
 // Missões: caçada, resgate e defesa; caminhos sorteados, modificadores, achados e portal de saída.
+import {stepPlan,setPlan} from './npc_life.js';
 import * as THREE from 'three';
 import {makeRng,clamp} from './util.js';
 import {spawnEnemy} from './enemies.js';
@@ -98,13 +99,13 @@ export function createMission(G,o){
         if(!e.alive&&M.phase!=='saida'){M.progress.cur=1;openExit('O capitão caiu. Siga até o portal');}}},
     resgate:{
       start(){const cand=rng.int(0,2);M.candidate={variant:rng.int(0,3)};this.c=L.cages.slice(0,3).map((s,i)=>{const y=W.heightAt(s.x,s.z),g=new THREE.Group();g.position.set(s.x,y,s.z);g.rotation.y=s.yaw;g.add(propMesh('cagebase',q));const d=propMesh('cagedoor',q);d.position.set(-.76,0,.86);g.add(d);group.add(g);
-          let rig=null;try{rig=i===cand?createCharacter(G,'aluno',{variant:M.candidate.variant,weapon:'none'}):createCharacter(G,'aldeao',{variant:rng.int(0,3)});G.scene.add(rig.root);rig.root.position.set(s.x,y+.17,s.z);rig.root.rotation.y=s.yaw;if(rig.activity)rig.activity('preso');else rig.play('sit',{dur:1.5,loop:true});}catch(e){console.error(e);}
-          const n={rig,pos:new THREE.Vector3(s.x,y+.17,s.z),yaw:s.yaw,free:false,t:0,fem:0,cand:i===cand};npcs.push(n);
+          let rig=null,vr=0;try{rig=i===cand?createCharacter(G,'aluno',{variant:M.candidate.variant,weapon:'none'}):createCharacter(G,'aldeao',{variant:vr=rng.int(0,3)});G.scene.add(rig.root);rig.root.position.set(s.x,y+.17,s.z);rig.root.rotation.y=s.yaw;if(rig.activity)rig.activity('preso');else rig.play('sit',{dur:1.5,loop:true});}catch(e){console.error(e);}
+          const n={rig,pos:new THREE.Vector3(s.x,y+.17,s.z),yaw:s.yaw,free:false,t:0,glance:Math.random()*2,cand:i===cand,variant:vr};npcs.push(n);
           const guards=squad(s.poi,(i===0?2:1)+stage);if(mod?.elites&&i===0)guards.push(foe('lanceiro',s.x+2,s.z+2,{elite:true}));
           return{s,g,d,n,open:-1,m:mark(s.x,s.z,'refem','Prisioneiro'),guards};});
         trail(1+(mod?.extra||0));M.progress={cur:0,max:this.c.length};M.objective='Liberte os prisioneiros';},
       interact(){let b=null;for(const c of this.c)if(c.open<0&&near(c.s.x,c.s.z,2.7))b=c;if(!b)return null;for(const e of foes)if(e.alive&&e.alert&&Math.hypot(e.pos.x-b.s.x,e.pos.z-b.s.z)<9)return{label:'Afaste os guardas para abrir a jaula',off:true};return{label:'Libertar',act:()=>this.open(b)};},
-      open(c){c.open=0;unmark(c.m);sfx('cage');c.n.free=true;c.n.rig?.setLook?.(G.player?.pos);M.progress.cur++;const e=Math.round((6+stage*2)*(mod?.echo||1));G.run.echoes+=e;V.set(c.s.x,c.g.position.y+1.2,c.s.z);G.fx.pickup(V,0x9fe8ff);
+      open(c){c.open=0;unmark(c.m);sfx('cage');c.n.free=true;release(c.n);M.progress.cur++;const e=Math.round((6+stage*2)*(mod?.echo||1));G.run.echoes+=e;V.set(c.s.x,c.g.position.y+1.2,c.s.z);G.fx.pickup(V,0x9fe8ff);
         const left=M.progress.max-M.progress.cur;say(c.n.cand?['Quero aprender a segurar uma espada. Posso ir com você?','Não tenho casa para onde voltar. Vocês aceitam alunos?','Vi como você luta. Eu espero no seu portão.'][M.candidate.variant%3]:['Obrigado… vou contar a todos que alguém veio.','A névoa dizia que ninguém viria.','Que o sino sempre o traga de volta, samurai.'][M.progress.cur-1]||'Obrigado!');M.objective=left?`Liberte os prisioneiros (${left===1?'falta 1':'faltam '+left})`:'';changed();if(!left)openExit('Todos livres. Siga até o portal');},
       update(dt){for(const c of this.c)if(c.open>=0&&c.open<1){c.open=Math.min(1,c.open+dt*1.6);c.d.rotation.y=-2*(1-Math.pow(1-c.open,3));}}},
     defesa:{
@@ -127,11 +128,26 @@ export function createMission(G,o){
         if(!n){M.progress.cur=this.wave;c.hp=Math.min(c.maxHp,c.hp+c.maxHp*.15);changed();if(this.wave>=3)openExit('A chama resistiu. Siga até o portal');else{M.phase='espera';this.left=7;const p=G.player;if(p.arrows<p.maxArrows)p.arrows=Math.min(p.maxArrows,p.arrows+2);}}}}
   }[type];
 
+  M.people=npcs;M.free=i=>{const c=type==='resgate'&&T.c[i];if(c&&c.open<0)T.open(c);return c&&c.s;};
   function start(){placeLoot();T.start();const s=W.spawn;for(const e of foes)if(Math.hypot(e.pos.x-s.x,e.pos.z-s.z)<17){const f=W.freeSpot(mainPois[0].x+rng.range(-5,5),mainPois[0].z+rng.range(-5,5));e.pos.set(f.x,W.heightAt(f.x,f.z),f.z);if(e.home){e.home.x=f.x;e.home.z=f.z;}e.patrol=null;}
     G.bus.emit('mission:start',{mission:M});}
   let prompt=null;const setP=(t,off)=>{if(t!==prompt){prompt=t;G.ui.setPrompt(t,off);}};
-  function npcStep(n,dt){const r=n.rig;if(!r)return;if(n.free){n.t+=dt;if(n.t<.05+dt){r.stop?.();r.play('rise',{dur:.9});}else if(n.t>=.8&&n.t<.8+dt)r.play('bow_greet',{dur:.8});if(n.t>1.6&&n.t<8.5){const e=L.exit,d=W.steer(n.pos.x,n.pos.z,e.x,e.z),out=n.t<2.4;const dx=out?Math.sin(n.yaw):d.x,dz=out?Math.cos(n.yaw):d.z,sp=out?1.6:3.6;n.pos.x+=dx*sp*dt;n.pos.z+=dz*sp*dt;if(!out){const q=W.resolveCircle(n.pos.x,n.pos.z,.3);n.pos.x=q.x;n.pos.z=q.z;}n.pos.y=W.heightAt(n.pos.x,n.pos.z);const a=Math.atan2(dx,dz);let k=(a-r.root.rotation.y)%6.2832;if(k>Math.PI)k-=6.2832;if(k<-Math.PI)k+=6.2832;r.root.rotation.y+=k*Math.min(1,dt*7);r.root.position.copy(n.pos);r.locomotion(0,sp);}else if(n.t<=1.6)r.locomotion(0,0);
-        if(n.t>7.5)r.setOpacity(clamp(8.5-n.t));if(n.t>=8.5){r.root.visible=false;n.rig=null;G.scene.remove(r.root);r.dispose();return;}}
+  // prisioneiro: assustado na jaula; solto, levanta, olha em volta, agradece, sai da jaula, acena e vai embora
+  const LK=new THREE.Vector3(),env={others:n=>npcs.filter(o=>o!==n&&o.rig).map(o=>o.pos).concat(G.player.pos)};
+  function release(n){const mulher=!n.cand&&n.variant%2===1,ren=()=>LK.set(G.player.pos.x,G.player.pos.y+1.5,G.player.pos.z),
+      olha=a=>()=>LK.set(n.pos.x+Math.sin(n.yaw+a)*4,n.pos.y+1.3,n.pos.z+Math.cos(n.yaw+a)*4),
+      paraRen=()=>Math.atan2(G.player.pos.x-n.pos.x,G.player.pos.z-n.pos.z),
+      saida=[n.pos.x+Math.sin(n.yaw)*1.5,n.pos.z+Math.cos(n.yaw)*1.5],e=L.exit,vel=mulher?1.6:n.variant===2?1.5:2.7;
+    n.who={speed:vel,rate:.9+Math.random()*.2};n.t=0;n.glance=1;const f={get face(){return paraRen();}};
+    setPlan(n,[{wait:1,keep:1,dur:.2+Math.random()*.5,look:ren},{once:'levanta',dur:2+Math.random()*.4,look:ren},{wait:1,dur:.6,look:olha(1.2)},{wait:1,dur:.6,look:olha(-1.2)},
+      Object.assign(Object.create(f),{once:'bow_greet',dur:1.5}),{go:saida,speed:1,ghost:true,arrive:.25},Object.assign(Object.create(f),{gest:'aceno',dur:1.3}),
+      {go:[e.x,e.z],speed:vel,acc:1.8,arrive:1}]);}
+  function npcStep(n,dt){const r=n.rig;if(!r)return;
+    if(n.free){n.t+=dt;stepPlan(W,n,dt,env);r.root.position.copy(n.pos);r.root.rotation.y=n.yaw;
+      if(n.t>13)r.setOpacity(clamp(14-n.t));if(n.t>=14){r.root.visible=false;n.rig=null;G.scene.remove(r.root);r.dispose();return;}}
+    else if((n.glance-=dt)<0){// assustado: olha de um lado a outro, depressa, e encara quem chega
+      n.glance=.5+Math.random()*2.2;const p=G.player.pos,d=Math.hypot(p.x-n.pos.x,p.z-n.pos.z),a=n.yaw+(Math.random()-.5)*2.4;
+      r.setLook?.(d<7&&Math.random()<.6?new THREE.Vector3(p.x,p.y+1.5,p.z):new THREE.Vector3(n.pos.x+Math.sin(a)*3,n.pos.y+.7+Math.random(),n.pos.z+Math.cos(a)*3));}
     const p=G.player.pos;if((p.x-n.pos.x)**2+(p.z-n.pos.z)**2<2500)r.update(dt);}
   function update(dt){
     if(M.status!=='active')return;T.update(dt);for(const n of npcs)npcStep(n,dt);if(M.status!=='active')return;

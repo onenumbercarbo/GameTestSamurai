@@ -1,3 +1,5 @@
 Capturas de movimento: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), criada com apoio da NSF EIA-0196217. Uso livre.
 
 Corpos, rostos, pesos e expressões: dados base do MakeHuman (makehumancommunity.org), licença CC0 1.0.
+
+Rostos, olhos, expressões, mechas de cabelo e mãos dos personagens anime (Ren, Chiyo, bandido, Tae): adaptados de modelos VRoid (pixiv Inc.) publicados sob CC0 1.0, conforme a licença gravada em cada arquivo: HairSample_Male, HairSample_Female, Sakurada_Fumiriya e Vita.

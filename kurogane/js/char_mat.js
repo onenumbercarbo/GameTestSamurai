@@ -2,7 +2,6 @@ import {touchTex} from './char_asset.js';
 // Material pictórico dos personagens: Lambert em planos largos (rampa de style.js), pincelada larga, luz de recorte e rosto pintado em atlas.
 import * as THREE from 'three';
 import './style.js';
-import {faceAtlas} from './char_face.js';
 let det=null,white=null,flat=null;
 const solid=(r,g,b)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return t;};
 // R: pinceladas largas em diagonal  G: manchas grandes  B: cerdas compridas (cabelo, palha, metal escovado)
@@ -17,7 +16,7 @@ function fabric(){if(cloth)return cloth;const N=256,c=document.createElement('ca
   const im=x.getImageData(0,0,N,N),d=im.data;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4;d[k+1]=128+((i&3)<2?14:-14)*((j&3)<2?1:.3)+(r()-.5)*50;}x.putImageData(im,0,0);
   cloth=new THREE.CanvasTexture(c);cloth.wrapS=cloth.wrapT=THREE.RepeatWrapping;cloth.anisotropy=4;cloth.colorSpace=THREE.NoColorSpace;return cloth;}
 export function charMaterial(){
-  const U={uDet:{value:brush()},uFace:{value:faceAtlas()},uFlash:{value:new THREE.Vector4(1,1,1,0)},uGlow:{value:new THREE.Vector4(1,.3,.1,0)},uOp:{value:1},uDis:{value:0},uSky:{value:new THREE.Color(.5,.6,.7)},uMap:{value:white||(white=solid(255,255,255))},uNor:{value:flat||(flat=solid(128,128,255))},uBlink:{value:0},uExpr:{value:0},uWarm:{value:new THREE.Color(1,.8,.55)},uEmb:{value:1},uSoft:{value:0},uRim:{value:1},uLegRim:{value:1},uCloth:{value:fabric()}};
+  const U={uDet:{value:brush()},uFlash:{value:new THREE.Vector4(1,1,1,0)},uGlow:{value:new THREE.Vector4(1,.3,.1,0)},uOp:{value:1},uDis:{value:0},uSky:{value:new THREE.Color(.5,.6,.7)},uMap:{value:white||(white=solid(255,255,255))},uNor:{value:flat||(flat=solid(128,128,255))},uBlink:{value:0},uExpr:{value:0},uWarm:{value:new THREE.Color(1,.8,.55)},uEmb:{value:1},uSoft:{value:0},uRim:{value:1},uLegRim:{value:1},uCloth:{value:fabric()}};
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.userData.U=U;m.alphaToCoverage=true;const cut={v:false};
   // o descarte só entra no programa durante dissolução ou transparência
   Object.defineProperty(m,'kuroCut',{get:()=>cut.v,set:b=>{if(cut.v!==b){cut.v=b;m.defines=b?{KCUT:1}:{};m.needsUpdate=true;}}});
@@ -38,7 +37,7 @@ export function charMaterial(){
     s.vertexShader='uniform float uSoft,uBlink,uExpr;attribute vec3 ablink,aex;attribute vec4 amat;attribute float aleg;varying vec4 vM;varying vec2 vD;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=amat;vD=uv;vR=position;transformed+=(ablink*uBlink+aex*uExpr)*(127./4000.);if(amat.x<.08&&amat.w>0.)transformed+=normalize(objectNormal)*.026*smoothstep(5.,15.,length((modelViewMatrix*vec4(position,1.)).xyz));/*brasa dos olhos engrossa de longe*/').replace('#include <project_vertex>',`#include <project_vertex>
 // perna sob o tecido: 9 cm mais funda, sem sair do lugar na tela (mãos, faixa e contorno não mudam)
 if(aleg>0.){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+aleg*.09*length(modelMatrix[0].xyz)/max(.5,length(mvPosition.xyz))),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);
-    s.fragmentShader='varying vec4 vM;varying vec2 vD;varying vec3 vR;uniform sampler2D uDet,uFace;uniform vec4 uFlash,uGlow;uniform float uOp,uDis,uEmb,uSoft;uniform sampler2D uCloth,uMap,uNor;uniform vec3 uSky,uWarm;uniform float uRim,uLegRim;float kMetal,kEdge,kK;vec3 kT,kGN;\n'+
+    s.fragmentShader='varying vec4 vM;varying vec2 vD;varying vec3 vR;uniform sampler2D uDet;uniform vec4 uFlash,uGlow;uniform float uOp,uDis,uEmb,uSoft;uniform sampler2D uCloth,uMap,uNor;uniform vec3 uSky,uWarm;uniform float uRim,uLegRim;float kMetal,kEdge,kK;vec3 kT,kGN;\n'+
     s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 kEdge=0.;kT=texture2D(uDet,vec2(vR.x+vR.z*.8,vR.y)*.95).rgb;
 #ifdef KCUT
@@ -48,7 +47,6 @@ if(uDis>.001){float g=kT.g*.7+texture2D(uDet,vR.zy*2.3).r*.35;float q=uDis*1.25-
 kK=floor(vM.z*255./25.+.5);kMetal=vM.y;float br=kT.r-.5;
 if(kK>7.5){vec4 kA=texture2D(uMap,vD);// cabelo: recorte limpo; a borda suaviza com alphaToCoverage (sempre há MSAA: tela ou alvo do pós)
 float ka=clamp((kA.a-(kK>9.5?.5:.42))/max(fwidth(kA.a),.001)+.5,0.,1.);if(ka<.1)discard;diffuseColor.a*=ka;diffuseColor.rgb*=kA.rgb;br=0.;kT.g=.5;}
-else if(kK>6.5){vec4 f=texture2D(uFace,vD);diffuseColor.rgb=mix(diffuseColor.rgb,f.rgb*f.rgb,f.a);br*=.4;}
 else if(kK>3.5&&kK<5.5){br=(texture2D(uDet,vec2(vD.x*2.2,vD.y*.55)).b-.5)*1.5;}
 else if(kK>2.5&&kK<3.5)br=(texture2D(uDet,vec2(vD.y*.9,vD.x*.6)).b-.5)*.9;
 else if(kK<.5)br*=.45;

@@ -13,6 +13,7 @@ export function createBench(G,{post,resize,setTier,build,restore,scaleTest}){
     ['sem capim',()=>{layer('grass',false);return()=>layer('grass',true);}],
     ['sem folhagem',()=>{layer('flora',false);return()=>layer('flora',true);}],
     ['sem outros lutadores',()=>{hideOthers=true;for(const e of G.enemies)e.rig.root.visible=false;return()=>{hideOthers=false;for(const e of G.enemies)e.rig.root.visible=true;};}],
+    ['sem contorno',()=>{const a=[];G.scene.traverse(m=>{if(m.userData.cast0===false){a.push(m);m.layers.set(31);}});return()=>{for(const m of a)m.layers.set(0);};}],
     ['chão sem relevo',()=>{G.world.ground('baixa');return()=>G.world.ground(G.quality);}],
     ['qualidade baixa',()=>{if(G.quality==='baixa')return null;const q=G.quality;setTier('baixa');return()=>setTier(q);}]];
   const wait=(sec,record)=>new Promise(ok=>{meas={left:sec,record,n:0,t:0,step:0,draw:0,ok};});

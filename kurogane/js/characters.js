@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import {clamp,damp,smooth,angleDelta} from './util.js';
 import {getModel} from './char_models.js';
 import {charMaterial} from './char_mat.js';
+import {animeMaterial,outlineMaterial} from './char_anime.js';
+import {faceControl} from './char_head.js';
+import {touchTex} from './char_asset.js';
 import {B,AD,GRIP} from './char_parts.js';
 import {N,I,mixPose,wq,makeTrack,compile,sample,timeOf} from './char_anim.js';
 import {SETS} from './char_moves.js';
@@ -36,9 +39,12 @@ const warmed=new WeakMap();function warmCut(G,geo){const w=G.world;if(!w||warmed
 export function createCharacter(G,kind,opt={}){
   const isRen=kind==='ren',can=isRen||kind==='aluno';const loadout={main:can?opt.weapon&&opt.weapon!=='none'?opt.weapon:isRen?null:'katana':null,arco:isRen?opt.bow||null:null,armor:isRen?opt.armor||null:null};if(loadout.main?.slot==='arco'){loadout.arco=loadout.main;loadout.main=null;}
   let M=getModel(kind,opt.variant|0,can?loadout:null);const J=M.J,nb=J.length,S=(M.scale||1)*(opt.scale||1)*(opt.elite?1.07:1);
-  const root=new THREE.Group();root.name=kind;const mat=charMaterial(),U=mat.userData.U;if(isRen){U.uRim.value=1.3;U.uLegRim.value=.35;}/* recorte mais forte no tronco (roupa escura sobre fundo escuro) e suave nas pernas */U.uSoft.value=M.smooth?1:0;
+  const root=new THREE.Group();root.name=kind;const mat=M.anime?animeMaterial(touchTex):charMaterial(),U=mat.userData.U;if(isRen){U.uRim.value=1.3;U.uLegRim.value=.35;}/* recorte mais forte no tronco (roupa escura sobre fundo escuro) e suave nas pernas */U.uSoft.value=M.smooth?1:0;
   const bones=[],inv=[];for(let i=0;i<nb;i++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-J[i][0],-J[i][1],-J[i][2]));}
   const skel=new THREE.Skeleton(bones,inv),mesh=new THREE.SkinnedMesh(M.geo,mat);mesh.bindMode='detached';mesh.boundingSphere=new THREE.Sphere(new V(0,.95,0),2.3);mesh.bind(skel,IDM);mesh.scale.setScalar(S);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+  // contorno do estilo anime: filho da malha, mesmo esqueleto (os ossos são calculados uma vez só)
+  let line=null;if(M.anime){U.uLineMap={value:null};const lm=outlineMaterial(U);line=new THREE.SkinnedMesh(M.low,lm);line.bindMode='detached';line.bind(skel,IDM);line.boundingSphere=mesh.boundingSphere;line.userData.cast0=false;mesh.add(line);}
+  const face=M.anime?faceControl(mat):null;
   // estado
   const clsOf=()=>opt.weapon==='none'?'none':{katana:'blade',yari:'spear',club:kind==='goro'?'giant':'club',bow:'bow',staff:'staff',none:'none'}[M.weapon];const pickSet=()=>SETS['K_'+kind]||SETS[M.set||cls];let cls=clsOf(),SET=pickSet(),drawn=!isRen,tint=M.glow;
   const P=new Q(),jp=[],jq=[];for(let i=0;i<nb;i++){jp.push(new V(...J[i]));jq.push(new Q());}
@@ -50,7 +56,7 @@ export function createCharacter(G,kind,opt={}){
   const wpP=new V(),wpQ=new Q(),wM=new THREE.Matrix4(),iM=new THREE.Matrix4(),rootQ=new Q(),lastPos=new V(),vel=new V();
   const feet=[1,-1].map(s=>({s,w:new V(),yaw:0,from:new V(),fy:0,t:1,init:false,sw:false,free:false,gaitS:false,last:-1,fresh:true,want:0,gm:false,tx:0,tz:0,ty:0,dx:0,dz:0,dy:0,t0:0,d:.2,p0:0,pit:0,g:0,l:new V(),lyaw:0,pitch:0,o:new V(),ov:new V(),oy:0,op:0,prev:new V(),py:0,pp:0}));
   const thL=J[B.shL],L1=Math.hypot(J[B.thL][0]-thL[0],J[B.thL][1]-thL[1],J[B.thL][2]-thL[2]),L2=Math.hypot(J[B.ftL][0]-thL[0],J[B.ftL][1]-thL[1],J[B.ftL][2]-thL[2]),A1=.285*J.al,A2=.255*J.al;
-  let trail=null;const faceClear=isRen;
+  let trail=null,painT=0,deadT=0;const faceClear=isRen;
   // a capa tem os mesmos ossos em qualquer armadura, então vale para a troca de equipamento
   const cape=M.cape?createCape(J,M.cape,S):null,capeCtx=cape?{jp,jq,wM,iM,rootQ,setBone:null,skirt:null,t:0,speed:0,storm:false,lying:false}:null;
   const arms=createArms(kind,M,opt);
@@ -62,7 +68,7 @@ export function createCharacter(G,kind,opt={}){
   const combat=()=>{armT=5;};
   const rig={root,mesh,kind,scale:S,current:null,U,
     play(name,o={}){let c=SET[name]||SETS.blade[name];if(!c||!c.K)return;if(name==='death'&&kind!=='goro'){ragWant=true;}else{ragWant=false;rag.stop();}clip=c;rig.current=name;ct=0;cdur=o.dur||NAMES[name]||.6;chit=clamp(o.hit??(c.hitFast?.18:.45),.02,.98);loopO=!!o.loop;compile(track,c,cdur,chit);tr=!o.instant;if(o.instant){off.fill(0);offV.fill(0);}ow=clamp(1.9/((o.fade??.08)+.012),9,34);if(c.trail)ow=Math.max(ow,Math.min(38,5/Math.max(.08,timeOf(track,.8))));
-      if(!QUIET.has(name)&&!c.empty&&!c.tool)combat();if(HIT[name]){const h=HIT[name],k=name==='block_hit'?1:name==='stagger'||name==='guard_break'?3:2;moc.react(h,k);
+      if(!QUIET.has(name)&&!c.empty&&!c.tool)combat();if(HIT[name]){painT=.55;const h=HIT[name],k=name==='block_hit'?1:name==='stagger'||name==='guard_break'?3:2;moc.react(h,k);
         // o pano leva o tranco: saia e mechas seguem para onde o golpe empurra
         v1.set(h[1],.25,-Math.abs(h[0])-.3).multiplyScalar(.5*k);for(const q of skV)q.add(v1);v1.applyQuaternion(rootQ).multiplyScalar(.014*S*k);for(const c of chains)for(let i=1;i<c.n;i++)c.p[i].add(v1);}actName=null;if(name==='bow_draw'||name==='shoot')armT=Math.min(armT,0);if(name==='sit'||c.empty||c.tool)armT=0;trailAuto=!!c.trail;if(trail&&trailAuto)trail.reset();},
     stop(){actName=null;if(clip)endClip(clip.hold?11:16);},setLook(v){lookT=v||null;},setArmor(g){if(!isRen||g===loadout.armor||(g&&g.id===loadout.armor?.id))return;loadout.armor=g||null;swap();},
@@ -72,13 +78,13 @@ export function createCharacter(G,kind,opt={}){
     setArmed(b){armT=b?5:0;drawn=!!b;},setCombat(b){if(b)combat();},
     // troca de equipamento: objetos de home_data (Ren) ou 'katana'|'yari'|'yumi' (aluno)
     setWeapon(w){if(!can||w===loadout.main||(w&&w.id&&w.id===loadout.main?.id))return;if(w&&w.slot==='arco')return rig.setBow(w);loadout.main=w||null;swap();},setBow(w){if(!isRen||w===loadout.arco||(w&&w.id===loadout.arco?.id))return;loadout.arco=w||null;swap();},get weapon(){return loadout.main;},
-    flash(c=0xffffff){cc.set(c);U.uFlash.value.set(cc.r,cc.g,cc.b,1);flashV=1;},setGlow(c){if(c==null)U.uGlow.value.copy(glow0);else{cc.set(c);U.uGlow.value.set(cc.r,cc.g,cc.b,.75);}},
+    flash(c=0xffffff){painT=Math.max(painT,.3);cc.set(c);U.uFlash.value.set(cc.r,cc.g,cc.b,1);flashV=1;},setGlow(c){if(c==null)U.uGlow.value.copy(glow0);else{cc.set(c);U.uGlow.value.set(cc.r,cc.g,cc.b,.75);}},
     trail(b){trailOn=!!b;},setOpacity(v){opacity=clamp(v);U.uOp.value=opacity;mesh.visible=opacity>.01;mat.kuroCut=opacity<.995||dis>.001;mesh.castShadow=opacity>.5&&dis<.4;},setDissolve(v){dis=clamp(v);U.uDis.value=dis;mat.kuroCut=opacity<.995||dis>.001;mesh.castShadow=opacity>.5&&dis<.4;mesh.visible=dis<.99&&opacity>.01;},setEmber(v){U.uEmb.value=v;},
     tip(o){return o.set(0,M.weapon==='bow'?.3:M.tip||.2,0).applyQuaternion(wpQ).add(wpP).applyMatrix4(wM);},base(o){return o.set(0,M.base||.05,0).applyQuaternion(wpQ).add(wpP).applyMatrix4(wM);},
     bonePos(n,o){return o.copy(jp[B[n]]).applyMatrix4(wM);},moc,rag,
-    update,dispose(){if(disposed)return;disposed=true;rag.stop();root.remove(mesh);root.parent?.remove(root);mat.dispose();skel.dispose();trail?.dispose();}};
+    update,dispose(){if(disposed)return;disposed=true;rag.stop();root.remove(mesh);root.parent?.remove(root);mat.dispose();line?.material.dispose();skel.dispose();trail?.dispose();}};
   const endClip=w=>{clip=null;rig.current=null;trailAuto=false;tr=true;ow=w;};
-  let hm=0;const setGeo=()=>{const v=M.hands&&M.hands[hm];mesh.geometry=v?(low?v.low:v.geo):low?M.low:M.geo;};
+  let hm=0;const setGeo=()=>{const v=M.hands&&M.hands[hm];mesh.geometry=v?(low?v.low:v.geo):low?M.low:M.geo;if(line)line.geometry=v?v.low:M.low;};
   const swap=()=>{M=getModel(kind,opt.variant|0,loadout);cls=clsOf();SET=pickSet();endClip(11);setGeo();mainGlow();trail?.dispose();trail=null;};const mainGlow=()=>{const g=loadout.main?.look?.glow;tint=g?new THREE.Color(g):null;};
   const cc=new THREE.Color();
   function setBone(i){bones[i].matrixWorld.compose(jp[i],jq[i],ONE);}
@@ -124,13 +130,23 @@ export function createCharacter(G,kind,opt={}){
   function update(dt){
     if(disposed||!mesh.visible&&opacity<=.01)return;dt=Math.min(dt||0,.05);
     // nível de detalhe
-    root.updateWorldMatrix(true,false);const cp=G.camera?.position;let far=0;if(cp){v1.setFromMatrixPosition(root.matrixWorld);far=v1.distanceTo(cp)/S;const lw=far>(G.quality==='alta'?20:G.quality==='baixa'?9:13)+(low?-1.2:1.2);if(lw!==low){low=lw;setGeo();}}
+    root.updateWorldMatrix(true,false);const cp=G.camera?.position;let far=0;if(cp){v1.setFromMatrixPosition(root.matrixWorld);far=v1.distanceTo(cp)/S;const lw=far>(M.anime?14:G.quality==='alta'?20:G.quality==='baixa'?9:13)+(low?-1.2:1.2);if(lw!==low){low=lw;setGeo();}}
     // LOD de animação: a névoa cobre depois de ~28 m (G.lodFar) e nada anima além do corte (G.viewCut)
     const real=far*S;if(seen&&!rag.on&&!ragWant&&real>(G.viewCut||CUT[G.quality]||55)){fora=true;return;}
     if(fora){fora=false;seen=false;lod=false;}
     const longe=seen&&!rag.on&&!ragWant&&real>(G.lodFar||28)+(lod?-1.5:0);
     if(longe!==lod){lod=longe;acc=0;if(longe){lodInit();lodT=LOD_DT;}else{chInit=skInit=false;cape?.reset();}}
     if(longe){lodT+=dt;if(lodT<LOD_DT){lodMix(lodT/LOD_DT);return;}dt=Math.min(lodT,.14);lodT=0;}else{acc+=dt;dt=Math.min(acc,.066);acc=0;}t+=dt;
+    if(line){// largura acompanha a distância (traço fino na tela); some além de ~14 m; na 'baixa' só o Ren e o alvo
+      line.visible=real<14&&opacity>.99&&dis<.01&&(G.quality!=='baixa'||isRen||G.cam?.target?.rig===rig);
+      line.material.userData.W.value=clamp(real*.00072,.0009,.0042)*(kind==='goro'?1.8:1)*(1-clamp((real-12)/2))/S;}
+    if(face){// expressões: piscar, atenção em luta, esforço no golpe, dor, sorriso e fala no diálogo
+      painT=Math.max(0,painT-dt);
+      const sp=G.speech,pl=G.player,now=performance.now(),talk=!!sp&&now<sp.until&&(isRen?sp.who==='ren':kind==='monge'?sp.who.includes('tae'):kind==='aluno'&&(opt.variant&3)===3&&sp.who==='chiyo');
+      const near=(kind==='monge'||kind==='aluno')&&!clip&&!!pl&&pl.pos.distanceTo(root.position)<2.6;
+      // golpe final e grito: cara de esforço; morte: dor no instante do golpe e depois olhos fechados
+      const morto=ragWant||rag.on;deadT=morto?deadT+dt:0;const forca=!!clip&&(rig.current==='finisher'||rig.current==='roar');
+      face({combat:forca||(isRen?!!clip?.trail||guardOn||aim>.3:armT>0||guardOn),strike:forca||(!!clip?.trail&&!clip.hold),pain:!forca&&(painT>0||(morto&&deadT<.6)),smile:near&&!talk&&!morto,talk:talk&&!morto,closed:dis>.01||deadT>=.6},now*.001,dt);}
     mesh.updateMatrix();wM.multiplyMatrices(root.matrixWorld,mesh.matrix);iM.copy(wM).invert();rootQ.setFromRotationMatrix(m1.extractRotation(root.matrixWorld));
     v1.setFromMatrixPosition(wM);if(!seen||v1.distanceToSquared(lastPos)>9){lastPos.copy(v1);chInit=skInit=false;cape?.reset();for(const f of feet)f.init=false;moc.reset();}if(dt>0){v2.subVectors(v1,lastPos).divideScalar(dt);vel.lerp(v2,1-Math.exp(-18*dt));}lastPos.copy(v1);
     const yaw=Math.atan2(root.matrixWorld.elements[8],root.matrixWorld.elements[10]);if(lastYaw===null)lastYaw=yaw;const yr=dt?angleDelta(lastYaw,yaw)/dt:0;lastYaw=yaw;turn=sd(sTurn,clamp(yr,-6,6),13,dt);
@@ -219,7 +235,8 @@ export function createCharacter(G,kind,opt={}){
     q1.identity();euler(p,I.s,q3);q2.copy(q1).slerp(q3,.42);fk(B.spine,B.hips);jq[B.spine].multiplyQuaternions(jq[0],q2);fk(B.chest,B.spine);jq[B.chest].multiplyQuaternions(jq[0],q3);
     // olhar: Ren procura o alvo travado ou o perigo mais próximo; os outros, Ren
     {let ty=0,tp=0;if(!clip||clip.trail||clip.upper||clip.legs){let L=lookT;if(!L){scanT-=dt;if(scanT<=0){scanT=.22;autoT=null;const pl=G.player;if(isRen){const g=G.cam&&G.cam.target;if(g&&g.alive)autoT=g.pos;else if(G.enemies){let b=64;for(const e of G.enemies)if(e.alive&&e.alert){const d=(e.pos.x-rx)*(e.pos.x-rx)+(e.pos.z-rz)*(e.pos.z-rz);if(d<b){b=d;autoT=e.pos;}}}}else if(pl&&pl.pos){const d=(pl.pos.x-rx)*(pl.pos.x-rx)+(pl.pos.z-rz)*(pl.pos.z-rz);if(guardOn||armT>0?d<400:d<20)autoT=pl.pos;}}L=autoT;}
-      if(L){const a=angleDelta(yaw,Math.atan2(L.x-rx,L.z-rz));if(Math.abs(a)<2.2){ty=clamp(a,-1.05,1.05);tp=clamp(-((L.y||0)-lastPos.y)/Math.max(1.5,Math.hypot(L.x-rx,L.z-rz)),-.35,.35);}}}sd(sYaw,ty,9,dt);sd(sPit,tp,9,dt);}
+      if(L){const a=angleDelta(yaw,Math.atan2(L.x-rx,L.z-rz));if(Math.abs(a)<2.2){ty=clamp(a,-1.05,1.05);tp=clamp(-((L.y||0)-lastPos.y)/Math.max(1.5,Math.hypot(L.x-rx,L.z-rz)),-.35,.35);}}}sd(sYaw,ty,9,dt);sd(sPit,tp,9,dt);
+    }
     fk(B.neck,B.chest);const nc=p[I.nc];euler(p,I.n,q3);// cabeça: mira a frente do corpo (raiz) mesmo com torção
     q2.multiplyQuaternions(jq[B.chest],q3);q1.setFromEuler(e1.set(p[I.n]+.10*p[I.s]+(aim>0?-aimPitch*.6*aim:0)+sPit.x,p[I.n+1]+bodyYaw*.25+sYaw.x*(1-clamp(nc)),p[I.n+2]*.6+p[I.s+2]*.3,'YXZ'));q1.slerp(q2,clamp(.22+nc*.78));jq[B.head].copy(q1);jq[B.neck].copy(jq[B.chest]).slerp(q1,.5);fk(B.head,B.neck);
     for(let i=0;i<5;i++)setBone(i);
@@ -275,6 +292,10 @@ export function createCharacter(G,kind,opt={}){
       if(at==='sentar'&&M.weapon!=='none'){wpP.set(.42,.03,-.25);toolQ.setFromAxisAngle(v1.set(1,0,0),Math.PI/2);wpQ.copy(toolQ);bones[B.wpn].matrixWorld.compose(wpP,wpQ,ONE);}
       if(at==='carregar'){const b=prop((opt.variant||0)%2?'saco':'cesto');b.position.copy(jp[B.haL]).add(jp[B.haR]).multiplyScalar(.5);b.position.y+=.08;b.quaternion.copy(jq[B.chest]);b.visible=true;}}
     // ---- queda física: assume os ossos a partir da pose que estava na tela
+    // Tae (cega, serena): cabeça sempre ereta, sem a inclinação herdada da captura
+    // cabeça anime é grande: parada, não pende de lado (nos golpes e nas quedas vale o clipe)
+    if(M.anime&&!isRen&&kind!=='monge'&&!rag.on&&!clip){e1.setFromQuaternion(jq[B.head],'YXZ');e1.z*=.3;jq[B.head].setFromEuler(e1);setBone(B.head);}
+    if(kind==='monge'&&!rag.on){e1.setFromQuaternion(jq[B.head],'YXZ');e1.z*=.12;e1.x=clamp(e1.x,-.06,.10);jq[B.head].setFromEuler(e1);setBone(B.head);}
     if(rag.on){rag.step(dt,G,wM,iM,jp,jq);for(let i=0;i<B.wpn;i++)setBone(i);if(M.weapon!=='none'){rag.weapon(iM,ragQ.copy(rootQ).invert(),wpP,wpQ);bones[B.wpn].matrixWorld.compose(wpP,wpQ,ONE);}for(const k of[B.bow,B.str,B.arr])bones[k].matrixWorld.compose(jp[0],jq[0],ZERO);}
     else rag.track(dt,jp,jq,wM);
     if(kind==='goro'&&!lod){const perto=clamp(1.3-far*S/22);
@@ -349,4 +370,3 @@ export function createCharacter(G,kind,opt={}){
   const S1=new V(),S2=new V(),S3=new V(),S4=new V(),S5=new V(),S6=new V(),S7=new V(),S8=new V();
   mainGlow();update(0);seen=false;chInit=skInit=false;cape?.reset();for(const f of feet)f.init=false;lastYaw=null;return rig;
 }
-export {KINDS} from './char_models.js';

@@ -144,8 +144,9 @@ export function createCutscene(G){
     const g=actor('goro',0,9.5,PI);G.fx.dust?.(V(0,0,9.5),8);glow(0,3.2,13.5,7,0xff9a48,.32);
     try{G.audio.ambience({time:'entardecer',weather:'nevoa',kind:'arena'});}catch(e){console.error(e);}
     const L=LINE.generais;
-    if(portrait())move([1,.45,2.6,0,.35,9.5],[.55,1,2,0,2.3,9.5],9,[60,64]);
-    else move([2,.45,4.6,0,.3,9.5],[.9,1.2,4.4,-.1,2.5,9.5],9,[46,64]);
+    // o Gorō inteiro, dos pés aos chifres, desde o primeiro quadro
+    if(portrait())move([1.3,.5,.4,0,1.9,9.5],[.55,1.1,1.6,0,2.2,9.5],9,[60,64]);
+    else move([2.4,.5,1.6,0,1.9,9.5],[1,1.3,3.0,-.1,2.25,9.5],9,[46,64]);
     await fade(0);await say(L[0]);
     play(g,'roar',{dur:2.2});sfx('roar');shake=.55;G.fx.dust?.(V(0,0,9.2),18);await say(L[1]);await fade(1);hush();
   }

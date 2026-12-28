@@ -18,7 +18,7 @@ const CODE=`{vec3 kv=normalize(vViewPosition);float knv=clamp(dot(normal,kv),0.,
 #include <opaque_fragment>`;
 const done=new WeakSet();
 export function lightCharacter(mesh){
-  const m=mesh.material;if(!m||done.has(m))return;done.add(m);
+  const m=mesh.material;if(!m||m.userData.anime||done.has(m))return;done.add(m);
   const before=m.onBeforeCompile,key=m.customProgramCacheKey;
   m.onBeforeCompile=(s,r)=>{before.call(m,s,r);Object.assign(s.uniforms,CL);const f=s.fragmentShader,i=f.lastIndexOf('#include <opaque_fragment>');if(i<0)return;
     s.fragmentShader='uniform vec3 kFillC,kRimC;uniform float kFloor;\n'+f.slice(0,i)+CODE+f.slice(i+'#include <opaque_fragment>'.length);};

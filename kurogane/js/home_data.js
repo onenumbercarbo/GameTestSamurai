@@ -4,7 +4,7 @@ export const MATS=[
   {id:'madeira',name:'Madeira',icon:'madeira',color:0xb98a55,desc:'Pinho seco das trilhas.'},
   {id:'pedra',name:'Pedra',icon:'pedra',color:0x9aa3a8,desc:'Cantaria de muros caídos.'},
   {id:'ferro',name:'Ferro',icon:'ferro',color:0x8fa6b8,desc:'Lâminas quebradas e veios na rocha.'},
-  {id:'seda',name:'Seda',icon:'seda',color:0xe8dcc0,desc:'Fardos dos saqueadores.'},
+  {id:'seda',name:'Seda',icon:'seda',color:0xe8dcc0,desc:'Fardos levados na noite do cerco.'},
   {id:'erva',name:'Ervas',icon:'erva',color:0x86c08a,desc:'Erva do luar, colhida com orvalho.'},
   {id:'portao',name:'Lasca do Portão',icon:'portao',color:0xff8a4c,desc:'Ferro ainda quente da armadura de Gorō.',boss:'goro'},SEED];
 export const MAT=Object.fromEntries(MATS.map(m=>[m.id,m]));
@@ -13,15 +13,15 @@ export const BUILDINGS={
   casa:{id:'casa',name:'Casa principal',icon:'casa',desc:'Onde Ren descansa entre uma aurora e outra.',levels:[
     {cost:{madeira:8,pedra:5},echo:0,days:0,gain:'+10 de vida máxima. Você mantém 65% dos materiais ao cair.'},
     {cost:{madeira:32,pedra:28,seda:8,erva:10},echo:80,days:1,gain:'+20 de vida máxima no total. Mantém 70% ao cair.'},
-    {cost:{madeira:62,pedra:68,seda:22,erva:26,portao:2},echo:300,days:1,gain:'+35 de vida máxima no total. Mantém 80% ao cair.'}]},
+    {cost:{madeira:62,pedra:44,seda:22,erva:26,portao:2},echo:300,days:1,gain:'+35 de vida máxima no total. Mantém 80% ao cair.'}]},
   forja:{id:'forja',name:'Forja',icon:'forja',desc:'Carvão, bigorna e paciência.',levels:[
     {cost:{madeira:5,pedra:4,ferro:3},echo:0,days:0,gain:'Cria armas simples e aprimora até +2.'},
     {cost:{madeira:22,pedra:34,ferro:18},echo:90,days:1,gain:'Cria armas de mestre e aprimora até +4.'},
-    {cost:{madeira:30,pedra:74,ferro:40,portao:2},echo:320,days:1,gain:'Cria armas lendárias e aprimora até +6.'}]},
+    {cost:{madeira:30,pedra:46,ferro:40,portao:2},echo:320,days:1,gain:'Cria armas lendárias e aprimora até +6.'}]},
   dojo:{id:'dojo',name:'Dojo',icon:'dojo',desc:'Um assoalho limpo muda quem pisa nele.',levels:[
     {cost:{madeira:9,seda:3},echo:0,days:0,gain:'2 alunos, até o nível 5. Libera as primeiras técnicas.'},
     {cost:{madeira:36,pedra:26,seda:14},echo:100,days:1,gain:'3 alunos, até o nível 8. Libera técnicas avançadas.'},
-    {cost:{madeira:70,pedra:40,ferro:20,seda:30,portao:3},echo:340,days:1,gain:'4 alunos, até o nível 12. Libera as técnicas do General.'}]}};
+    {cost:{madeira:70,pedra:40,ferro:20,seda:30,portao:3},echo:340,days:1,gain:'4 alunos, até o nível 12. Libera as técnicas do mestre.'}]}};
 Object.assign(BUILDINGS,BUILDINGS2);
 export const DOJO_SLOTS=[0,2,3,4],DOJO_CAP=[1,5,8,12],FORGE_CAP=[0,2,4,6],KEEP=[.6,.65,.7,.8],HOUSE_HP=[0,10,20,35];
 // stats: multiplicadores (dmg, speed, posture, range) e somas (crit). special é lido pelo combate.
@@ -44,7 +44,7 @@ export const TECHS=[
   {id:'resposta',name:'Resposta do Rio',dojo:2,icon:'aparar',desc:'Depois de aparar, o próximo golpe em 2 s causa +80% de dano.',cost:{ferro:10,seda:8,erva:14},echo:90},
   {id:'investida',name:'Investida da Garça',dojo:2,icon:'pesado',desc:'Golpe pesado durante a corrida: estocada que avança 6 m.',cost:{madeira:14,seda:9,erva:14},echo:90},
   {id:'redemoinho',name:'Redemoinho',dojo:3,icon:'pesado',desc:'O pesado com carga total acerta todos ao redor, com +25% de dano.',cost:{ferro:20,seda:16,erva:30},echo:240},
-  {id:'brado',name:'Brado do Sino',dojo:3,icon:'sino',desc:'Todo finalizador abala a postura dos inimigos a até 6 m.',cost:{portao:2,seda:16,erva:30},echo:260}];
+  {id:'brado',name:'Brado do Sino',dojo:3,icon:'sino',desc:'Todo finalizador abala a postura dos yokais a até 6 m.',cost:{portao:2,seda:16,erva:30},echo:260}];
 export const TRAITS={
   corajoso:{id:'corajoso',name:'Corajoso',desc:'+12% de dano. Avança primeiro e pensa depois.'},
   cauteloso:{id:'cauteloso',name:'Cauteloso',desc:'+18% de vida. Conta as saídas antes de entrar.'},
@@ -52,7 +52,7 @@ export const TRAITS={
   teimoso:{id:'teimoso',name:'Teimoso',desc:'Ferido, descansa sem perder o treino.'},
   gentil:{id:'gentil',name:'Gentil',desc:'Quando acompanha você, cura 10 de vida sua ao fim de cada fase.'}};
 export const TRAINS={
-  espada:{id:'espada',name:'Espada',icon:'espada',desc:'Equilíbrio entre dano e defesa.',skills:{3:'Apara o primeiro golpe de cada luta.',6:'Combo de três golpes.',9:'Finaliza inimigos de postura quebrada.'}},
+  espada:{id:'espada',name:'Espada',icon:'espada',desc:'Equilíbrio entre dano e defesa.',skills:{3:'Apara o primeiro golpe de cada luta.',6:'Combo de três golpes.',9:'Finaliza yokais de postura quebrada.'}},
   lanca:{id:'lanca',name:'Lança',icon:'lanceiro',desc:'Mantém distância e quebra posturas.',skills:{3:'Estocada longa.',6:'Varrida que acerta vários.',9:'Protege Ren: intercepta quem ataca pelas costas.'}},
   arco:{id:'arco',name:'Arco',icon:'arco',desc:'Fere de longe, com pouca vida.',skills:{3:'Flechas mais rápidas.',6:'Dispara duas flechas.',9:'Marca o alvo: ele recebe +15% de dano.'}}};
 export const ROLES={treinar:{id:'treinar',name:'Treinar',desc:'Ganha experiência enquanto você viaja.'},acompanhar:{id:'acompanhar',name:'Acompanhar',desc:'Luta ao seu lado na próxima jornada. Só um por vez.'},casa:{id:'casa',name:'Cuidar da casa',desc:'Obras e armas custam 5% menos.'}};

@@ -1,6 +1,7 @@
 // Mundo: monta a planta procedural em cena e responde às consultas de colisão, câmera, caminho e mapa.
 import * as THREE from 'three';
 import {clamp,smooth,makeRng} from './util.js';
+import {hearthLevel} from './regions.js';
 import {createLayout,nav,LOTS,NN,NH} from './world_layout.js';
 import {getTextures,solidMaterial,U} from './world_mat.js';
 import {buildTerrain} from './terrain.js';
@@ -20,12 +21,12 @@ import {buildLandmarks} from './world_marks.js';
 export function createWorld(G,o){
   Geo.hq=G.quality==='alta';
   const kind=o.kind||'mission',q=G.quality,scene=G.scene,oldFog=scene.fog,oldBg=scene.background;
-  const L=createLayout({kind,seed:o.seed>>>0,stage:o.stage||1,missionType:o.missionType||'caca',yields:kind==='mission'?G.run?.path?.yields||[]:[]}),group=new THREE.Group();group.name='mundo';
+  const L=createLayout({kind,seed:o.seed>>>0,stage:o.stage||1,missionType:{purificar:'defesa',escoltar:'caca',selo:'caca'}[o.missionType]||o.missionType||'caca',yields:kind==='mission'?G.run?.path?.yields||[]:[]}),group=new THREE.Group();group.name='mundo';
   getTextures(G.renderer);
   const p=skyPreset(o.time||'dia',o.weather||'limpo');
-  if(kind==='sanctuary'){p.mist=.35;p.rays=1;}if(kind==='home'){p.mist=Math.min(p.mist,.3);if(p.night)p.hi*=1.15;else{p.hi*=1.3;p.hg.lerp(new THREE.Color(0xc8b090),.35);}}if(kind==='arena'){p.mist=.4;p.i*=1.25;p.fog.lerp(new THREE.Color(0x7f9a96),.42);p.hor.lerp(new THREE.Color(0xffc988),.5);p.cl.lerp(new THREE.Color(0xffd9a0),.5);p.mid.lerp(new THREE.Color(0x8a8f8c),.4);p.hs.lerp(new THREE.Color(0x7fa6ac),.5);}
+  if(kind==='sanctuary'){p.mist=.35;p.rays=1;}if(kind==='home'){p.mist=Math.min(p.mist,.3)*(1.3-hearthLevel(G.meta?.data)*.12);if(p.night)p.hi*=1.15;else{p.hi*=1.3;p.hg.lerp(new THREE.Color(0xc8b090),.35);}}if(kind==='arena'){p.mist=.4;p.i*=1.25;p.fog.lerp(new THREE.Color(0x7f9a96),.42);p.hor.lerp(new THREE.Color(0xffc988),.5);p.cl.lerp(new THREE.Color(0xffd9a0),.5);p.mid.lerp(new THREE.Color(0x8a8f8c),.4);p.hs.lerp(new THREE.Color(0x7fa6ac),.5);}
   // névoa: área de jogo limpa, fundo esfumaçado; o que ela esconde não é desenhado
-  const range=low=>{let n=low?24:28,f=low?44:53;
+  const range=low=>{let n=low?24:28,f=low?44:53;if(kind==='home')n*=.82+.05*hearthLevel(G.meta?.data);
     if(kind==='home'){n=low?30:36;f=low?62:74;}else if(kind==='sanctuary'){n=28;f=72;}else if(kind==='arena'){n=low?28:34;f=low?54:64;}
     if(p.thick){n-=8;f-=12;}else if(p.wet){n-=4;f-=6;}return[n,f];};
   [p.n,p.f]=range(q==='baixa');

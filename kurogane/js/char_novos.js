@@ -2,6 +2,8 @@
 // Juntas, ossos e campos do rig iguais aos das versões antigas (que continuam como reserva em char_models.js).
 import {VS,Builder,TAU,S,mix,hex,mulc,noise,hash,mat4,aim,B,joints,skirtBones,katana,scabbard,yari,club,yumi,broom} from './char_parts.js';
 import {addCorpo,getCorpo} from './char_asset.js';
+import {yokaiStyle,yokaiParts} from './char_yokai.js';
+import {ALAGADA} from './char_alagada.js';
 const PI=Math.PI,SKIN=[0xc9906a,0xb87a55,0xd6a07c,0xa86c48];
 const TN=[.92,0,1],LT=[.62,0,6],MT=[.3,.8,3],SK=[.6,0,0],HR=[.5,0,4];
 const c=(col,m=TN,k=1)=>[mulc(col,k),m];
@@ -22,14 +24,15 @@ const HAIR_T=[[1,1,1],[1.45,1.2,.95],[.7,.7,.85],[1.3,.85,.7],[1.9,1.85,1.9],[1,
 export const headTint=v=>({hair:HAIR_T[v%6],eye:EYE_T[(v+1)%4],beard:v%3===1});
 export function variantTint(v){const C=CLOTH_T[v%4],K=SKIN_T[v%4],H=headTint(v),f=m=>m[3]||m[1]?null:m[2]===8?C:m[2]===9&&m[0]>.5?K:m[2]===10?H.hair:m[2]===11?H.eye:null;f.beard=H.beard;return f;}
 export const variantShape=v=>SHAPE[v%4];
-export const corpoDe=(kind,v)=>getCorpo(kind==='monge'?'tae':kind==='aluno'?'aluno'+(v&3):kind);
+export const corpoDe=(kind,v)=>getCorpo(kind==='afogada'||kind==='shizuku'?'aldea':kind==='barqueiro'?'bruto':kind==='monge'?'tae':kind==='aluno'?'aluno'+(v&3):kind);
 // monta r: corpo novo
 function body(kind,o){const J=joints(o.j),b=new Builder(),r={J,b,chains:[],weapon:o.weapon,grip2:o.grip2??0,smooth:1,...o.rig};const sk=o.sk;
   if(o.skirt)skirtBones(r,o.skirt);
-  const CR=corpoDe(kind,o.v||0);if(CR){const vary=kind!=='aluno'&&kind!=='monge'&&kind!=='goro';addCorpo(b,CR,vary?variantTint(o.v||0):null,vary?variantShape(o.v||0):null);r.corpo=1;return r;}
+  const CR=corpoDe(kind,o.v||0);if(CR){const yk=yokaiStyle(kind,o.v||0);if(yk&&CR.d.anime){b.yk=r.yokai=yk;yokaiParts(b,J,yk);}const vary=kind!=='aluno'&&kind!=='monge'&&kind!=='goro';addCorpo(b,CR,vary?variantTint(o.v||0):null,vary?variantShape(o.v||0):null);r.corpo=1;return r;}
   return r;}
 
 export const NOVOS={
+...ALAGADA,
 lanceiro:v=>{const C=[hex(0x33506c),hex(0x4c4256),hex(0x3a5a4e)][v%3],L=[hex(0x2c3038),hex(0x38282a),hex(0x2c3434)][v%3],T=[hex(0xb03c28),hex(0xc29a4c),hex(0xb0babc)][v%3];
   const r=body('lanceiro',{v,j:{sw:.196},weapon:'yari',grip2:.52,sk:hex(SKIN[(v+1)%4]),skirt:{n:8,rows:1,y1:.68,r1:.215,leg:[.12,.1]},
     }),{b,J}=r;
@@ -61,6 +64,7 @@ goro:()=>{const I=hex(0x3a3d45),I2=hex(0x5a5d66),RU=hex(0x74442c),T=hex(0xa67c38
     }),{b,J}=r;
   for(const a of r.corpo?[]:[-.7,-.05,.6,2.3,3.1,3.9]){const R=.305,p=[0,1,2].map(i=>[Math.sin(a)*(R+i*.012)+(i%2?.022:-.014)*Math.cos(a),.985-i*.12,Math.cos(a)*(R*.93+i*.012)]),f=chain(r,B.hips,p,{stiff:.12,wind:1.2});for(let k=0;k<2;k++){const A=p[k],D=p[k+1];b.surf(1,1,(u,q)=>[mix(A[0],D[0],q)+Math.cos(a)*(u-.5)*.075,mix(A[1],D[1],q),mix(A[2],D[2],q)-Math.sin(a)*(u-.5)*.075],{keep:1,skin:wChain(f,p),mat:[.9,0,0],col:mulc(hex(0xe8dfc8),k%2?.72:1)});}}
   if(!r.corpo)for(const s of[-1,0,1])tail(b,r,B.head,[[s*.05,1.70,-.12],[s*.10,1.55,-.25],[s*.14,1.36,-.31],[s*.15,1.16,-.32]],5,.028,.07,hex(0x5a4838),{stiff:.12,back:.28});
+  if(r.yokai){const y=b.yv||(b.yv=[]);for(let i=0;i<b.p.length/3;i++){let w=0;for(let j=0;j<4;j++)if(b.si[i*4+j]===B.head)w+=b.sw[i*4+j];const X=b.p[i*3],Y=b.p[i*3+1],Z=b.p[i*3+2];if(w>.9&&Z>.072&&Y>1.45&&Y<1.692&&Math.abs(X)<.094)y[i]=5;}}
   Object.assign(r,club(b,B.wpn,{L:1.18,H:.56,r:.100,col:hex(0x383a42),rows:5,ember:1}));return r;},
 
 aldeao:v=>{const fem=v%2===1,sk=hex(SKIN[v%4]),C=[hex(0x7e8c80),hex(0xa86a54),hex(0x657a94),hex(0xb0966a)][v%4],D=mulc(C,.5);

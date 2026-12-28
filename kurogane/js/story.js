@@ -6,14 +6,14 @@ export * from './story_lore.js';
 const T=(text,when,p=1,o)=>({who:'Tae',text,when,p,...o}),R=text=>({who:'Ren',text}),K=text=>({who:'Gorō',text}),Y=text=>({who:'Tae',text});
 
 export const INTRO=[
-  Y('Acordou. Devagar. Quem morre costuma levantar rápido demais e cair de novo.'),
-  R('Eu estava na escada do Santuário. Havia fogo.'),
+  Y('Devagar. Quem volta costuma levantar rápido demais e cair de novo.'),
+  R('Eu estava na escada do Santuário. Havia névoa.'),
   Y('Havia. Você ficou naquela escada até não ter mais com o que ficar de pé.'),
-  R('E o General?'),
-  Y('Quatro generais ainda andam por Kurogane. Nenhum deles é o que você jurou proteger.'),
-  Y('Toda aurora este sino toca, a névoa muda os caminhos de lugar e você volta. Eu varro o chão. Cada um com seu ofício.'),
-  R('Quem toca o sino?'),
-  Y('Boa pergunta. Comece pelo que mora mais perto: Gorō, na Floresta de Pinheiros. E pegue sua lança, tropecei nela duas vezes.')
+  R('E os outros?'),
+  Y('Presos. Os vivos em jaulas, os seus companheiros em armaduras de gente morta há séculos.'),
+  Y('Toda aurora eu toco o sino, a névoa muda os caminhos de lugar e você volta. Cada um com seu ofício.'),
+  R('Por onde começo?'),
+  Y('Por quem mora mais perto: Gorō, na Floresta de Pinheiros. E pegue sua lança, tropecei nela duas vezes.')
 ];
 
 export const SANCTUARY_LINES=[
@@ -22,9 +22,13 @@ export const SANCTUARY_LINES=[
   T('Você anda como quem conta degraus. Perdeu algum?'),
   T('Não enxergo há trinta anos. Ajuda muito: a névoa não consegue me enganar com paisagem.'),
   T('Fiz chá. Está ruim. O de ontem também estava, mas ontem você não voltou a tempo de reclamar.'),
-  T('O altar aceita ecos. São o que sobra dos outros quando você passa. Use bem; eles já não podem.'),
-  T('Kurogane tinha três mil lareiras. Hoje conto quatro, e uma é a minha.'),
+  T('O altar aceita ecos. São o que os libertos deixam ao subir. Use bem; eles já não precisam.'),
+  T('Kurogane tinha três mil lareiras. Hoje conto quatro, e uma é a minha.',s=>!(s.freed>=4||s.saved||s.wins)),
   T('Lá fora, escute antes de olhar. O capim alto esconde você tão bem quanto esconde o resto.'),
+  T('Não são bandidos. Bandido cansa e vai para casa. Esses esqueceram onde era.'),
+  T('Se um deles agradecer ao cair, responda. Educação não morre.'),
+  T('Yokai não tem passo. Se o chão não reclama e a nuca gela, é um deles.'),
+  T('Toquei o sino e você veio. Funciona melhor que gritar.'),
   // conforme a jornada
   T('Primeira volta. A mão treme, a comida perde o gosto. Passa. A comida, não.',s=>s.deaths===1,9,{once:1,id:'morte1'}),
   T('Se servir de consolo, você morreu mais longe do que os outros costumavam morrer.',s=>s.deaths===2,8,{once:1,id:'morte2'}),
@@ -38,11 +42,11 @@ export const SANCTUARY_LINES=[
   T('Aparar ferro com ferro parece loucura. Loucura é ficar parado embaixo dele.',s=>s.bossDeaths>=2&&!s.wins,4),
   T('Ele disse o seu nome? Não precisa responder. Você derramou o chá.',s=>s.bossDeaths>=3,6,{once:1,id:'goroNome'}),
   T('A floresta está quieta. Quieta de verdade. Coma alguma coisa, você fez por merecer o arroz queimado.',s=>s.wins===1&&s.lastWin,10,{once:1,id:'vitoria1'}),
-  T('Gorō caiu e o sino tocou do mesmo jeito. Sobram três selos, e a água já chegou ao segundo degrau.',s=>s.wins>=1,7,{once:1,id:'selo'}),
+  T('Gorō caiu e o sino tocou do mesmo jeito. Faltam três companheiros, e a água já chegou ao segundo degrau.',s=>s.wins>=1,7,{once:1,id:'selo'}),
   T('Na Vila Alagada há uma dama que chama cada afogado pelo nome. Dizem que a lista dela tem uma linha em branco.',s=>s.wins>=1,6,{once:1,id:'shizuku'}),
-  T('Ele levantou de novo, você também. Ninguém nesta província sabe ficar morto.',s=>s.wins>=2,5,{once:1,id:'vitoria2'}),
+  T('A névoa vestiu Gorō de novo. Não deixa ninguém ir. Solte outra vez, até o senhor dela cair.',s=>s.wins>=2,5,{once:1,id:'vitoria2'}),
   T('Trouxe água nas sandálias. A Vila Alagada fica a dois dias daqui. Ficava.',s=>s.wins>=2,2),
-  T('Cem que não voltam mais. Eu acendi incenso para todos. Fiquei sem incenso no quadragésimo.',s=>s.kills>=100,6,{once:1,id:'cem'}),
+  T('Cem almas soltas. Acendi incenso para cada uma. O incenso acabou na quadragésima.',s=>s.kills>=100,6,{once:1,id:'cem'}),
   T('Quando você entra, a poeira se levanta como se reconhecesse um dono. Bobagem de velha.',s=>s.kills>=250,5,{once:1,id:'dono'}),
   T('Você falou dormindo. Era uma ordem. Só tinha três palavras.',s=>s.deaths>=7,6,{once:1,id:'ordem'}),
   T('Pergunte de que lado ficava a tranca do Santuário. Não a mim. Pergunte a quem estava lá dentro.',s=>s.wins>=1&&s.deaths>=8,6,{once:1,id:'tranca'}),
@@ -52,28 +56,29 @@ export const SANCTUARY_LINES=[
 
 const INTRO_GORO=[
   K('Pare aí. Este portão não abre.'),
-  R('Não vejo portão nenhum.'),
-  K('Eu sou o portão.'),
+  R('Gorō? Sou eu.'),
+  K('Eu sou o portão. Esta armadura diz que sou.'),
   K('Naquela noite me mandaram soltar a tranca e eu soltei. Contei os que entraram. Depois contei os nossos.'),
   R('Quem mandou?'),
   K('Agora ninguém passa. Se ninguém passar, aquela noite não chega ao fim.')
 ];
 const OUTRO_GORO=[
   K('Ah. Então é assim que se abre.'),
+  K('Ren. É você. A casca rachou e eu lembrei o seu nome.'),
   R('Quem deu a ordem, Gorō?'),
   K('Estava escuro, havia crianças chorando do lado de fora. A voz disse: “Abra. São nossos.”'),
   K('Fiquei anos tentando esquecer essa voz. Hoje ela me perguntou quem foi.'),
   R('…'),
   K('Siga a água. Shizuku guardou o nome de todos. Leia o último.'),
-  Y('Ren? O riacho atrás do Santuário começou a correr para cima. Acho que temos visita.')
+  Y('Ouviu? Ele riu enquanto subia. A névoa vai tentar buscá-lo, mas hoje ele está solto.')
 ];
 // main.js lê .goro na hora da luta: da segunda vez em diante as falas são curtas e mudam com a Badalada
 export const BOSS_INTRO={get goro(){return goroIntro(globalThis.__G,INTRO_GORO);}},BOSS_OUTRO={get goro(){return goroOutro(globalThis.__G,OUTRO_GORO);}};
 
 export const MISSION_LINES={
-  caca:[Y('Um capitão acampou no meio da estrada. Falta de educação e de juízo.'),Y('Sem ele, o resto do bando lembra que tem casa. Vá pelo capim, se quiser escolher quem cai primeiro.')],
-  resgate:[Y('Três pessoas em jaulas. A névoa ainda não as levou, então alguém as está guardando.'),Y('Abra as três. Eu sei contar até três, não me volte com duas.')],
-  defesa:[Y('Há um altar aceso no caminho, o único nesta margem. Vão tentar apagar.'),Y('Eles vêm em três levas. Fique perto da chama. Você já fez isso antes, só que sem mim para avisar.')]
+  caca:[Y('Um Capitão Esquecido acampou no meio da estrada. Nem ele lembra o próprio nome.'),Y('Solte-o, e os outros ficam sem ordem. Vá pelo capim, se quiser escolher quem cai primeiro.')],
+  resgate:[Y('Três pessoas em jaulas, vivas. Yokai não mata o que quer guardar.'),Y('Abra as três. Eu sei contar até três, não me volte com duas.')],
+  defesa:[Y('Há um altar aceso no caminho, o único nesta margem. A névoa quer apagar.'),Y('Eles vêm em três levas. Fique perto da chama. Você já fez isso antes, só que sem mim para avisar.')]
 };
 
 export const DEATH_LINES=[
@@ -82,6 +87,7 @@ export const DEATH_LINES=[
   'Você caiu olhando para a estrada. Ela já estava mudando de lugar.',
   'A última coisa que ouviu foi uma vassoura, muito longe, varrendo degraus.',
   'Desta vez não doeu. Foi isso que assustou.',
+  'A névoa quis guardar você. O sino chegou antes.',
   'As brasas da tocha duraram um pouco mais que você.',
   {text:'Então morrer é isto: um sino, e depois o cheiro de chá queimado.',when:s=>s.deaths===0,p:9,once:1,id:'d0'},
   {text:'O Portão de Ferro voltou para o seu lugar e recomeçou a contar.',when:(s,G)=>G.run?.stage===4,p:6},
@@ -94,9 +100,9 @@ export const DEATH_LINES=[
 ];
 export const VICTORY_LINES=[
   'O portão caiu. Atrás dele não havia estrada, só água parada refletindo um céu que não era o de hoje.',
-  'Gorō ficou de joelhos, com as mãos abertas. Fazia anos que não soltavam nada.',
+  'A armadura caiu vazia. Por um instante havia só um homem, de joelhos, com as mãos abertas.',
   'A névoa recuou até a linha dos pinheiros e parou ali, como quem espera a vez de falar.',
-  {text:'O primeiro selo se partiu. Na Vila Alagada, Dama Shizuku molhou o pincel e procurou uma linha em branco.',when:s=>!s.wins,p:9,once:1,id:'v0'},
+  {text:'O primeiro nó da névoa se desfez. Na Vila Alagada, Dama Shizuku molhou o pincel e procurou uma linha em branco.',when:s=>!s.wins,p:9,once:1,id:'v0'},
   {text:'De novo o portão, de novo a queda. Desta vez ele sorriu antes, como quem reconhece os passos.',when:s=>s.wins>=1,p:4},
   {text:'O riacho subiu mais um degrau. Alguém, dentro d’água, está chamando os mortos, um por um.',when:s=>s.wins>=2,p:4}
 ];
@@ -105,18 +111,18 @@ export const VICTORY_LINES=[
 const C=(id,title,text,hint,need)=>({id,title,text,hint,need,cond:s=>Object.keys(need).every(k=>(k==='bless'?s.bless.length:s[k])>=need[k])});
 export const CHRONICLES=[
   C('escada','A escada','Ren, guarda da porta interna, foi encontrado no sétimo degrau, com onze flechas no corpo. Estava de costas para os inimigos. O escriba anotou o fato e, abaixo, a palavra “engano”.','Morra uma vez.',{deaths:1}),
-  C('sino','O sino sem corda','O sino do Santuário perdeu a corda no incêndio. A monja Tae garante que não o toca. Quem dorme ali jura ouvir, antes da badalada, alguém respirar fundo.','Morra três vezes.',{deaths:3}),
-  C('brasas','Contas de um acampamento','Pago aos homens da estrada: arroz, saquê, sandálias. Recebido: nada. Eles não querem dinheiro. Perguntam sempre se o portão do Santuário continua aberto.','Derrote 25 inimigos.',{kills:25}),
+  C('sino','O sino sem corda','O sino perdeu a corda no incêndio. A monja Tae toca assim mesmo, com o cabo da vassoura. Antes de cada badalada, alguém respira fundo.','Morra três vezes.',{deaths:3}),
+  C('brasas','Anotações de um vigia','“Passaram soldados com armaduras que só vi em pintura velha. Não comem, não dormem. Perguntam sempre se o portão do Santuário continua aberto.”','Liberte 25 yokais.',{kills:25}),
   C('goro_carta','Carta de Gorō à irmã','“Deram-me o portão da floresta. É um serviço simples: quando a voz certa manda, eu abro; quando não manda, eu sou parede. Nunca errei de voz.”','Enfrente Gorō.',{bossSeen:1}),
-  C('quatro','Os quatro juramentos','Um guardaria a porta, uma guardaria os nomes, dois guardariam o céu. O quarto guardaria o silêncio e, para não ser cobrado, entregou o próprio rosto.','Receba 5 bênçãos diferentes.',{bless:5}),
-  C('vila','Os que vieram do vale','Na noite do cerco, o vale queimava. Duzentas pessoas subiram a encosta pedindo abrigo. A ordem do General era clara: portões fechados até o amanhecer.','Derrote 60 inimigos.',{kills:60}),
+  C('quatro','Os juramentos','Ren guardaria a porta; Gorō, o portão; Shizuku, os nomes; os Gêmeos Corvo, a torre. Juraram juntos. Na mesma noite, nenhum voltou para jantar.','Receba 5 bênçãos diferentes.',{bless:5}),
+  C('vila','Os que vieram do vale','Na noite do cerco, a névoa cobriu o vale. Duzentas pessoas subiram a encosta pedindo abrigo. A ordem era clara: portões fechados até o amanhecer.','Liberte 60 yokais.',{kills:60}),
   C('tranca','Sobre a tranca','O carpinteiro examinou o portão depois do fogo. A tranca não foi arrombada. Foi erguida com as duas mãos e encostada na parede, sem pressa, por alguém que pretendia devolvê-la.','Morra oito vezes.',{deaths:8}),
-  C('ferro','Depoimento do Portão de Ferro','“Abri porque reconheci quem mandava. Entraram os do vale. Entre eles havia homens sem fuligem no rosto. Só reparei nisso depois, quando já não adiantava reparar.”','Vença Gorō uma vez.',{wins:1}),
+  C('ferro','Depoimento do Portão de Ferro','“Abri porque reconheci quem mandava. Entraram os do vale. Entre eles havia homens sem sombra. Só reparei nisso depois, quando já não adiantava reparar.”','Vença Gorō uma vez.',{wins:1}),
   C('lista','A lista de Shizuku','A dama escreveu o nome de cada morto do Santuário. São duzentos e doze. Ao terminar, deixou o pincel de molho e uma linha vazia. “Este ainda não sabe”, explicou.','Vença Gorō uma vez e receba 10 bênçãos diferentes.',{wins:1,bless:10}),
-  C('crianca','O que a criança viu','“O moço da porta se abaixou e disse que podia parar de chorar, que ele ia dar um jeito. Tinha o cabelo preso e uma lança nas costas. Depois ele gritou para o gigante.”','Derrote 150 inimigos.',{kills:150}),
-  C('manto','Inventário do quarto da guarda','Uma cama arrumada. Um manto claro. Uma chave do portão interno, fora do gancho. Uma carta começada: “General, assumo sozinho a”. O resto do papel está em branco.','Morra quinze vezes.',{deaths:15}),
+  C('crianca','O que a criança viu','“O moço da porta se abaixou e disse que podia parar de chorar, que ele ia dar um jeito. Tinha o cabelo preso e uma lança nas costas. Depois ele gritou para o gigante.”','Liberte 150 yokais.',{kills:150}),
+  C('manto','Inventário do quarto da guarda','Uma cama arrumada. Um manto claro. Uma chave do portão interno, fora do gancho. Uma carta começada: “Mestre, assumo sozinho a”. O resto do papel está em branco.','Morra quinze vezes.',{deaths:15}),
   C('vassoura','Caderno de Tae','“Ele perguntou de novo quem abriu. Eu disse que não sei. Uma cega pode dizer que não viu sem mentir. Mas eu estava acordada, e conheço aquela voz.”','Vença Gorō duas vezes.',{wins:2}),
-  C('ordem','Três palavras','“Abra. São nossos.” Metade dizia a verdade. Você ainda acorda sem saber se faria diferente, e o sino toca toda aurora para perguntar.','Vença Gorō três vezes e morra vinte vezes.',{wins:3,deaths:20}),
+  C('ordem','Três palavras','“Abra. São nossos.” Metade dizia a verdade. Você acorda com as três palavras na boca e não sabe se as ouviu ou se as disse.','Vença Gorō três vezes e morra vinte vezes.',{wins:3,deaths:20}),
   C('telhado','Contas do telhado','Telhas: quarenta e uma. Pregos: os que saíram tortos do incêndio, endireitados um a um. O carpinteiro cobrou metade. A outra metade, disse, ele devia ao moço da porta.','Reerga a casa principal.',{casa:1}),
   C('brasa','A brasa da forja','Quando limparam a forja, havia brasa viva debaixo de anos de cinza. Tae disse que forja boa não apaga. Depois lavou as mãos, que estavam pretas de carvão fresco.','Reerga a forja.',{forja:1}),
   C('placa','A placa do dojo','No verso da placa caída, uma lista de alunos em letra miúda. Dezenove nomes. Ao lado de cada um, a mesma mão anotou a altura, para encomendar as roupas do ano seguinte.','Reerga o dojo.',{dojo:1}),
@@ -124,7 +130,7 @@ export const CHRONICLES=[
   C('escala','A escala da noite','“Porta interna: Ren. Pediu para trocar o turno com Saburo, que tinha a filha doente no vale. Troca aprovada.” O papel foi dobrado tantas vezes que rasgou no nome.','Leve um aluno ao nível 5.',{nivel:5}),
   C('licao','A lição que falta','Um aluno perguntou por que o dojo ensina a abrir portas, se é uma escola de guarda. Ren respondeu que fechar qualquer um sabe. Ficou o resto do dia calado.','Crie um laço forte com um aluno.',{laco:16}),
   ...CHRON2.map(c=>C(...c)),
-  C('degrau','O sétimo degrau','De costas para os inimigos, de frente para a porta: era assim que se ficava para segurá-la aberta. Os últimos quarenta do vale passaram por baixo do seu braço.','Derrote 400 inimigos e vença Gorō três vezes.',{kills:400,wins:3})
+  C('degrau','O sétimo degrau','De costas para os inimigos, de frente para a porta: era assim que se ficava para segurá-la aberta. Os últimos quarenta do vale passaram por baixo do seu braço.','Liberte 400 yokais e vença Gorō três vezes.',{kills:400,wins:3})
 ];
 
 export const LOADING_TIPS=[
@@ -132,6 +138,8 @@ export const LOADING_TIPS=[
   'Segurar a guarda bloqueia, mas gasta fôlego. Sem fôlego, a guarda se abre.',
   'Inimigo que brilha em vermelho prepara um golpe que a guarda não segura. Esquive.',
   'O capim alto esconde você. Agachar não é preciso, correr é má ideia.',
+  'Yokai vencido não morre de novo: se solta. É para isso que o sino traz você de volta.',
+  'Os yokais não querem matar os presos. Querem levá-los de volta.',
   'Arqueiros recuam quando você avança. Uma flecha resolve a discussão.',
   'O golpe pesado carregado demora. Guarde para quem acabou de errar.',
   'Os frascos não enchem sozinhos entre os caminhos. Procure ervas pela mata.',

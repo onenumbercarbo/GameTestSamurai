@@ -120,6 +120,7 @@ export function createAcao(J,style,legIK){
     else if(C.gest==='inclina'){eu(.17*w,0,0,qa);rotSub(1,qa,jp,jq);eu(.1*w,.1*w*C.gS,0,qa);rotSub(4,qa,jp,jq);}
     else if(C.gest==='aceno'){tg.set(-.30+Math.sin(t*8.5)*.07,.30,.16).applyQuaternion(jq[2]).add(jp[2]);pole.set(-.8,-.8,0);mao(w,pole);}
     else if(C.gest==='testa'){tg.set(-.09+.13*smooth(.5,C.gD-.6,t),.11,.13).applyQuaternion(jq[4]).add(jp[4]);pole.set(-.7,-1,0);mao(w,pole);eu(-.14*w,0,0,qa);rotSub(4,qa,jp,jq);}
+    else if(C.gest==='maos'){for(let s=0;s<2;s++){const k=s?-1:1,h=s?12:8,b=smooth(.7,1.5,t);tg.set(k*(.13-.03*b),.08+.07*b+Math.sin(t*2.1+s)*.012,.31).applyQuaternion(jq[2]).add(jp[2]);tg.lerpVectors(jp[h],tg,w);pole.set(k,-1,-.35);armIK(s?10:6,jp,jq,tg,pole,smooth(0,.35,w));}eu(.34*w,.16*Math.sin(t*1.7)*w,0,qa);rotSub(4,qa,jp,jq);eu(.12*w,0,0,qa);rotSub(3,qa,jp,jq);}
     else if(C.gest==='cha'){const g=smooth(.3,.9,t)*(1-smooth(C.gD-.9,C.gD-.3,t));tg.set(-.02,.03,.15).applyQuaternion(jq[4]).add(jp[4]);v5.set(-.10,.02,.24).applyQuaternion(jq[2]).add(jp[1]);tg.lerp(v5,1-g);pole.set(-.8,-1,0);mao(w,pole);eu(-.16*g*w,0,0,qa);rotSub(4,qa,jp,jq);}}
   // ---- ferramenta de cabo longo: a mão de baixo vai para o cabo (nunca flutua ao lado dele)
   const g0=new V(),g1=new V(),co=[new V(),new V()];let th=12;

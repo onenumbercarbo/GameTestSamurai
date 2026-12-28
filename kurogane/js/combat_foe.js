@@ -23,9 +23,18 @@ export class Foe{
     this.attack=null;this.tele=null;this.token=false;this.haste=1;this.armor=1;
     this.kx=0;this.kz=0;this.airY=0;this.vy=0;this.wallChk=0;this.paired=false;this.burnT=0;this.burnD=0;this.burnTick=0;this.slowT=0;this.flinchN=0;this.flinchT=0;this.poiseT=0;
     this.deadT=0;this.gone=false;this.foe=null;this.locked=false;this.invuln=false;
+    // yokai: ainda é névoa até Ren chegar perto
+    this.cond=this.rig.yokai&&G.player?1:0;if(this.cond)this.rig.condense(1);this.trailT=0;
     this.sync(0);
   }
-  sync(dt){const r=this.rig.root;r.position.set(this.pos.x,this.pos.y+this.airY,this.pos.z);r.rotation.y=this.yaw;if(dt>0)this.rig.update(dt);}
+  sync(dt){const r=this.rig.root;r.position.set(this.pos.x,this.pos.y+this.airY,this.pos.z);r.rotation.y=this.yaw;if(dt>0){if(this.rig.yokai)this.haunt(dt);this.rig.update(dt);}}
+  // condensa da névoa ao primeiro encontro e deixa rastro quando avança
+  haunt(dt){
+    const G=this.G,p=G.player;if(!p)return;const d=this.distTo(p);
+    if(this.cond>0){if(d>32)return;if(this.cond===1){G.fx.condense?.(this.pos,this.rig.flame,this.height/1.75);this.sfx('yk_spawn',{pos:this.pos});}this.cond=Math.max(0,this.cond-dt/(this.kind==='boss'?1.4:.85));this.rig.condense(this.cond);return;}
+    if(this.alive&&d<30&&(this.trailT-=dt)<=0){const v=Math.hypot(this.vel.x,this.vel.z),fast=v>2.6||this.state==='attack'&&this.locked,boss=this.kind==='boss';this.trailT=(G.quality==='baixa'?2:1)*(fast?.11:boss?.22:.9);
+      if(fast||boss||this.elite)G.fx.wisp?.(this.pos,boss||this.elite?this.rig.flame:null,this.height/1.75);}
+  }
   play(a,o){this.rig.play(a,o);}
   set(s){this.state=s;this.t=0;}
   sfx(n,o){this.G.audio.sfx(n,o||{pos:this.pos});}
@@ -108,6 +117,7 @@ export class Foe{
   takeHit(h){
     const G=this.G;if(!this.alive)return'none';
     if(this.invuln||this.state==='finished'&&h.kind!=='finisher'){return'none';}
+    if(this.cond>0){this.cond=0;this.rig.condense(0);}
     const was=this.unaware;chest(this,P);P.x-=h.dir.x*this.radius*.7;P.z-=h.dir.z*this.radius*.7;
     if(!was&&!h.proc&&h.kind!=='finisher'&&!this.broken&&this.tryBlock?.(h)){
       this.addPosture((h.posture||0)*.9+2);G.fx.hit(P,{kind:'spark'});G.fx.sparks(P,6);this.sfx('block');if(!h.ally)G.hitstop(.03);G.ui.dmg(P,0,'block');this.onHurt?.(h,'blocked');return'blocked';}
@@ -169,8 +179,8 @@ export class Foe{
     const G=this.G,m=G.run.mods;if(!this.alive)return;const burning=this.burnT>0||h.kind==='burn';
     this.cancelAttack();this.alive=false;this.broken=false;this.token=false;this.hp=0;this.posture=0;this.set('dead');this.deadT=0;this.burnT=0;this.unaware=false;
     if(h.dir){this.kx+=h.dir.x*(h.kind==='heavy'||h.kind==='finisher'?4:2);this.kz+=h.dir.z*(h.kind==='heavy'||h.kind==='finisher'?4:2);}
-    this.rig.setGuard(false);this.rig.setAim(false,0);this.rig.setGlow(null);this.rig.locomotion(0,0);if(!this.paired){if(this.kind==='boss')this.play('death',{dur:2.6});else if(h.kind!=='heavy'&&h.kind!=='finisher'&&(this.alt=!this.alt)||h.stealth){playAlt(this.rig,'crumple','death',{dur:1.25});this.sfx('crumple');}else this.play('death',{dur:1.2});}
-    chest(this,P);G.fx.hit(P,{kind:'heavy'});this.sfx('enemy_death');
+    this.rig.setGuard(false);this.rig.setAim(false,0);this.rig.setGlow(null);this.rig.locomotion(0,0);if(!this.paired||this.kind==='boss'&&this.rig.yokai){if(this.kind==='boss')this.play(this.rig.yokai?'kneel':'death',{dur:this.rig.yokai?1:2.6});else if(!this.rig.yokai&&(h.kind!=='heavy'&&h.kind!=='finisher'&&(this.alt=!this.alt)||h.stealth)){ /* yokai sempre cai solto: a armadura fica no chão */playAlt(this.rig,'crumple','death',{dur:1.25});this.sfx('crumple');}else this.play('death',{dur:1.2});}
+    chest(this,P);G.fx.hit(P,{kind:'heavy'});if(this.rig.yokai){if(this.cond>0){this.cond=0;this.rig.condense(0);}this.sfx('yk_fall');G.bus.emit('foe:freed',{foe:this});}else this.sfx('enemy_death');
     const st=G.meta.stats(),n=this.cfg.echo*(this.elite?2:1)*(st.echo||1)*m.echo*stageMod(G,'echo')*(G.run.bell?.echo||1)*(G.player?.eff?.echo||1),got=Math.max(1,Math.round(n));
     G.run.echoes+=got;this.echoGain=got;P.y+=.5;G.fx.pickup(P,0x9fe8ff);this.sfx('echo');
     this.drop();const co=G.run.companion;if(h.from?.kind==='ally'&&co)co.kills=(co.kills||0)+1;
@@ -189,8 +199,10 @@ export class Foe{
     this.deadT+=dt;const boss=this.kind==='boss';
     if(Math.abs(this.kx)+Math.abs(this.kz)>.05){this.vel.set(0,0,0);this.move(dt,0,0);}
     if(this.airY>0){this.vy-=15*dt;this.airY=Math.max(0,this.airY+Math.min(this.vy,0)*dt);}
-    const at=boss?3.2:1.7;if(!this.dissolved&&this.deadT>at){this.dissolved=true;this.G.fx.dissolve(this);}
-    if(this.deadT>at+3)this.gone=true;
+    // o corpo vira luz e sobe; a armadura cai vazia (o chefe tem cena própria em boss.js)
+    if(this.rig.yokai&&!boss&&this.deadT>.45){if(!this.freed){this.freed=true;chest(this,P,.5);this.G.fx.soul(P,this.rig.flame,this.height/1.75);this.sfx('yk_free',{pos:this.pos});}this.rig.release((this.deadT-.45)/1.5);}
+    const at=boss?this.dissolveAt||3.2:1.9;if(!this.dissolved&&this.deadT>at){this.dissolved=true;this.G.fx.dissolve(this);}
+    if(this.deadT>at+3)this.gone=true;if(boss)this.haunt(0);
     this.sync(dt);
   }
   dispose(){if(this.disposed)return;this.disposed=true;this.cancelAttack();this.G.scene.remove(this.rig.root);this.rig.dispose();const i=this.G.enemies.indexOf(this);if(i>=0)this.G.enemies.splice(i,1);if(this.G.cam.target===this)this.G.cam.target=null;}

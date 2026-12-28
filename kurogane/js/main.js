@@ -24,6 +24,8 @@ import {MAT} from './home_data.js';
 import {createCutscene} from './cutscene.js';
 import {createPace,storedAuto} from './pace.js';
 import {createBench} from './bench.js';
+import {openRegion,hearthLevel} from './regions.js';
+import {MISSOES} from './story_regioes.js';
 
 const TEST=window.__TEST||null;
 const canvas=document.getElementById('game');
@@ -132,6 +134,7 @@ window.__frame=frame;
 const until=f=>new Promise(r=>{const off=setInterval(()=>{if(f()){clearInterval(off);r();}},TEST?.fast?4:50);});
 const tick=()=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,30));
 function clearStage(){
+  G.ui.clearToasts?.();
   G.cam.target=null;G.cam.shot=null;G.focus=0;shotW=0;G.ui.boss(null);G.ui.setPrompt(null);G.mission?.dispose();G.mission=null;
   for(const e of G.enemies.slice())guard('dispose',()=>e.dispose());G.enemies.length=0;
   for(const a of G.allies.slice())guard('ally',()=>a.dispose());G.allies.length=0;
@@ -148,7 +151,7 @@ G.bus.on('home:change',d=>{if(G.atHome)guard('home',()=>G.world?.refreshHome?.(d
 async function sanctuaryScene(){clearStage();G.look=lookFor('entardecer','limpo','sanctuary');G.world=createWorld(G,{kind:'sanctuary',seed:7,stage:0,time:'entardecer',weather:'limpo'});G.audio.ambience({time:'entardecer',weather:'limpo',kind:'sanctuary'});await tick();}
 function newRun(seed){
   seed=seed??((Date.now()^(Math.random()*1e9))>>>0);const st=G.meta.stats();
-  G.run={seed,rng:makeRng(seed),stage:0,kills:0,echoes:0,time:0,blessings:[],mods:defaultMods(),hp:null,flasks:null,arrows:null,revive:st.revive||0,path:null,mats:{},companion:null};
+  G.run={seed,rng:makeRng(seed),region:'pinheiros',freed:0,saved:0,stage:0,kills:0,echoes:0,time:0,blessings:[],mods:defaultMods(),hp:null,flasks:null,arrows:null,revive:st.revive||0,path:null,mats:{},companion:null};
 }
 function buildStage(o){
   clearStage();const boss=o.kind==='arena';G.run.path=o;
@@ -166,7 +169,7 @@ G.loot=(id,n,pos)=>{if(!G.run||!MAT[id]||!(n>0))return 0;const y=G.run.path?.yie
 let atStation=false;
 G.openStation=async id=>{if(atStation||G.state!=='play')return;atStation=true;G.state='choice';G.input.reset();G.input.unlockPointer();G.ui.setPrompt(null);
   let r=null;try{r=await G.ui.station(id);}catch(e){console.error('station',e);}
-  G.input.reset();G.state='play';atStation=false;if(r&&r.action==='run')G.leaveHome=true;else G.input.lockPointer();};
+  G.input.reset();G.state='play';atStation=false;if(r&&r.action==='run'){G.leaveHome=true;G.region=r.region;}else G.input.lockPointer();};
 const talk=async lines=>{if(!lines||!lines.length)return;const s=G.state;G.state='dialog';G.input.reset();await G.ui.dialog(lines);G.input.reset();G.state=s;};
 async function pauseGame(){
   if(G.state!=='play')return;G.state='paused';G.input.unlockPointer();G.audio.suspend(true);
@@ -177,24 +180,26 @@ async function pauseGame(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||TEST)return;pauseGame();if(perf.n>300)guard('perf',()=>{G.meta.data.perf=G.perfInfo();G.meta.save();G.cloud.push(true);});});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!G.isTouch&&!TEST&&G.state==='play'&&G.input.device==='kbm')pauseGame();});
 G.bus.on('enemy:death',()=>{if(G.run)G.run.kills++;});
+G.bus.on('foe:freed',()=>{if(G.run)G.run.freed++;});G.bus.on('villager:saved',()=>{if(G.run)G.run.saved++;});
 const summary=(boss,text)=>({kills:G.run.kills,time:G.run.time,echoes:G.run.echoes,stage:G.run.stage,blessings:G.run.blessings.slice(),boss,text});
 
 async function playRun(){
   G.state='choice';G.quit=false;G.atHome=false;newRun();
-  G.home.startRun();const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
+  const R=openRegion(G.region);G.run.region=R.id;G.meta.data.region=R.id;
+  G.home.startRun();{const b=G.run.bell,n=R.nivel;if(b)G.run.bell={...b,enemyHp:b.enemyHp*n.hp,enemyDmg:b.enemyDmg*n.dmg,echo:b.echo*n.echo};}const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
   for(let stage=1;stage<=4;stage++){
     G.run.stage=stage;let o;
     if(stage<4){
-      const ps=rollPaths(G.run.rng.fork('p'+stage),stage,2);
+      const ps=rollPaths(G.run.rng.fork('p'+stage),stage,2,R.id);
       if(stage===1&&!G.home.students.length&&!G.home.cands.length&&ps[0].type!=='resgate'){ps[0].type='resgate';ps[0].name='Vale da Lanterna Fria';}
       if(stage===1)o=ps[0];else{G.state='choice';o=ps[await G.ui.choosePath(ps)];}
-    }else o={kind:'arena',seed:(G.run.seed^0x60F0)>>>0,time:'entardecer',weather:'nevoa',name:'Clareira do Portão de Ferro'};
+    }else o={kind:'arena',seed:(G.run.seed^R.arena.salt)>>>0,time:R.arena.time,weather:R.arena.weather,name:R.arena.nome};
     await G.ui.fade(true,.4);G.ui.loading(.3,'A névoa redesenha a província…');await tick();
     buildStage(o);G.ui.loading(1);await tick();G.ui.loading(null);
     G.ui.hud(true);await G.ui.fade(false,.7);
     if(stage<4){
       G.state='play';G.audio.music('exploracao');G.ui.banner(o.name,G.mission.title,3.2);G.mission.start();
-      if(!G.meta.flags['m_'+o.type]){G.meta.flags['m_'+o.type]=1;G.meta.save();await talk(STORY.MISSION_LINES[o.type]);}
+      if(!G.meta.flags['m_'+o.type]){G.meta.flags['m_'+o.type]=1;G.meta.save();await talk(STORY.MISSION_LINES[o.type]||MISSOES[o.type]?.intro);}
       G.input.lockPointer();
       await until(()=>G.quit||!G.player.alive||G.mission.status!=='active');
       if(G.quit||!G.player.alive||G.mission.status==='failed')return endRun(false);
@@ -205,13 +210,15 @@ async function playRun(){
       const id=await G.ui.chooseBlessing(rollBlessings(G.run.rng.fork('b'+stage),G.run,3));
       applyBlessing(G,id);G.bus.emit('blessing',{id});
     }else{
-      const boss=spawnBoss(G,{id:'goro',x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});
-      G.state='play';await talk(STORY.BOSS_INTRO.goro);
-      G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner('Gorō','O Portão de Ferro',3);G.input.lockPointer();
+      const boss=spawnBoss(G,{id:R.chefe,x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});
+      G.state='play';await talk(STORY.BOSS_INTRO[R.chefe]);
+      G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner(R.chefeNome,'O Portão de Ferro',3);G.input.lockPointer();
       await until(()=>G.quit||!G.player.alive||!boss.alive);
       if(G.quit||!G.player.alive)return endRun(false);
-      G.ui.boss(null);G.audio.music(null);await new Promise(r=>setTimeout(r,2600));
-      G.input.unlockPointer();await talk(STORY.BOSS_OUTRO.goro);return endRun(true);
+      G.ui.boss(null);G.audio.music(null);
+      // a despedida do chefe: espera o tempo dele (boss.outroMs) e a cena terminar (boss.cena); G.cam.shot aproxima a câmera nesse meio
+      {const t0=performance.now(),ms=boss.outroMs??G.bossOutroMs??2600;await until(()=>G.quit||(performance.now()-t0>=ms&&(!boss.cena||performance.now()-t0>30000)));boss.endScene?.();G.cam.shot=null;}
+      G.input.unlockPointer();G.bus.emit('region:cleared',{id:R.id});await talk(STORY.BOSS_OUTRO[R.chefe]);return endRun(true);
     }
   }
 }
@@ -219,9 +226,11 @@ async function endRun(win){
   G.state=win?'victory':'dead';G.input.unlockPointer();G.audio.music(win?'vitoria':'morte');
   if(!win&&!G.quit)await new Promise(r=>setTimeout(r,1800));
   if(win){G.run.echoes+=60;G.loot('portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));}
-  const gain=Math.round(G.run.echoes);const s=summary(win?'goro':null,STORY.pickLine(G,win?STORY.VICTORY_LINES:STORY.DEATH_LINES));s.echoes=gain;
+  const gain=Math.round(G.run.echoes);const s=summary(win?'goro':null,STORY.pickLine(G,win?STORY.VICTORY_LINES:STORY.DEATH_LINES));s.echoes=gain;s.region=G.run.region;s.freed=Math.max(G.run.freed,G.run.kills);s.saved=G.run.saved;
   s.home=G.home.endRun({win,mats:G.run.mats,stage:G.run.stage,kills:G.run.kills,companion:G.run.companion});s.newCand=G.run.newCand||null;s.perf=G.perfInfo();G.meta.data.perf=s.perf;G.lastReport=s.home;
-  G.meta.add(gain);G.meta.recordRun(s);G.cloud.push(true);G.ui.hud(false);
+  G.meta.add(gain);G.meta.recordRun(s);
+  // as lareiras acesas mandam um pouco do que têm a cada volta: nunca seca
+  {const lv=hearthLevel(G.meta.data),KIND=['madeira','pedra','ferro','seda','erva','semente'],gift={};for(let i=0;i<lv;i++){const id=KIND[(G.meta.data.stats.runs+i)%KIND.length];gift[id]=(gift[id]||0)+1;G.meta.data.home.mats[id]=(G.meta.data.home.mats[id]||0)+1;}if(lv)G.meta.save();if(s.home){s.home.hearths=s.hearths;s.home.newHearths=s.newHearths;s.home.village=gift;}}G.cloud.push(true);G.ui.hud(false);
   if(!G.quit||win)await(win?G.ui.victory(s):G.ui.death(s));
 }
 async function main(){

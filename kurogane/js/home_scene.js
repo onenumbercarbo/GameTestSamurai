@@ -1,5 +1,6 @@
 // Cena viva da casa: Tae, alunos, candidatos, conversas e estações. Tem a mesma forma de uma missão.
 import * as THREE from 'three';
+import {hearths,hearthLevel} from './regions.js';
 import {createCharacter} from './characters.js';
 import {makeRng,clamp,angleDelta} from './util.js';
 import {ASK} from './story_lore.js';
@@ -165,8 +166,16 @@ export function createHomeScene(G,{world:W}){
     setP(near?near.job.talk==='tae'?taeLabel():`Falar com ${near.job.name}`:st?st.label:null);
     if((near||st)&&G.input.pressed('interact')){G.input.consume?.('interact');G.bus.emit('interact');if(near)talk(near);else{setP(null);G.openStation(st.id);}}
   }
-  function start(){const a=station('altar');if(a)SINO.set(a.x,W.heightAt(a.x,a.z)+2.2,a.z);bancadas();sync(true);refreshGoal();if(!off)off=G.bus.on('home:change',d=>{if(M.status!=='active')return;bancadas();sync(false);refreshGoal();prompt=null;
+  // janelas acesas ao longe: um ponto por lareira (até 90), um único desenho, por cima da névoa
+  let far=null,farN=0;
+  function lareiras(){const n=Math.min(90,hearths(G.meta.data));if(n===farN&&far)return;farN=n;if(far){G.scene.remove(far);far.geometry.dispose();far.material.dispose();}
+    const P=new Float32Array(n*3),r=makeRng(311),lv=hearthLevel(G.meta.data);for(let i=0;i<n;i++){const casa=Math.floor(i/3),q=makeRng(97+casa),a=q.range(-1.75,1.75),d=q.range(31,35+lv*2.5),x=Math.sin(a)*d+r.range(-1.4,1.4),z=Math.cos(a)*d+r.range(-1,1);P.set([x,W.heightAt(x,z)+q.range(1.2,3.2),z],i*3);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+    far=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'void main(){vec4 p=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(projectionMatrix[1][1]*190./-p.z,3.,22.);}',fragmentShader:'void main(){float d=length(gl_PointCoord-.5)*2.;float c=max(0.,1.-d);gl_FragColor=vec4(vec3(1.,.66,.28)*(c*c*1.1+smoothstep(.35,.1,d)*.7),1.);}'}));
+    far.frustumCulled=false;far.renderOrder=9;G.scene.add(far);}
+  let offH=null;
+  function start(){lareiras();offH=G.bus.on('hearth',()=>{if(M.status==='active')lareiras();});const a=station('altar');if(a)SINO.set(a.x,W.heightAt(a.x,a.z)+2.2,a.z);bancadas();sync(true);refreshGoal();if(!off)off=G.bus.on('home:change',d=>{if(M.status!=='active')return;bancadas();sync(false);refreshGoal();prompt=null;
     if(d.what==='build')for(const n of npcs.values())if(n.mode!=='walk'&&n.job.anim!=='sit'&&!n.chat)n.rig.vida(null),n.rig.segura(null),n.rig.play('cheer',{dur:1.5}),n.cheer=1.5;});}
-  function dispose(){M.status='done';if(flags().ask_visto&&!flags().ask_visita){flags().ask_visita=1;G.meta.save?.();}off?.();for(const m of fixos.splice(0))G.scene.remove(m);G.ui.setPrompt(null);for(const[k,n]of[...npcs])drop(k,n);}
+  function dispose(){M.status='done';offH?.();if(far){G.scene.remove(far);far.geometry.dispose();far.material.dispose();far=null;farN=0;}if(flags().ask_visto&&!flags().ask_visita){flags().ask_visita=1;G.meta.save?.();}off?.();for(const m of fixos.splice(0))G.scene.remove(m);G.ui.setPrompt(null);for(const[k,n]of[...npcs])drop(k,n);}
   return M;
 }

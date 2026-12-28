@@ -6,6 +6,7 @@ import {getModel} from './char_models.js';
 import {charMaterial} from './char_mat.js';
 import {animeMaterial,outlineMaterial} from './char_anime.js';
 import {faceControl} from './char_head.js';
+import {FLAME} from './char_yokai.js';
 import {touchTex} from './char_asset.js';
 import {B,AD,GRIP} from './char_parts.js';
 import {N,I,mixPose,wq,makeTrack,compile,sample,timeOf} from './char_anim.js';
@@ -36,15 +37,27 @@ const HIT={hurt:[-.5,.2,0],hurt_l:[-.15,-.6,-.3],hurt_r:[-.15,.6,.3],hurt_gut:[.
 const QUIET=new Set(['sit','rise','senta','levanta','kneel','heal','death','hurt','dodge','knock','bow_draw','shoot','roar','bow_greet','cheer','sweep_floor','down','hurt_l','hurt_r','hurt_gut','hurt_head','hurt_low','launch','trip','crumple','wallhit','taunt']);
 // aquece a variante com descarte (dissolução) uma vez por cena, fora da luta
 const warmed=new WeakMap();function warmCut(G,geo){const w=G.world;if(!w||warmed.has(w))return;warmed.set(w,1);const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex([0,0,0]);const m=charMaterial();m.kuroCut=true;const b=new THREE.Bone(),me=new THREE.SkinnedMesh(g,m);me.bind(new THREE.Skeleton([b],[new THREE.Matrix4()]),new THREE.Matrix4());me.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);me.frustumCulled=false;me.receiveShadow=true;let n=0;me.onAfterRender=()=>{if(++n===2)queueMicrotask(()=>{G.scene.remove(me);me.skeleton.dispose();m.dispose();});};G.scene.add(me);}
+// idem para a passagem dos yokais (transparência): compila sob a tela de carregamento, não na primeira morte
+const warmedG=new WeakMap();function warmGhost(G,geo,yk){const w=G.world;if(!w)return;let s=warmedG.get(w);if(!s)warmedG.set(w,s=new Set());const k=yk.alma?2:1;if(s.has(k))return;s.add(k);
+  const g=new THREE.BufferGeometry();for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);g.setIndex([0,0,0]);const m=animeMaterial(touchTex,yk);m.transparent=true;m.alphaToCoverage=false;const b=new THREE.Bone(),me=new THREE.SkinnedMesh(g,m);me.bind(new THREE.Skeleton([b],[new THREE.Matrix4()]),new THREE.Matrix4());me.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);me.frustumCulled=false;me.receiveShadow=true;let n=0;me.onAfterRender=()=>{if(++n===2)queueMicrotask(()=>{G.scene.remove(me);me.skeleton.dispose();m.dispose();});};G.scene.add(me);}
 export function createCharacter(G,kind,opt={}){
   const isRen=kind==='ren',can=isRen||kind==='aluno';const loadout={main:can?opt.weapon&&opt.weapon!=='none'?opt.weapon:isRen?null:'katana':null,arco:isRen?opt.bow||null:null,armor:isRen?opt.armor||null:null};if(loadout.main?.slot==='arco'){loadout.arco=loadout.main;loadout.main=null;}
   let M=getModel(kind,opt.variant|0,can?loadout:null);const J=M.J,nb=J.length,S=(M.scale||1)*(opt.scale||1)*(opt.elite?1.07:1);
-  const root=new THREE.Group();root.name=kind;const mat=M.anime?animeMaterial(touchTex):charMaterial(),U=mat.userData.U;if(isRen){U.uRim.value=1.3;U.uLegRim.value=.35;}/* recorte mais forte no tronco (roupa escura sobre fundo escuro) e suave nas pernas */U.uSoft.value=M.smooth?1:0;
+  const root=new THREE.Group();root.name=kind;// yokai: o mesmo modelo com o material de fantasma; opt.alma = o homem libertado (translúcido de luz, sem pele morta)
+  const yk=M.anime?M.yokai||(opt.alma?{alma:1,knee:.55,hem:0}:null):null;
+  const mat=M.anime?animeMaterial(touchTex,yk):charMaterial(),U=mat.userData.U;
+  if(yk)U.uYkF.value.setRGB(...(opt.alma?FLAME.fria:opt.elite?FLAME.elite:yk.ember?FLAME.brasa:FLAME.fria));if(isRen){U.uRim.value=1.3;U.uLegRim.value=.35;}/* recorte mais forte no tronco (roupa escura sobre fundo escuro) e suave nas pernas */U.uSoft.value=M.smooth?1:0;
   const bones=[],inv=[];for(let i=0;i<nb;i++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-J[i][0],-J[i][1],-J[i][2]));}
   const skel=new THREE.Skeleton(bones,inv),mesh=new THREE.SkinnedMesh(M.geo,mat);mesh.bindMode='detached';mesh.boundingSphere=new THREE.Sphere(new V(0,.95,0),2.3);mesh.bind(skel,IDM);mesh.scale.setScalar(S);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
   // contorno do estilo anime: filho da malha, mesmo esqueleto (os ossos são calculados uma vez só)
-  let line=null;if(M.anime){U.uLineMap={value:null};const lm=outlineMaterial(U);line=new THREE.SkinnedMesh(M.low,lm);line.bindMode='detached';line.bind(skel,IDM);line.boundingSphere=mesh.boundingSphere;line.userData.cast0=false;mesh.add(line);}
+  let line=null;if(M.anime){U.uLineMap={value:null};const lm=outlineMaterial(U,yk);line=new THREE.SkinnedMesh(M.low,lm);line.bindMode='detached';line.bind(skel,IDM);line.boundingSphere=mesh.boundingSphere;line.userData.cast0=false;mesh.add(line);}
   const face=M.anime?faceControl(mat):null;
+  // passagem: liga a transparência (e o passe de profundidade) só enquanto o yokai se desfaz ou surge
+  let rel=0,app=1,ghosting=false,pre=null;
+  const ghost=()=>{const on=!!yk&&(!!opt.alma||rel>0||dis>0||app<1);if(on){mesh.castShadow=!opt.alma&&Math.max(rel,dis)<.4&&app>.6;}if(on===ghosting)return;ghosting=on;
+    mat.transparent=on;mat.alphaToCoverage=!on;mat.needsUpdate=true;mesh.renderOrder=on?-2:0;
+    if(on&&!pre){pre=new THREE.SkinnedMesh(mesh.geometry,mat.userData.depth());pre.bindMode='detached';pre.bind(skel,IDM);pre.boundingSphere=mesh.boundingSphere;pre.renderOrder=-3;pre.userData.cast0=false;mesh.add(pre);}
+    if(pre)pre.visible=on;if(line){line.material.transparent=on;line.material.needsUpdate=true;line.renderOrder=on?-1:0;}};
   // estado
   const clsOf=()=>opt.weapon==='none'?'none':{katana:'blade',yari:'spear',club:kind==='goro'?'giant':'club',bow:'bow',staff:'staff',none:'none'}[M.weapon];const pickSet=()=>SETS['K_'+kind]||SETS[M.set||cls];let cls=clsOf(),SET=pickSet(),drawn=!isRen,tint=M.glow;
   const P=new Q(),jp=[],jq=[];for(let i=0;i<nb;i++){jp.push(new V(...J[i]));jq.push(new Q());}
@@ -64,7 +77,7 @@ export function createCharacter(G,kind,opt={}){
   const sk=M.skirt,ns=sk?sk.n*sk.rows:0,skP=[],skV=[];if(sk){for(let i=0;i<ns;i++){skP.push(new V());skV.push(new V());}}
   const r0w=.17,skL1=sk?Math.hypot(sk.r[0]-r0w,1.0-sk.y[0]):0,skL2=sk&&sk.rows>1?Math.hypot(sk.r[1]-sk.r[0],sk.y[0]-sk.y[1]):0;let skInit=false;const skirtState=sk?{p:skP,n:sk.n,rows:sk.rows}:null;
   const chains=M.chains.map(c=>{const o={...c,p:[],o:[],len:[],rd:[]};for(let k=0;k<c.n;k++){o.p.push(new V());o.o.push(new V());if(k){const a=J[c.first+k-1],b=J[c.first+k];o.len.push(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]));o.rd.push(new V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize());}else o.len.push(0);}return o;});let chInit=false;
-  if(opt.elite){U.uGlow.value.set(1,.42,.12,.16);}const glow0=U.uGlow.value.clone();
+  if(opt.elite){if(yk)U.uGlow.value.set(.7,.12,1,.20);else U.uGlow.value.set(1,.42,.12,.16);}const glow0=U.uGlow.value.clone();
   const combat=()=>{armT=5;};
   const rig={root,mesh,kind,scale:S,current:null,U,
     play(name,o={}){let c=SET[name]||SETS.blade[name];if(!c||!c.K)return;if(name==='death'&&kind!=='goro'){ragWant=true;}else{ragWant=false;rag.stop();}clip=c;rig.current=name;ct=0;cdur=o.dur||NAMES[name]||.6;chit=clamp(o.hit??(c.hitFast?.18:.45),.02,.98);loopO=!!o.loop;compile(track,c,cdur,chit);tr=!o.instant;if(o.instant){off.fill(0);offV.fill(0);}ow=clamp(1.9/((o.fade??.08)+.012),9,34);if(c.trail)ow=Math.max(ow,Math.min(38,5/Math.max(.08,timeOf(track,.8))));
@@ -83,12 +96,21 @@ export function createCharacter(G,kind,opt={}){
     // troca de equipamento: objetos de home_data (Ren) ou 'katana'|'yari'|'yumi' (aluno)
     setWeapon(w){if(!can||w===loadout.main||(w&&w.id&&w.id===loadout.main?.id))return;if(w&&w.slot==='arco')return rig.setBow(w);loadout.main=w||null;swap();},setBow(w){if(!isRen||w===loadout.arco||(w&&w.id===loadout.arco?.id))return;loadout.arco=w||null;swap();},get weapon(){return loadout.main;},
     flash(c=0xffffff){painT=Math.max(painT,.3);cc.set(c);U.uFlash.value.set(cc.r,cc.g,cc.b,1);flashV=1;},setGlow(c){if(c==null)U.uGlow.value.copy(glow0);else{cc.set(c);U.uGlow.value.set(cc.r,cc.g,cc.b,.75);}},
-    trail(b){trailOn=!!b;},setOpacity(v){opacity=clamp(v);U.uOp.value=opacity;mesh.visible=opacity>.01;mat.kuroCut=opacity<.995||dis>.001;mesh.castShadow=opacity>.5&&dis<.4;},setDissolve(v){dis=clamp(v);U.uDis.value=dis;mat.kuroCut=opacity<.995||dis>.001;mesh.castShadow=opacity>.5&&dis<.4;mesh.visible=dis<.99&&opacity>.01;},setEmber(v){U.uEmb.value=v;},
+    trail(b){trailOn=!!b;},setOpacity(v){opacity=clamp(v);U.uOp.value=opacity;mesh.visible=opacity>.01;mat.kuroCut=opacity<.995||(!yk&&dis>.001);mesh.castShadow=opacity>.5&&dis<.4;},setDissolve(v){dis=clamp(v);U.uDis.value=dis;mat.kuroCut=opacity<.995||(!yk&&dis>.001);ghost();mesh.castShadow=opacity>.5&&dis<.4;mesh.visible=dis<.99&&opacity>.01;},setEmber(v){U.uEmb.value=v;},
+    // yokai: 1 = ainda névoa, 0 = inteiro · release: o corpo vira luz e a armadura fica vazia · crack: máscara rachando
+    get yokai(){return !!yk;},get flame(){return U.uYkF?.value;},condense(v){if(yk)U.uYk.value.z=clamp(v);},release(v){if(yk){rel=clamp(v);U.uYk.value.y=rel;ghost();}},appear(v){if(yk){app=clamp(v);U.uGh.value.x=app;ghost();}},crack(v){if(yk)U.uYk.value.w=clamp(v,0,2);},
+    // a máscara (vértices marcados) vira duas metades soltas, na pose em que está na tela; crack(2) esconde a original
+    maskPieces(){const g=mesh.geometry,a=g.attributes.ayk,t=g.userData.tex;if(!a||!t)return[];const ix=g.index.array,P=g.attributes.position,UV=g.attributes.uv,C=g.attributes.color,half=[[[],[],[]],[[],[],[]]],v=new V();
+      m1.multiplyMatrices(bones[B.head].matrixWorld,skel.boneInverses[B.head]).premultiply(mesh.matrixWorld);
+      for(let i=0;i<ix.length;i+=3){if(a.getX(ix[i])!==5||a.getX(ix[i+1])!==5||a.getX(ix[i+2])!==5)continue;const h=half[P.getX(ix[i])+P.getX(ix[i+1])+P.getX(ix[i+2])>0?1:0];
+        for(let k=0;k<3;k++){const n=ix[i+k];v.fromBufferAttribute(P,n).applyMatrix4(m1);h[0].push(v.x,v.y,v.z);h[1].push(UV.getX(n),UV.getY(n));h[2].push(C.getX(n),C.getY(n),C.getZ(n));}}
+      return half.filter(h=>h[0].length).map(h=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(h[0],3));q.setAttribute('uv',new THREE.Float32BufferAttribute(h[1],2));q.setAttribute('color',new THREE.Float32BufferAttribute(h[2],3));q.computeVertexNormals();q.computeBoundingBox();const c=q.boundingBox.getCenter(new V());q.translate(-c.x,-c.y,-c.z);
+        const o=new THREE.Mesh(q,new THREE.MeshLambertMaterial({map:M.yokai?.mask===5?null:t.map,vertexColors:true,side:THREE.DoubleSide,emissive:0x55637e}));o.position.copy(c);o.scale.setScalar(1.18);return o;});},
     tip(o){return o.set(0,M.weapon==='bow'?.3:M.tip||.2,0).applyQuaternion(wpQ).add(wpP).applyMatrix4(wM);},base(o){return o.set(0,M.base||.05,0).applyQuaternion(wpQ).add(wpP).applyMatrix4(wM);},
     bonePos(n,o){return o.copy(jp[B[n]]).applyMatrix4(wM);},moc,rag,
-    update,dispose(){if(disposed)return;disposed=true;rag.stop();root.remove(mesh);root.parent?.remove(root);mat.dispose();line?.material.dispose();skel.dispose();trail?.dispose();}};
+    update,dispose(){if(disposed)return;disposed=true;rag.stop();root.remove(mesh);root.parent?.remove(root);mat.dispose();line?.material.dispose();pre?.material.dispose();skel.dispose();trail?.dispose();}};
   const endClip=w=>{clip=null;rig.current=null;trailAuto=false;tr=true;ow=w;};
-  let hm=0;const setGeo=()=>{const v=M.hands&&M.hands[hm];mesh.geometry=v?(low?v.low:v.geo):low?M.low:M.geo;if(line)line.geometry=v?v.low:M.low;};
+  let hm=0;const setGeo=()=>{const v=M.hands&&M.hands[hm];mesh.geometry=v?(low?v.low:v.geo):low?M.low:M.geo;if(line)line.geometry=v?v.low:M.low;if(pre)pre.geometry=mesh.geometry;};
   const swap=()=>{M=getModel(kind,opt.variant|0,loadout);cls=clsOf();SET=pickSet();endClip(11);setGeo();mainGlow();trail?.dispose();trail=null;};const mainGlow=()=>{const g=loadout.main?.look?.glow;tint=g?new THREE.Color(g):null;};
   const cc=new THREE.Color();
   function setBone(i){bones[i].matrixWorld.compose(jp[i],jq[i],ONE);}
@@ -142,8 +164,8 @@ export function createCharacter(G,kind,opt={}){
     if(longe!==lod){lod=longe;acc=0;if(longe){lodInit();lodT=LOD_DT;}else{chInit=skInit=false;cape?.reset();}}
     if(longe){lodT+=dt;if(lodT<LOD_DT){lodMix(lodT/LOD_DT);return;}dt=Math.min(lodT,.14);lodT=0;}else{acc+=dt;dt=Math.min(acc,.066);acc=0;}t+=dt;
     if(line){// largura acompanha a distância (traço fino na tela); some além de ~14 m; na 'baixa' só o Ren e o alvo
-      line.visible=real<14&&opacity>.99&&dis<.01&&(G.quality!=='baixa'||isRen||G.cam?.target?.rig===rig);
-      line.material.userData.W.value=clamp(real*.00072,.0009,.0042)*(kind==='goro'?1.8:1)*(1-clamp((real-12)/2))/S;}
+      line.visible=(opt.alma||(dis<.01&&rel<.01&&app>.99))&&real<14&&opacity>.99&&(G.quality!=='baixa'||isRen||G.cam?.target?.rig===rig);
+      line.material.userData.W.value=clamp(real*.00072,.0009,.0042)*(kind==='goro'?1.8:opt.alma?2.4:1)*(1-clamp((real-12)/2))/S;}
     if(face){// expressões: piscar, atenção em luta, esforço no golpe, dor, sorriso e fala no diálogo
       painT=Math.max(0,painT-dt);
       const sp=G.speech,pl=G.player,now=performance.now(),talk=!!sp&&now<sp.until&&(isRen?sp.who==='ren':kind==='monge'?sp.who.includes('tae'):kind==='aluno'&&(opt.variant&3)===3&&sp.who==='chiyo');
@@ -383,5 +405,5 @@ export function createCharacter(G,kind,opt={}){
       for(let k=1;k<c.n-1;k++)jq[c.first+c.n-1-k].slerp(jq[c.first+c.n-2-k],.5);for(let k=0;k<c.n;k++)setBone(c.first+k);}
     chInit=true;}
   const S1=new V(),S2=new V(),S3=new V(),S4=new V(),S5=new V(),S6=new V(),S7=new V(),S8=new V();
-  mainGlow();update(0);seen=false;chInit=skInit=false;cape?.reset();for(const f of feet)f.init=false;lastYaw=null;return rig;
+  mainGlow();update(0);seen=false;chInit=skInit=false;cape?.reset();for(const f of feet)f.init=false;lastYaw=null;if(yk){if(opt.alma)ghost();warmGhost(G,M.geo,yk);}return rig;
 }

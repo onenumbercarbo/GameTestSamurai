@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {VS,Builder,TAU,S,mix,hex,mulc,noise,hash,mat4,aim,B,joints,TORSO,skirtBones,leg,foot,katana,scabbard,yari,yumi} from './char_parts.js';
 import {addCorpo,finishCorpo,getCorpo,loadCorpos} from './char_asset.js';
 import {NOVOS,corpoDe,variantShape,headTint} from './char_novos.js';
+import {yokaiStyle,yokaiParts} from './char_yokai.js';
 import {prepareHands,handVariants} from './char_hands.js';
 await loadCorpos(); // os modelos precisam estar prontos antes de getModel (síncrono)
 const PI=Math.PI;
@@ -71,7 +72,7 @@ M.ren=(v,opt={})=>{const wm=opt.main||null,wa=opt.arco||null,ar=opt.armor||null,
   r.hideBow=true;return r;};
 // ================= BANDIDO
 M.bandido=v=>{const J=joints({sw:.19}),b=new Builder(),r={J,b,chains:[],weapon:'katana',grip2:-.15,smooth:1};const SC=[hex(0xa03424),hex(0x35506a),hex(0x9a7a30)][v%3];
-  const H=headTint(v),tf=m=>m[2]===8&&!m[1]?[[1,1,1],[.82,1.02,.92],[1.12,.86,.80]][v%3]:m[2]===9&&m[0]>.5?[[1,1,1],[.88,.86,.85],[1.07,1.06,1.05],[.94,.90,.88]][(v>>1)%4]:m[2]===10?H.hair:m[2]===11?H.eye:null;tf.beard=H.beard;addCorpo(b,getCorpo('bandido'),tf,variantShape(v));
+  const H=headTint(v),tf=m=>m[2]===8&&!m[1]?[[1,1,1],[.82,1.02,.92],[1.12,.86,.80]][v%3]:m[2]===9&&m[0]>.5?[[1,1,1],[.88,.86,.85],[1.07,1.06,1.05],[.94,.90,.88]][(v>>1)%4]:m[2]===10?H.hair:m[2]===11?H.eye:null;tf.beard=H.beard;if(getCorpo('bandido')?.d.anime){b.yk=r.yokai=yokaiStyle('bandido',v);yokaiParts(b,J,b.yk);}addCorpo(b,getCorpo('bandido'),tf,variantShape(v));
   skirtBones(r,{n:8,rows:1,y1:.64,r1:.21,leg:[.12,.1]});
   {const p=[0,1,2].map(i=>[.10,1.04-i*.13,.170+i*.014]);const f=chain(r,B.hips,p,{stiff:.1});b.ribbon(p,()=>.026,[1,0,0],{nv:6,nu:5,th:.006,keep:1,skin:wChain(f,p),mat:TN,col:SC});}scabbard(b,J,B.hips,[.17,1.04,.10],[-.12,.30,.95],{L:.74,col:hex(0x3a2418)});
   {const p=[[0,1.52,-.10],[.03,1.44,-.18],[.05,1.31,-.20],[.05,1.17,-.21]];const f=chain(r,B.chest,p,{stiff:.07,back:.13,wind:1.5});b.ribbon(p,t=>.038*(1-.35*t),[1,0,.1],{nv:8,nu:6,th:.008,keep:1,skin:wChain(f,p),mat:TN,col:SC});}
@@ -85,7 +86,7 @@ function markLegs(r){if(!r.skirt)return;const g=r.geo,P=g.attributes.position,I=
 const ALDEAO=[['aldeao',.98,[1,1,1]],['aldea',.95,[1,1,1]],['idoso',.95,[1,1,1]],['aldea',.93,[.80,.98,1.20]]];
 function aldeaoNovo(n){const a=ALDEAO[n],CR=a&&getCorpo(a[0]);if(!CR)return null;const b=new Builder(),r={J:joints(CR.d.j),b,chains:[],weapon:'none',grip2:0,scale:a[1],smooth:1,tip:0,base:0};
   addCorpo(b,CR,m=>m[2]===8&&!m[1]?a[2]:null);if(CR.d.skirt){skirtBones(r,CR.d.skirt);}return r;}
-export function getModel(kind,variant,opt){const f=kind==='aldeao'&&ALDEAO[variant&3]&&getCorpo(ALDEAO[variant&3][0])?aldeaoNovo:NOVOS[kind]&&corpoDe(kind,variant|0)?NOVOS[kind]:M[kind]||M.bandido,nv={ren:1,goro:1,monge:1,bruto:2,capitao:2,aldeao:4,aluno:4}[kind]||6,n=((variant|0)%nv+nv)%nv;const id=w=>typeof w==='string'?w:w?.id||'';const k=kind+n+(opt?`|${id(opt.main)}|${id(opt.arco)}|${id(opt.armor)}`:'');let r=cache.get(k);if(r){cache.delete(k);cache.set(k,r);return r;}r=f(n,opt||{});const hl=prepareHands(r),bb=r.b;r.geo=bb.build();finishCorpo(r.geo,bb);r.anime=!!bb.anime;r.b=null;r.key=k;r.low=r.geo.userData.low;r.low.boundingSphere=r.geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),2.1);markLegs(r);r.hands=handVariants(r.geo,hl);cache.set(k,r);return r;}
+export function getModel(kind,variant,opt){const f=kind==='aldeao'&&ALDEAO[variant&3]&&getCorpo(ALDEAO[variant&3][0])?aldeaoNovo:NOVOS[kind]&&corpoDe(kind,variant|0)?NOVOS[kind]:M[kind]||M.bandido,nv={ren:1,goro:1,monge:1,shizuku:1,afogada:2,barqueiro:2,bruto:2,capitao:2,aldeao:4,aluno:4}[kind]||6,n=((variant|0)%nv+nv)%nv;const id=w=>typeof w==='string'?w:w?.id||'';const k=kind+n+(opt?`|${id(opt.main)}|${id(opt.arco)}|${id(opt.armor)}`:'');let r=cache.get(k);if(r){cache.delete(k);cache.set(k,r);return r;}r=f(n,opt||{});const hl=prepareHands(r),bb=r.b;r.geo=bb.build();finishCorpo(r.geo,bb);r.anime=!!bb.anime;r.b=null;r.key=k;r.low=r.geo.userData.low;r.low.boundingSphere=r.geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),2.1);markLegs(r);r.hands=handVariants(r.geo,hl);cache.set(k,r);return r;}
 // arma avulsa, para as telas da forja
 export function weaponGeo(w){const k='w|'+w.id;let g=cache.get(k);if(g)return g;const b=new Builder(),l=LK(w.look);let m;if(w.slot==='arco'){yumi(b,0,0,0,{col:l.wood,wrap:l.wrap,glow:l.glow});m=[-.62,1.2];}else if(w.slot==='lanca'){const o=SPEARS[w.id]||{};yari(b,0,{up:.55,dn:.55,r:.0145,deco:1,steel:l.steel,col:l.wrap,brass:l.brass,glow:l.glow,...o,tassel:o.tassel&&hex(o.tassel)});m=[-.55,.95];}else{katana(b,0,{wrap:l.wrap,steel:l.steel,brass:l.brass,glow:l.glow,...(BLADES[w.id]||{})});m=[-.21,.86];}g=b.build();g.userData.span=m;cache.set(k,g);return g;}
 

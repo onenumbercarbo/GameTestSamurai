@@ -2,19 +2,24 @@
 // rosto em atlas próprio (expressões e olhar) e contorno em casco invertido no mesmo esqueleto.
 import * as THREE from 'three';
 import {CL} from './world_charlight.js';
+import {YK_VERT,YK_SKIN,YK_FRAG,YK_MASK} from './char_yokai.js';
 let white=null;
 const solid=()=>{if(!white){white=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.needsUpdate=true;}return white;};
 
-export function animeMaterial(touch){
+// yk: estilo yokai (char_yokai.js) ou null; yk.alma = o homem que aparece por um instante (névoa nas pernas, sem pele cinza)
+export function animeMaterial(touch,yk){
   const U={uMap:{value:solid()},uFlash:{value:new THREE.Vector4(1,1,1,0)},uGlow:{value:new THREE.Vector4(1,.3,.1,0)},uOp:{value:1},uDis:{value:0},uSky:{value:new THREE.Color(.5,.6,.7)},uWarm:{value:new THREE.Color(1,.8,.55)},uEmb:{value:1},
     uRim:{value:1},uSoft:{value:1},uLegRim:{value:1},uHead:{value:new THREE.Vector3(0,1.6,0)},uM:{value:new Float32Array(7)},...CL};
+  if(yk){U.uYk={value:new THREE.Vector4(0,0,0,0)};U.uYkC={value:new THREE.Vector4(yk.knee??.5,yk.hem??.62,yk.mask||0,yk.side||1)};U.uYkF={value:new THREE.Color(.1,.72,.92)};U.uGh={value:new THREE.Vector2(1,yk.alma?.90:1)};U.uRobe={value:new THREE.Vector4(...(yk.robe||[0,0,0,0]))};}
+  const yd=yk?{YOKAI:yk.alma?2:1}:{},seed=Math.random()*40;
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.userData.U=U;m.userData.anime=1;m.alphaToCoverage=true;
   const cut={v:false};
-  Object.defineProperty(m,'kuroCut',{get:()=>cut.v,set:b=>{if(cut.v!==b){cut.v=b;m.defines=b?{KCUT:1}:{};m.needsUpdate=true;}}});
+  Object.defineProperty(m,'kuroCut',{get:()=>cut.v,set:b=>{if(cut.v!==b){cut.v=b;m.defines=b?{KCUT:1,...yd}:{...yd};m.needsUpdate=true;}}});
+  m.defines={...yd};
   m.onBeforeRender=(r,sc,cam,geo,obj)=>{const t=geo.userData.tex;if(t)touch(t);U.uMap.value=t?t.map:solid();
-    const b=obj.skeleton?.bones[4];if(b)U.uHead.value.setFromMatrixPosition(b.matrixWorld);m.uniformsNeedUpdate=true;};
+    if(yk)U.uYk.value.x=performance.now()*.001%600+seed;const b=obj.skeleton?.bones[4];if(b)U.uHead.value.setFromMatrixPosition(b.matrixWorld);m.uniformsNeedUpdate=true;};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-    const pre=MORPHGLSL+`attribute vec4 amat;attribute float aleg;uniform vec3 uHead;varying vec4 vM;varying vec2 vD;varying vec3 vR;
+    const pre=MORPHGLSL+(yk?YK_VERT:'')+`attribute vec4 amat;attribute float aleg;uniform vec3 uHead;varying vec4 vM;varying vec2 vD;varying vec3 vR;
 `;
     s.vertexShader=pre+s.vertexShader
       // a pele e o rosto amostram a sombra mais longe (sem manchas do próprio cabelo); o cenário continua sombreando
@@ -23,18 +28,28 @@ export function animeMaterial(touch){
         'shadowWorldPosition = amat.x>.98 ? vec4( uHead + vec3(0.,.30,0.), 1. ) : worldPosition + vec4( shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + (amat.z*10.2>8.5?.26:.07) ), 0 );'))
       .replace('#include <begin_vertex>',`#include <begin_vertex>
 vM=amat;vD=uv;vR=position;
-${MORPHADD}`)
+${MORPHADD}
+#ifdef YOKAI
+${YK_SKIN}#endif
+`)
       .replace('#include <project_vertex>',`#include <project_vertex>
 if(aleg>0.){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+aleg*.09*length(modelMatrix[0].xyz)/max(.5,length(mvPosition.xyz))),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);
     s.fragmentShader=`varying vec4 vM;varying vec2 vD;varying vec3 vR;uniform sampler2D uMap;uniform vec4 uFlash,uGlow;uniform float uOp,uDis,uEmb,uRim,kFloor;uniform vec3 uSky,uWarm,kFillC,kRimC;
-`+s.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+`+(yk?YK_FRAG:'')+s.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
     .replace('#include <color_fragment>',`#include <color_fragment>
 float kK=floor(vM.z*255./25.+.5),kEdge=0.;
 #ifdef KCUT
 if(uOp<.995){float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(b>uOp)discard;}
+#ifndef YOKAI
 if(uDis>.001){vec3 h=floor(vR*38.);float g=fract(sin(dot(h,vec3(12.9898,78.233,37.719)))*43758.5453)*.55+vR.y*.25;float q=uDis*1.2-.1;if(g<q)discard;kEdge=smoothstep(.07,0.,g-q);}
 #endif
+#endif
 bool hd=vM.x>.98;
+float ykM=0.,ykE=0.,ykI=0.;
+#ifdef YOKAI
+ykM=ykCut(vR,YOKAI==2||hd||kK==9.||kK==10.,kK==10.||kK==4.,uDis,ykE,ykI);
+if(vYk>.5&&vYk<1.5){float n=ykN(vec3(vD.x*4.+vR.x*9.,vD.y*5.-uYk.x*5.,vR.z*9.));if(n<vD.y*.92-.08||max(uYk.y,uDis)>.45)discard;}
+#endif
 if(kK>7.5||(hd&&kK==2.)){vec4 t=texture2D(uMap,vD);
   float a=clamp((t.a-.5)/max(fwidth(t.a),.001)+.5,0.,1.);if(a<.1)discard;diffuseColor.a*=a;
   diffuseColor.rgb*=t.rgb;}`)
@@ -51,6 +66,26 @@ sun=directionalLights[0].color;
 {float d=dot(N,directionalLights[0].direction)-(skin||fc?-.06:.04),w=max(fwidth(d),.012);lit=smoothstep(-w,w,d);
 
 lit*=hd?mix(.2,1.,smoothstep(.2,.8,getShadowMask())):smoothstep(.35,.65,getShadowMask());}
+#endif
+vec3 glow=vec3(0.);
+#if defined(YOKAI) && YOKAI==1
+{float lu=dot(alb,vec3(.30,.55,.15));
+bool eye=hd&&kK==2.;
+if(vYk>1.5&&vYk<4.5){skin=false;}
+else if(skin||(hd&&!eye&&!hair))alb=vec3(lu)*vec3(.56,.76,.98)+vec3(.010,.020,.034);
+else if(hair)alb=mix(alb,vec3(lu),.55)*vec3(.88,1.0,1.2)+vec3(.006,.012,.020);
+else if(!eye){// pano e ferro de séculos: desbotados, manchados, com azinhavre; frestas que deixam a chama aparecer
+  alb=mix(alb,vec3(lu),.26)*vec3(.86,.94,1.02);float bl=ykN(vR*vec3(18.,9.,18.));alb*=1.-.22*smoothstep(.58,.80,bl);
+  if(metal)alb=mix(alb,vec3(.050,.125,.105),smoothstep(.60,.82,ykN(vR*vec3(34.,15.,34.)+7.))*.42);
+  float fr=abs(ykN(vR*vec3(11.,19.,11.))-.5),mk=smoothstep(.66,.74,ykN(vR*4.3+3.));
+  if(kK!=4.&&vR.y>.8&&vR.y<1.45){alb*=1.-.55*step(fr,.035)*mk;glow+=uYkF*step(fr,.011)*mk*1.25;}}
+if(uRobe.w>0.&&kK==8.){float l2=dot(alb,vec3(.30,.55,.15));alb=mix(alb,uRobe.rgb*(.72+l2*1.5),uRobe.w);
+  if(uYkC.z>4.5&&vR.y<1.40){// a escrita que escorre como tinta molhada
+    vec2 g=vec2(atan(vR.x,vR.z)*13.,vR.y*30.+uYk.x*.55);vec2 c=floor(g),f=fract(g)-.5;float on=step(.45,ykH(vec3(c.x,3.,1.)))*step(.25,ykH(vec3(c,2.)));
+    float tr=max(step(abs(f.y-.18*sin(f.x*7.+c.y)),.09)*step(abs(f.x),.34),step(abs(f.x-.2*(ykH(vec3(c,5.))-.5)),.075)*step(abs(f.y),.36));
+    float drip=step(abs(f.x+.06),.04)*step(.80,ykH(vec3(c.x,floor(vR.y*5.+uYk.x*.3),7.)));
+    alb=mix(alb,vec3(.46,.66,.66),max(tr*on,drip)*.85);glow+=uYkF*max(tr*on,drip)*.10;}}
+${YK_MASK}}
 #endif
 vec3 tint=skin?vec3(.66,.44,.46):hair?vec3(.46,.38,.60):fc?vec3(.82,.70,.74):vec3(.40,.36,.60);
 if(hd){fc=kK==2.;if(fc){tint=vec3(.82,.70,.74);skin=false;}if(skin)tint=vec3(.78,.55,.56);if(hair&&dot(alb,vec3(.3,.55,.15))>.4)tint=vec3(.70,.70,.80);}
@@ -70,28 +105,62 @@ if(!fc){vec3 wn=inverseTransformDirection(N,viewMatrix);float nv=saturate(dot(N,
   col+=kRimC*(alb*.55+.018)*rim*uRim*(skin?.35:.75);
   if(metal){vec3 r=inverseTransformDirection(reflect(-V,N),viewMatrix);float h=smoothstep(.50,.56,r.y)+smoothstep(.05,.10,r.y)*.35;col+=(uSky*.4+uWarm*.6)*alb*h*vM.y*1.4;}}
 col+=alb*vM.w*6.*uEmb;
+#ifdef YOKAI
+{float nv=saturate(dot(N,V));
+col+=glow;
+#if YOKAI==1
+if(hd&&kK==2.&&dot(diffuseColor.rgb,vec3(.3,.55,.15))>.045)col=uYkF*1.35+vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))*1.3);
+col+=uYkF*smoothstep(.52,.86,1.-nv)*.34;
+#else
+// o espírito tem luz própria: nada nele fica escuro, seja qual for a hora
+col=max(col,vec3(.10,.22,.32));col=mix(col,vec3(.50,.80,.98),.22)+vec3(.04,.09,.12)+uYkF*smoothstep(.45,.85,1.-nv)*.8;
+#endif
+col=mix(col,uYkF*.34+vec3(.10,.13,.17),ykM*.85);col=mix(col,vec3(.010,.016,.032),ykI*(1.-ykE))+(uYkF*1.9+.12)*ykE;
+if(uDis<.001&&uYk.w>0.&&vW.z>.5&&vR.z>.04){float g=(abs(fract(vR.y*31.)-.5)*4.-1.)*.012,d=min(abs(vR.x-.012-g),abs(vR.x+.05-g*1.4-(vR.y-1.62)*.6));
+  d=min(d,abs(vR.y-1.63-vR.x*.3-g*.6)+step(vR.x,.0)*.1);if(vR.y>1.82-uYk.w*.34&&d<.0035+.004*uYk.w)col=vec3(1.9,1.5,.9);}
+if(vYk>.5&&vYk<1.5){float h=vD.y;col=mix(uYkF*1.35+.25,uYkF*.75,smoothstep(0.,.75,h));col+=vec3(.55)*smoothstep(.35,0.,h)*smoothstep(.4,.1,abs(vD.x-.5));}}
+#endif
 col+=uGlow.rgb*uGlow.a*(smoothstep(.55,.66,1.-abs(dot(N,V)))*1.3+.05);col=mix(col,uFlash.rgb,uFlash.a*(.14+.78*smoothstep(.45,.55,1.-abs(dot(N,V)))));
+#ifdef YOKAI
+{float lift,a=ykGhost(vR,uDis,lift),f=max(uYk.y,uDis);if(a<.015)discard;
+col=mix(col,uYkF*.40+col*.55+vec3(.22,.28,.32),lift*smoothstep(0.,.25,f)*.8);diffuseColor.a=a;}
+#endif
 outgoingLight=col+vec3(1.6,.42,.12)*kEdge*2.;}
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'kuro-anime3'+(cut.v?'c':'');return m;
+  m.customProgramCacheKey=()=>'kuro-anime3'+(cut.v?'c':'')+(yk?'y'+(yk.alma?2:1):'');
+  if(yk)m.userData.depth=()=>{const d=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,colorWrite:false});d.defines=m.defines;d.userData.U=U;
+    d.onBeforeRender=m.onBeforeRender;d.onBeforeCompile=m.onBeforeCompile;d.customProgramCacheKey=m.customProgramCacheKey;return d;};
+  return m;
 }
 const MORPHGLSL='uniform float uM[7];attribute vec3 m0,m1,m2,m3,m4,m5,m6;\n',MORPHADD='transformed+=(m0*uM[0]+m1*uM[1]+m2*uM[2]+m3*uM[3]+m4*uM[4]+m5*uM[5]+m6*uM[6])*.04;';
 // contorno: a mesma malha (versão leve) um pouco inflada, só as faces de trás, tom escuro da região
-export function outlineMaterial(U){
+export function outlineMaterial(U,yk){
   const W={value:.002};
-  const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide});m.userData.W=W;
+  const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide});m.userData.W=W;if(yk)m.defines={YOKAI:yk.alma?2:1};
   m.onBeforeRender=(r,sc,cam,geo)=>{U.uLineMap.value=geo.userData.tex?geo.userData.tex.map:solid();m.uniformsNeedUpdate=true;};
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:W,uLineMap:U.uLineMap,uM:U.uM});
-    s.vertexShader=MORPHGLSL+'uniform float uW;attribute vec4 aon;attribute vec4 amat;varying vec2 vD;varying float vK;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-vD=uv;vK=floor(amat.z*255./25.+.5);float w=aon.w;${MORPHADD}transformed+=aon.xyz*(w>.02?uW*w:-.0012);`)
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:W,uLineMap:U.uLineMap,uM:U.uM},yk?{uYk:U.uYk,uYkC:U.uYkC,uYkF:U.uYkF,uGh:U.uGh,uRobe:U.uRobe}:{});
+    s.vertexShader=MORPHGLSL+(yk?YK_VERT+'varying vec3 vR;\n':'')+'uniform float uW;attribute vec4 aon;attribute vec4 amat;varying vec2 vD;varying float vK;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+vD=uv;vK=floor(amat.z*255./25.+.5);float w=aon.w;${MORPHADD}transformed+=aon.xyz*(w>.02?uW*w:-.0012);
+#ifdef YOKAI
+vR=position;
+${YK_SKIN}#endif
+`)
       // o casco recua em profundidade (mais no cabelo): o traço fica na silhueta e não fura mechas nem camadas de pano
       .replace('#include <project_vertex>',`#include <project_vertex>
 {float rec=(amat.x>.98&&vK==10.)?.028:.016;vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.+rec*length(modelMatrix[0].xyz)/max(.3,length(mvPosition.xyz))),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);
-    s.fragmentShader='uniform sampler2D uLineMap;varying vec2 vD;varying float vK;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    s.fragmentShader='uniform sampler2D uLineMap;varying vec2 vD;varying float vK;\n'+(yk?'varying vec3 vR;\n'+YK_FRAG:'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 if(vK>7.5){vec4 t=texture2D(uLineMap,vD);if(t.a<.5)discard;diffuseColor.rgb*=t.rgb;}
-diffuseColor.rgb=diffuseColor.rgb*(vK==9.?vec3(.22,.09,.08):vec3(.13,.10,.19))+vec3(.0015,.001,.003);`);};
-  m.customProgramCacheKey=()=>'kuro-linha4';return m;
+diffuseColor.rgb=diffuseColor.rgb*(vK==9.?vec3(.22,.09,.08):vec3(.13,.10,.19))+vec3(.0015,.001,.003);
+#ifdef YOKAI
+{if((vYk>.5&&vYk<1.5)||(vYk>3.5&&vYk<4.5)||(vYk>4.5&&uYk.w>1.5))discard;float e,k,g=ykCut(vR,YOKAI==2||vK==9.||vK==10.,vK==10.||vK==4.,0.,e,k);
+diffuseColor.rgb=mix(diffuseColor.rgb*.6+uYkF*.055,uYkF*.5,max(g,e));
+#if YOKAI==2
+diffuseColor.rgb=uYkF*.55+vec3(.45,.55,.6);
+#endif
+float lift;diffuseColor.a=ykGhost(vR,0.,lift);if(diffuseColor.a<.015)discard;}
+#endif`);};
+  m.customProgramCacheKey=()=>'kuro-linha5'+(yk?'y':'');return m;
 }
 // normais suavizadas (soldando vértices na mesma posição) + largura do contorno por vértice
 export function outlineAttr(geo,ow){

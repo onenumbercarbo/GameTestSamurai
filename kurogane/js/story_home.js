@@ -114,8 +114,8 @@ const ARC={
     ['Consegui. O corte saiu reto.','R:Eu vi.','Então agora vou fazer com a outra mão.']],
   gentil:[
     ['Deixei água na porta do seu quarto. Não é nada. É só que você nunca pede.','R:Obrigado.','Viu? Doeu?'],
-    ['Minha mãe contava que passou por baixo do braço de um guarda. Que ele tremia, e a porta não.','R:Ela está bem?','Morreu velha, no inverno. Reclamando da comida. Foi uma boa morte.'],
-    ['Enterrei os homens da clareira. Sei que voltam com a névoa. Mesmo assim.','R:Fez bem.','Um deles tinha um brinquedo no bolso. Resolvi não contar a ninguém. Contei a você.'],
+    ['Minha mãe contava que passou por baixo do braço de um guarda. Que ele tremia, e a porta não.','R:Ela saiu?','Ficou presa na névoa. Deve estar reclamando da comida de lá. Quero buscá-la.'],
+    ['Juntei as armaduras vazias da clareira e rezei. Sei que a névoa torna a vesti-las. Mesmo assim.','R:Fez bem.','Numa delas havia um brinquedo de madeira, muito velho. Não contei a ninguém. Contei a você.'],
     ['Se um dia você lembrar de tudo e for ruim, a gente ainda janta na mesma hora.','R:E se for muito ruim?','Aí eu capricho no arroz.']]
 };
 const has=t=>s=>s.trait===t,A=(l,c,w)=>[l,c,w];

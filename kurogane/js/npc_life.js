@@ -100,7 +100,7 @@ export function stepPlan(W,n,dt,env){
     enter(n,st,env);}
   if(st.sit&&r.current==='senta'&&n.st>SOBE+.2)r.play('sit',{dur:.01,loop:true});
   n.st+=dt;let done=false;
-  if(st.go){done=stepWalk(W,n,dt,st.go[0],st.go[1],{speed:st.speed||n.who.speed,face:st.face,others:env.others(n),arrive:st.arrive,ghost:st.ghost,acc:st.acc})||n.st>30;}
+  if(st.go){done=stepWalk(W,n,dt,st.go[0],st.go[1],{speed:st.speed||n.who.speed,face:st.face,others:env.others(n),arrive:st.arrive,ghost:st.ghost,acc:st.acc,dec:st.dec})||n.st>30;}
   else{
     solta(n);if(n.vx||n.vz){stepWalk(W,n,dt,n.pos.x,n.pos.z,{semCaptura:1});}else{r.locomotion(0,0);if(st.face!==undefined)turnBody(n,st.face,dt,2.4);}
     if(st.look){const p=st.look();if(p)r.setLook?.(p);}

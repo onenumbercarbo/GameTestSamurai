@@ -4,6 +4,9 @@ import {angleDelta,clamp} from './util.js';
 import {chest,combatState} from './combat.js';
 import {playAlt} from './combat_moves.js';
 import {Foe} from './combat_foe.js';
+import {createCharacter} from './characters.js';
+import {Shizuku} from './boss_shizuku.js';
+import './enemies_alagada.js';
 const V=new THREE.Vector3(),PI=Math.PI;
 
 const ground=(e,x,z)=>V.set(x,e.G.world.heightAt(x,z)+.05,z);
@@ -113,6 +116,45 @@ class Boss extends Foe{
       this.go(dt,f.pos.x,f.pos.z,this.cfg.speed*(this.phase>=2?1.25:1)*(d>7?1.3:1));return;}
     if(d>2.4)this.go(dt,f.pos.x,f.pos.z,this.cfg.speed*.75);else this.move(dt,0,0);
   }
-  onDie(){const G=this.G;this.airY=0;G.projectiles.clear();G.slowmo(.22,1.5);G.cam.shake(1);chest(this,V);G.fx.burst(V,0xffa040,40);G.bus.emit('boss:death',{boss:this});}
+  // fim: a armadura ajoelha, a máscara racha e cai, e o porteiro se ergue de dentro dela, olha as mãos, olha Ren,
+  // faz a reverência e sobe. Roda por fx.tick para não congelar quando o diálogo abre. this.cena = ainda tocando.
+  freeing(){
+    const G=this.G;this.cena=true;this.dissolveAt=9.2;let t=0,pieces=null,man=null,soul=false,shot=null,bowed=false,looked=false,hands=false;
+    const M=new THREE.Vector3(),A=new THREE.Vector3(),H=new THREE.Vector3(),from=new THREE.Vector3(),gy=(x,z)=>G.world.heightAt(x,z);
+    const end=()=>{if(!this.cena)return false;this.cena=false;if(G.cam.shot===shot)G.cam.shot=null;for(const q of pieces||[]){G.scene.remove(q);q.geometry.dispose();q.material.dispose();}if(man){G.scene.remove(man.root);man.dispose();man=null;}return false;};
+    this.endScene=end;
+    G.fx.tick(dt=>{
+      if(!this.cena||this.disposed||G.state==='victory'||G.state==='title')return end();
+      t+=dt;const p=G.player;
+      if(t<1.25&&!pieces)this.rig.crack(Math.max(0,(t-.45)/.75));
+      if(t>.45&&!this.cracked){this.cracked=true;this.sfx('yk_crack');}
+      // enquadramento: entre Ren e a armadura, um pouco de lado
+      if(!shot){const a=p?this.yawTo(p):this.yaw;from.set(Math.sin(a),0,Math.cos(a));M.set(this.pos.x+from.x*1.25,0,this.pos.z+from.z*1.25);M.y=gy(M.x,M.z);
+        const c=a+.62,d=4.3;shot={x:M.x+Math.sin(c)*d,y:M.y+2.3,z:M.z+Math.cos(c)*d,lx:M.x,ly:M.y+1.7,lz:M.z,w:1};}
+      if(t>.3)G.cam.shot=shot;
+      if(t>1.25&&!pieces){this.rig.bonePos('head',H);pieces=this.rig.maskPieces();this.rig.crack(2);
+        pieces.forEach((q,i)=>{const s=i?1:-1;q.userData.v=new THREE.Vector3(from.x*1.1-from.z*s*1.1,2.2,from.z*1.1+from.x*s*1.1);q.userData.s=s;G.scene.add(q);});
+        G.fx.burst(H,0xffe2b0,30);G.fx.sparks(H,14);G.fx.soul(H,this.rig.flame,1.6);this.sfx('posture_break');}
+      for(const q of pieces||[]){const u=q.userData,floor=gy(q.position.x,q.position.z)+.07;if(u.rest)continue;u.v.y-=9*dt;q.position.addScaledVector(u.v,dt);q.rotation.x+=dt*3.2;q.rotation.z+=dt*2.4*u.s;if(q.position.y<floor&&u.v.y<0){q.position.y=floor;u.rest=true;q.rotation.set(-1.45,0,u.s*.5);G.fx.dust(q.position,5);this.sfx('arrow_hit',{pos:q.position,vol:.5});}}
+      if(t>2.1&&!man){man=createCharacter(G,'aldeao',{variant:0,alma:true,scale:1.38});const q=man.mesh.scale;q.set(q.x*1.38,q.y,q.z*1.22);/* 1,35x um homem comum, ombros largos */man.appear(0);G.scene.add(man.root);this.sfx('yk_free',{pos:M});}
+      if(!man)return true;
+      const k=t-2.1,rise=Math.min(1,k/1.5),e=rise*rise*(3-2*rise);
+      // nasce dentro da armadura e avança um passo enquanto sobe
+      A.set(this.pos.x+from.x*.55,gy(this.pos.x,this.pos.z)-.35,this.pos.z+from.z*.55).lerp(M,e);man.root.position.copy(A);man.root.position.y+=Math.sin(rise*Math.PI)*.25;
+      man.root.rotation.y=Math.atan2(from.x,from.z);man.appear(k/1.5);
+      if((this.haloT=(this.haloT||0)-dt)<=0&&k<7.6){this.haloT=.14;H.copy(man.root.position);H.y+=1.35+Math.max(0,k-6.6)*.3;G.fx.halo(H,man.flame,1.2);}
+      shot.ly=man.root.position.y+1.8;
+      if(k>1.5&&!hands){hands=true;man.gesto('maos',2.2);}
+      if(k>3.7&&!looked){looked=true;this.sfx('yk_lament',{pos:M,vol:.6});}
+      if(looked&&!bowed&&p)man.setLook(H.set(p.pos.x,p.pos.y+1.55,p.pos.z));
+      if(k>4.7&&!bowed){bowed=true;man.setLook(null);man.play('bow_greet',{dur:2.2});}
+      if(k>6.6){if(!soul){soul=true;H.copy(man.root.position);H.y+=1.7;G.fx.soul(H,man.flame,2);this.sfx('yk_free',{pos:man.root.position});}man.release((k-6.6)/1.6);man.root.position.y+=Math.max(0,k-6.6)*.55;}
+      man.update(dt);
+      return k>8.3?end():true;
+    });
+  }
+  tickDead(dt){super.tickDead(dt);if(this.cena&&this.deadT>12)this.endScene();}
+  dispose(){this.endScene?.();super.dispose();}
+  onDie(){const G=this.G;if(this.rig.yokai)this.freeing();this.airY=0;G.projectiles.clear();G.slowmo(.22,1.5);G.cam.shake(1);chest(this,V);G.fx.burst(V,0xffa040,40);G.bus.emit('boss:death',{boss:this});}
 }
-export function spawnBoss(G,o){combatState(G);const b=new Boss(G,o);G.enemies.push(b);return b;}
+export function spawnBoss(G,o){combatState(G);const b=o.id==='shizuku'?new Shizuku(G,o):new Boss(G,o);G.enemies.push(b);return b;}

@@ -42,24 +42,24 @@ A.flecha.onHit=(e,a)=>{ // dispara com pequena antecipação do movimento do alv
   G.projectiles.arrow({from:V,dir:D,speed:s,dmg:Math.round(a.dmg*e.power),owner:e,target:e.objective||null});return false;};
 
 export const ENEMY_TYPES={
-  bandido:{drop:[['madeira'],['seda']],name:'Bandido',hp:58,posture:42,radius:.42,height:1.75,speed:4.3,walk:1.4,ring:3.9,flinch:6,parryStun:1.0,cd:[1.4,2.6],echo:3,atk:[A.corte,A.avanco]},
-  lanceiro:{drop:[['ferro'],['madeira']],name:'Lanceiro',hp:68,posture:52,radius:.42,height:1.8,speed:3.7,walk:1.3,ring:4.9,flinch:5,parryStun:1.0,cd:[1.6,2.8],echo:4,block:.4,atk:[A.estocada,A.giro]},
-  arqueiro:{drop:[['madeira'],['seda']],name:'Arqueiro',hp:38,posture:30,radius:.4,height:1.75,speed:4.0,walk:1.3,ring:12,flinch:6,parryStun:1.1,cd:[1.6,2.7],echo:4,ranged:true,atk:[A.flecha,A.faca,A.chute]},
-  bruto:{drop:[['pedra'],['ferro']],name:'Bruto',hp:175,posture:90,radius:.62,height:2.15,speed:3.1,walk:1.1,ring:4.4,flinch:1,poise:1,parryStun:.7,cd:[1.8,3],echo:9,stagger:3.2,atk:[A.esmaga,A.varre,A.trombada]},
-  capitao:{drop:[['ferro',2,3],['seda',2,2]],name:'Capitão',hp:340,posture:125,radius:.48,height:1.95,speed:4.4,walk:1.3,ring:4.3,flinch:3,parryStun:.55,cd:[1.0,2.0],echo:22,block:.5,stagger:3.4,captain:true,atk:[A.cap1,A.capPerf,A.capGiro]}
+  bandido:{drop:[['madeira'],['seda']],name:'Ronin Errante',hp:58,posture:42,radius:.42,height:1.75,speed:4.3,walk:1.4,ring:3.9,flinch:6,parryStun:1.0,cd:[1.4,2.6],echo:3,atk:[A.corte,A.avanco]},
+  lanceiro:{drop:[['ferro'],['madeira']],name:'Lanceiro Pálido',long:'Lanceiro Afogado em Névoa',hp:68,posture:52,radius:.42,height:1.8,speed:3.7,walk:1.3,ring:4.9,flinch:5,parryStun:1.0,cd:[1.6,2.8],echo:4,block:.4,atk:[A.estocada,A.giro]},
+  arqueiro:{drop:[['madeira'],['seda']],name:'Arqueiro sem Olhos',hp:38,posture:30,radius:.4,height:1.75,speed:4.0,walk:1.3,ring:12,flinch:6,parryStun:1.1,cd:[1.6,2.7],echo:4,ranged:true,atk:[A.flecha,A.faca,A.chute]},
+  bruto:{drop:[['pedra'],['ferro']],name:'Oni de Carga',hp:175,posture:90,radius:.62,height:2.15,speed:3.1,walk:1.1,ring:4.4,flinch:1,poise:1,parryStun:.7,cd:[1.8,3],echo:9,stagger:3.2,atk:[A.esmaga,A.varre,A.trombada]},
+  capitao:{drop:[['ferro',2,3],['seda',2,2]],name:'Capitão Esquecido',hp:340,posture:125,radius:.48,height:1.95,speed:4.4,walk:1.3,ring:4.3,flinch:3,parryStun:.55,cd:[1.0,2.0],echo:22,block:.5,stagger:3.4,captain:true,atk:[A.cap1,A.capPerf,A.capGiro]}
 };
-const CAPTAINS=['Capitão Daizo','Capitão Kurobe','Capitão Ishimaru','Capitão Genta','Capitão Oribe','Capitão Hachiro'];
 const AFFIX=[
   {id:'furioso',m:'Furioso',f:'Furiosa',glow:0x5c3408,apply:e=>{e.baseHaste=1.16;e.cdMul=.65;}},
   {id:'blindado',m:'Blindado',f:'Blindada',glow:0x1c3c5c,apply:e=>{e.armor=.7;e.maxPosture*=1.25;}},
   {id:'ardente',m:'Ardente',f:'Ardente',glow:0x5c1a06,apply:e=>{e.ardent=true;}}
 ];
 
-class Enemy extends Foe{
+export const ENEMY_CLASSES={}; // tipos com comportamento próprio (enemies_alagada.js)
+export class Enemy extends Foe{
   constructor(G,o){
     super(G,o,ENEMY_TYPES[o.type]);const c=this.cfg,r=G.combat.rng;this.rnd=()=>r.next();
     this.baseHaste=1;this.cdMul=1;this.glow=null;
-    if(c.captain)this.name=r.pick(CAPTAINS);
+    if(c.captain)r.next(); // mantém a sequência de sorteio das partidas
     if(this.elite){const a=r.pick(AFFIX);this.affix=a.id;this.name+=' '+a.m;this.glow=a.glow;a.apply(this);
       if(G.run?.bell?.elite2){let b=a;while(b===a)b=r.pick(AFFIX);this.affix2=b.id;this.name+=' e '+b.m;b.apply(this);}this.rig.setGlow(a.glow);}
     this.ringK=r.range(-.5,1.1);this.ringT=r.range(1,3);this.tauntT=r.range(3,9);
@@ -75,7 +75,7 @@ class Enemy extends Foe{
     if(this.alert||!this.alive)return;const G=this.G;this.alert=true;this.unaware=false;this.sus=1;this.lostT=0;this.alarmT=0;this.pickFoe();
     this.rig.setGuard(this.type!=='arqueiro');this.rig.vida?.(null);this.rig.gesto?.(null);this.rig.setLook?.(null);this.quirk=null;
     if(!silent&&this.state==='idle')this.rig.moc?.react([-1,0,0],1);
-    if(!silent){this.sfx('alert');chest(this,V,1.15);G.fx.burst(V,0xffd070,5);}
+    if(!silent){this.sfx('alert');this.sfx('yk_lament',{pos:this.pos});chest(this,V,1.15);G.fx.burst(V,0x8fe4ff,5);}
     if(this.state==='idle'||this.state==='search'||this.state==='return')this.set('idle');
     this.cdT=Math.max(this.cdT,silent?.4:.7);
     if(group)for(const e of G.enemies)if(e!==this&&e.alive&&!e.alert&&e.alarmT!==undefined&&dist2(e.pos.x,e.pos.z,this.pos.x,this.pos.z)<15)e.alarmT=.35+this.rnd()*.7;
@@ -262,7 +262,7 @@ function normPatrol(p){if(!Array.isArray(p)||p.length<2)return null;return p.map
 
 export function spawnEnemy(G,o){
   combatState(G);if(!ENEMY_TYPES[o.type])o=Object.assign({},o,{type:'bandido'});
-  const e=new Enemy(G,o);G.enemies.push(e);return e;
+  const e=new (ENEMY_CLASSES[o.type]||Enemy)(G,o);G.enemies.push(e);return e;
 }
 
 // ---------- Coordenação do grupo ----------

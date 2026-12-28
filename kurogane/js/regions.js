@@ -1,0 +1,23 @@
+// Tabela das regiões da província. Só 'pinheiros' está aberta; as outras entram nas próximas partes.
+import {REGIOES,CHEFES,MAPA} from './story_regioes.js';
+const R=(id,o)=>({id,aberta:false,nivel:{hp:1,dmg:1,echo:1},...o,get nome(){return REGIOES[id]?.nome||id;},get desc(){return REGIOES[id]?.desc||'';},get chefeNome(){return CHEFES[o.chefe]||o.chefe;}});
+export const REGIONS=[
+  R('pinheiros',{aberta:true,bioma:'floresta',desbloqueio:null,pos:[.30,.74],chefe:'goro',
+    arena:{nome:'Clareira do Portão de Ferro',time:'entardecer',weather:'nevoa',salt:0x60F0},
+    elenco:{1:['bandido','lanceiro','bandido','arqueiro'],2:['lanceiro','arqueiro','bandido','bandido','lanceiro'],3:['bruto','arqueiro','lanceiro','bandido','lanceiro','arqueiro']},
+    horas:{1:['dia','entardecer','aurora','dia'],2:['dia','entardecer','aurora','noite']},climas:{1:['limpo','limpo','vento','nevoa'],2:['limpo','nevoa','chuva','vento']},
+    recursos:['madeira','pedra','ferro','seda','erva'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
+  R('alagada',{bioma:'alagado',desbloqueio:{chefe:'goro',parte:2},pos:[.72,.62],chefe:'shizuku',arena:null,elenco:{},horas:{},climas:{},recursos:['erva','seda','madeira'],missoes:[],nivel:{hp:1.25,dmg:1.15,echo:1.25}}),
+  R('montanha',{bioma:'neve',desbloqueio:{chefe:'shizuku',parte:3},pos:[.28,.32],chefe:'gemeos',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','pedra'],missoes:[],nivel:{hp:1.5,dmg:1.3,echo:1.5}}),
+  R('castelo',{bioma:'cinzas',desbloqueio:{chefe:'gemeos',parte:4},pos:[.70,.17],chefe:'general',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','seda'],missoes:[],nivel:{hp:1.8,dmg:1.45,echo:1.8}})];
+export const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
+export const ALIAS={vila:'alagada'};// salvamentos antigos
+export const regionId=id=>ALIAS[id]||id;
+export const openRegion=id=>REGION[regionId(id)]?.aberta?REGION[regionId(id)]:REGION.pinheiros;
+export const fillText=(t,v={})=>String(t??'').replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
+export {MAPA};
+// ---- vila que renasce: almas libertas, moradores salvos e chefes vencidos acendem lareiras (começa em 4, de três mil)
+export const HEARTH_MARKS=[10,25,50,90,150,240,360];
+export function hearths(data){const s=data?.stats||{},lit=data?.lit||0;
+  return Math.min(3000,4+Math.floor((s.freed||0)/4)+(s.saved||0)+25*(s.wins||0)+lit);}
+export function hearthLevel(data){const s=data?.stats||{},v=(s.freed||0)+3*(s.saved||0)+50*(s.wins||0)+5*(data?.lit||0);let n=0;for(const m of HEARTH_MARKS)if(v>=m)n++;return n;}

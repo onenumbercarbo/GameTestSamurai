@@ -16,3 +16,9 @@
 @keyframes cut-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (orientation:portrait){.cut{--bar:11vh}.cut-cap{padding-bottom:calc(5vh + var(--sb))}}
 @media (prefers-reduced-motion:reduce){.cut-cap.in,.cut-big.in{animation:none}}
+/* título no último plano */
+.cut-title{position:absolute;left:0;right:0;top:calc(var(--bar) + var(--st) + 7vh);display:grid;justify-items:center;text-align:center;pointer-events:none;font-family:'Shippori Mincho','Noto Serif CJK JP',serif;text-shadow:0 2px 24px #000c,0 1px 3px #000a;animation:cut-in 1.4s ease-out both}
+.cut-title span{font:500 clamp(20px,6vmin,34px)/1.1 inherit}
+.cut-title b{font:800 clamp(48px,15vmin,104px)/1 'Shippori Mincho','Noto Serif CJK JP',serif;letter-spacing:-.02em}
+.cut-title i{width:88px;height:3px;margin-top:8px;background:#c4402c}
+@media (prefers-reduced-motion:reduce){.cut-title{animation:none}}

@@ -6,13 +6,13 @@ const mem=new Map(),pick=(k,a)=>{let i=(Math.random()*a.length)|0;if(a.length>1&
 export const REQ_TEXT={
   r_abater:['Minha tia vende tofu do outro lado da mata. Há um mês ninguém come tofu.','Chegou tofu. Está horrível. Todo mundo repetiu.'],
   r_bruto:['Os grandes sentam na ponte e cobram passagem. A ponte já está pedindo socorro.','A ponte parou de gemer. Obrigado em nome dela.'],
-  r_arqueiro:['Lavar roupa no riacho virou esporte. Tem gente atirando das pedras.','Hoje a roupa secou sem furo. Quase estranhei.'],
+  r_arqueiro:['Arqueiros sem olhos atiram das pedras. Acertam mesmo assim, o que é uma falta de educação.','Hoje a roupa secou sem furo. Quase estranhei.'],
   r_aparar:['Do quintal dá para ouvir quando você apara. É o único sino afinado por aqui.','Ouvi todos. Errou o tempo no terceiro, mas ficou bonito.'],
   r_combo:['Você luta sempre igual. O boneco do dojo já sabe a sua próxima frase.','Mudou a conversa. O boneco ficou sem resposta.'],
   r_final:['Deixar inimigo de joelhos na estrada é deixar serviço pela metade.','Serviço inteiro. A estrada agradece.'],
   r_resgate:['Vi uma lanterna piscando no vale. Três vezes, pausa, três vezes. Isso é gente.','A lanterna parou de piscar. Está aqui, na varanda, acesa normal.'],
   r_defesa:['O altar da encosta ainda tem óleo. Alguém sobe toda noite para apagar. Suba antes.','Acesa. Dá para ver daqui. Para quem pode ver, claro.'],
-  r_caca:['Tem um capitão dando nome novo às nossas estradas. Quero os nomes velhos.','A Rua do Poço voltou a ser Rua do Poço. Falta o poço.'],
+  r_caca:['Um Capitão Esquecido anda rebatizando estrada com nome de cem anos atrás. Quero os nossos.','A Rua do Poço voltou a ser Rua do Poço. Falta o poço.'],
   r_madeira:['O inverno vem, e a pilha de lenha virou só o lugar da pilha de lenha.','Empilhei por tamanho. Depois por cheiro. Fiquei com o cheiro.'],
   r_erva:['O pote de remédio está no fim, e aqui todo mundo se machuca com muita dedicação.','Pote cheio. Agora ninguém se corte só para experimentar.'],
   r_cozinhar:['Fogão apagado faz a casa parecer visita. Cozinhe alguma coisa. Qualquer coisa.','Vieram três vizinhos por causa do cheiro. Eu nem sabia que tínhamos três vizinhos.'],
@@ -65,7 +65,7 @@ export const BELL_TEXT=[
   ['Sete. Os capitães escolheram sucessores. Até do lado de lá alguém ensina alguém.'],
   ['Oito. Ele acorda em brasa. Não é fúria, é pressa.','R:Pressa de quê?','De ouvir você dizer quem foi.'],
   ['Nove. O bronze está quente ao toque. Cheira a cabelo queimado e a madeira de escada.','R:Eu conheço esse cheiro.','Eu sei. Eu estava dois degraus acima.'],
-  ['Dez. Rachou. Ouça, tem uma voz dentro da rachadura.','R:“Abra. São nossos.”','Agora você sabe quem toca. Vá até ele. Desta vez, diga alto.']];
+  ['Dez. Rachou. Ouça, tem uma voz dentro da rachadura.','R:“Abra. São nossos.” Eu conheço essa voz.','Conhece. Ainda não diga o nome. Há um lugar para isso, e o chão de lá é só cinza.']];
 /** Conversa ao liberar ou escolher a Badalada n (0 a 10). */
 export const bellLine=(G,n)=>L('Tae',...(BELL_TEXT[n|0]||BELL_TEXT[0]));
 
@@ -76,7 +76,7 @@ export const altarLine=G=>L('Tae',...(G?.meta?.data?.said?.casa_altar?[pick('alt
 
 /* ---- Gorō conforme a Badalada e a história com ele ---- */
 const K=(...t)=>L('Gorō',...t);
-const GORO_B=[null,['Mais uma badalada. Você também não consegue dormir.'],['Trouxe os mortos zangados com você. Eles fazem fila. Boa gente.'],['Ouço muitos passos. Só os seus hesitam.'],['Lembrei de uma coisa que eu sabia fazer. Olhe bem. É rápido.'],['Cinco vezes o sino. Na quinta, naquela noite, eu já estava com a mão na tranca.'],['Você está com sede. Eu também estive. Ninguém trouxe água ao portão.'],['Ensinei um rapaz a segurar esta clava. Ele a segura melhor que eu. Hoje ele não veio.'],['Está quente aqui dentro. Não apague ainda.'],['Diga logo o nome.','R:Que nome?','O de quem mandou abrir.'],['Rachou. Eu ouvi daqui.','R:Fui eu, Gorō. A voz era minha.','Eu sei. Eu só queria que você viesse dizer.','Agora me ajude a fechar isto direito. Sem dó.']];
+const GORO_B=[null,['Mais uma badalada. Você também não consegue dormir.'],['Trouxe os mortos zangados com você. Eles fazem fila. Boa gente.'],['Ouço muitos passos. Só os seus hesitam.'],['Lembrei de uma coisa que eu sabia fazer. Olhe bem. É rápido.'],['Cinco vezes o sino. Na quinta, naquela noite, eu já estava com a mão na tranca.'],['Você está com sede. Eu também estive. Ninguém trouxe água ao portão.'],['Ensinei um rapaz a segurar esta clava. Ele a segura melhor que eu. Hoje ele não veio.'],['Está quente aqui dentro. Não apague ainda.'],['Diga logo o nome.','R:Que nome?','O de quem mandou abrir.'],['Rachou. Eu ouvi daqui.','R:Gorō, aquela voz...','Ainda não. Diga diante de quem precisa ouvir.','Agora me ajude a sair daqui. Sem dó.']];
 const GORO_BACK=[['Outra vez você. O portão cai, o portão levanta.','R:E a gente se cumprimenta.'],['Seus passos mudaram. Tem alguém ensinando você a pisar?','R:Tem alguém aprendendo comigo.'],['Contei as pedras da clareira enquanto esperava. Falta uma. Está no seu sapato.'],['Hoje sonhei que era porta de casa. Rangia. Foi bom.']];
 /** Abertura da luta: na primeira vez vale a história inteira; depois, falas curtas que mudam com a Badalada. */
 export function goroIntro(G,first){try{const s=G?.meta?.data?.stats,n=G?.run?.bell?.n|0,said=G?.meta?.data?.said;if(!s||!(s.bossSeen>0))return first;
@@ -85,7 +85,7 @@ export function goroIntro(G,first){try{const s=G?.meta?.data?.stats,n=G?.run?.be
   return n>=10?K('De novo a voz verdadeira. Gosto mais dela.'):K(...pick('gb',GORO_BACK));}catch(e){return first;}}
 const GORO_END=[['Bem fechado.','R:Bem fechado.','Até a aurora, então.'],['Assim o peso quase some.'],['Leve uma lasca. Portão velho dá boa dobradiça.'],['Shizuku perguntou por você. Diga que o último nome ainda está molhado.']];
 export function goroOutro(G,first){try{const s=G?.meta?.data?.stats,n=G?.run?.bell?.n|0,said=G?.meta?.data?.said;if(!s||!(s.wins>0))return first;
-  if(n>=10&&said&&!said.goro_fim10){said.goro_fim10=1;return[...K('Você disse alto. Diante de todo mundo que ficou.','R:Metade deles estava viva por causa daquela porta.','E a outra metade, morta. As duas coisas cabem num portão. Eu testei.'),...L('Tae','O sino rachou e continua tocando. Acho que ele só queria companhia.')];}
+  if(n>=10&&said&&!said.goro_fim10){said.goro_fim10=1;return[...K('Você quase disse. Vi a sua boca.','R:Metade deles estava viva por causa daquela porta.','E a outra metade, presa. As duas coisas cabem num portão. Eu testei.'),...L('Tae','Guarde o resto para o castelo. O sino rachou e continua tocando.')];}
   return K(...pick('ge',GORO_END));}catch(e){return first;}}
 
 /* ---- novidades da casa que Tae conta uma única vez (id, condição, falas) ---- */
@@ -139,7 +139,7 @@ export const CHRON2=[
   ['lugar','Um lugar à mesa','Tae põe sempre um prato a mais, na ponta, virado para a porta. Perguntaram de quem era. “De quem abrir”, ela disse, e serviu o arroz.','Reerga a cozinha.',{cozinha:1}],
   ['quadro','Papéis do quadro','Entre os pedidos há um sem assinatura, em letra de criança: “Se achar o moço da porta diz que eu aprendi a ler”. Ninguém riscou esse ainda.','Conclua 6 pedidos.',{pedidos:6}],
   ['gato','O gato do Santuário','Há um gato em todas as pinturas do Santuário, sempre no mesmo degrau. O pintor jurava que não era ele quem o pintava.','Receba o gato em casa.',{gato:1}],
-  ['bronze','Nota do fundidor','“O sino foi fundido com as trancas velhas do portão, a pedido do General. Disse que assim, toda vez que tocasse, alguém se lembraria de fechar.”','Libere a 3ª Badalada.',{badalada:3}],
-  ['silencio','O General sem rosto','Na manhã seguinte ao cerco, o General leu os dois nomes possíveis no relatório e riscou ambos. Depois mandou que ninguém mais dissesse o dele.','Libere a 6ª Badalada.',{badalada:6}],
+  ['bronze','Nota do fundidor','“O sino foi fundido a pedido do primeiro guardião de Kurogane. Disse que assim, toda vez que tocasse, alguém se lembraria dele.” O nome está raspado.','Libere a 3ª Badalada.',{badalada:3}],
+  ['silencio','O General sem Rosto','Há uma estátua sem face no caminho do castelo. Foi o primeiro a guardar Kurogane. Ninguém varreu aos seus pés por trezentos anos.','Libere a 6ª Badalada.',{badalada:6}],
   ['partido','O Sino Partido','A rachadura começa do lado de dentro. O bronze guardou a voz enquanto pôde. Quem encosta o ouvido escuta um moço respirar fundo e, em seguida, decidir.','Libere a 10ª Badalada.',{badalada:10}]
 ];

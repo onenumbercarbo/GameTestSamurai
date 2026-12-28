@@ -51,6 +51,7 @@ export function addCorpo(b,c,tint,shape,extra){
 // depois de Builder.build(): atributo de piscar e texturas (o material lê de geometry.userData.tex)
 export function finishCorpo(geo,b){
   if(!b.tex)return;const n=geo.attributes.position.count,q=new Int8Array(n*3);
+  if(b.yk){const y=new Uint8Array(n);for(const i in b.yv||[])y[i]=b.yv[i];const at=new THREE.BufferAttribute(y,1,false);geo.setAttribute('ayk',at);geo.userData.low.setAttribute('ayk',at);}
   if(b.anime){// expressões (deslocamentos) e contorno; nada de piscar antigo
     for(let m=0;m<7;m++){const a=new Int8Array(n*3),src=b.morph?.[m]||[];for(let i=0;i<src.length;i++)a[i]=src[i]||0;const at=new THREE.BufferAttribute(a,3,true);geo.setAttribute('m'+m,at);geo.userData.low.setAttribute('m'+m,at);}
     geo.userData.tex=geo.userData.low.userData.tex=b.tex;outlineAttr(geo,b.ow||[]);geo.userData.anime=geo.userData.low.userData.anime=1;return;}for(let i=0;i<b.blink.length;i++)q[i]=b.blink[i]||0;

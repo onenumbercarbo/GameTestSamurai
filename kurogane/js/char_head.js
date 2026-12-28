@@ -4,6 +4,7 @@ export const HEADS=['ren','aluno0','aluno1','aluno2','aluno3','bandido','tae','a
 export const MORPHS=['close','angry','sorrow','a','fun','mangry','joy'];
 export const MSCALE=.04;
 const raw=new Map();
+import {MASKCOL,MASKOVAL,MASKY} from './char_yokai.js';
 const b64=(s,T)=>{const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return T?new T(u.buffer):u;};
 export async function loadHead(n,L){
   const d=(await import(`./assets/head_${n}.js`)).default,map=await L.loadAsync(new URL(`../assets/tex/head_${n}.webp`,import.meta.url).href);
@@ -31,11 +32,30 @@ export function appendHead(b,n,shape,tint,uv){
     b.ow[base+i]=a.ow[i]/127;
     for(let m=0;m<MORPHS.length;m++)for(let c=0;c<3;c++)M[m][(base+i)*3+c]=a.morph[m][i*3+c];
   }
-  for(const v of a.op)b.ix.push(v+base);for(const v of a.tr)b.ix.push(v+base);
+  const R=a.parts,mk=b.yk?maskTris(b,a,base,b.yk):null;
+  const put=(L,x,y,z)=>{if(!mk){L.push(x+base,y+base,z+base);return;}const t=mk(x,y,z,L===b.lx);if(t)L.push(...t);};
+  for(const src of[a.op,a.tr])for(let i=0;i<src.length;i+=3)put(b.ix,src[i],src[i+1],src[i+2]);
   // de longe (e no contorno): sem boca e cílios, cabelo com metade dos anéis, olhos só com esclera e íris
-  const R=a.parts;
   for(const[src,list]of[[a.op,['skin','white']],[a.tr,['iris']],[a.ln,['hairline']]])for(let i=0;i<src.length;i+=3){
-    const v=src[i];if(list.some(k=>R[k]&&v>=R[k][0]&&v<R[k][1])||(list[0]==='hairline'&&a.kind[v]===10))for(let j=0;j<3;j++)b.lx.push(src[i+j]+base);}
+    const v=src[i];if(list.some(k=>R[k]&&v>=R[k][0]&&v<R[k][1])||(list[0]==='hairline'&&a.kind[v]===10))put(b.lx,src[i],src[i+1],src[i+2]);}
+}
+// máscara de yokai: cópia da pele do rosto em duas camadas (fundo escuro = espessura; frente afastada 13 mm).
+// O contorno oval, as lascas e a borda são recortados no material; a pele continua por baixo e aparece em volta.
+function maskTris(b,a,base,st){
+  const blind=st.mask===3,O=MASKOVAL[st.mask];if(!O&&!blind)return null;
+  const R=a.parts,part=v=>{for(const k in R)if(v>=R[k][0]&&v<R[k][1])return k;return'';},col=MASKCOL[st.mask],front=new Map(),back=new Map();
+  const q=v=>{const i=(base+v)*3,x=b.p[i],y=b.p[i+1],z=b.p[i+2];if(z<.02)return 9;if(st.mask===1&&x*st.side<-.012)return 9;return Math.hypot(x/O[0],(y-MASKY)/O[1]);};
+  const copy=(map,v,off,dz,k)=>{let n=map.get(v);if(n!==undefined)return n;n=b.p.length/3;map.set(v,n);const o=base+v;
+    const nx=b.n[o*3],ny=b.n[o*3+1],nz=b.n[o*3+2];b.p.push(b.p[o*3]+nx*off,b.p[o*3+1]+ny*off,b.p[o*3+2]+nz*off+dz);b.n.push(nx,ny,nz);b.uv.push(b.uv[o*2],b.uv[o*2+1]);b.c.push(col[0],col[1],col[2]);b.m.push(1,0,0,0);
+    for(let j=0;j<4;j++){b.si.push(b.si[o*4+j]);b.sw.push(b.sw[o*4+j]);}b.ow[n]=k===2||k===5?.8:0;(b.yv||(b.yv=[]))[n]=k;return n;};
+  return(x,y,z,far)=>{const k=part(x),same=[x+base,y+base,z+base];
+    if(blind)return k==='white'||k==='iris'||k==='lash'||k==='line'||k==='brow'?null:same;
+    const Q=[q(x),q(y),q(z)],mid=(Q[0]+Q[1]+Q[2])/3;
+    if(k==='brow'||k==='lash'||k==='line'||k==='mouth')return mid<1.02?null:same;
+    if(k!=='skin')return same;
+    const out=Math.max(...Q)<.84?[]:[...same];
+    if(Math.min(...Q)<1.08){{const f=st.mask===5?5:2;out.push(copy(front,x,.007,.006,f),copy(front,y,.007,.006,f),copy(front,z,.007,.006,f));}if(!far)out.push(copy(back,x,.004,.001,4),copy(back,y,.004,.001,4),copy(back,z,.004,.001,4));}
+    return out;};
 }
 // expressões: piscar, atenção em luta, esforço no golpe, dor, sorriso e fala
 export function faceControl(mat){

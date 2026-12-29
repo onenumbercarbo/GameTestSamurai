@@ -97,12 +97,12 @@ export function createAcao(J,style,legIK){
       hp.x+=(J[0][0]+sw*.022-hp.x)*wOld;hp.y+=(J[0][1]-.06-Math.abs(sw)*.008+C.ground-hp.y)*wOld;hp.z+=(J[0][2]-.035-hp.z)*wOld;}
     if(wGu>.01){const br=Math.sin(tm*1.9)*.004,set=(i,x,y,z)=>{eu(x,y,z,qa);loc[i].slerp(qa,wGu);};set(0,.04,-.32,0);
       hp.x+=(J[0][0]-hp.x)*wGu;hp.y+=(J[0][1]-.115+br+C.ground-hp.y)*wGu;hp.z+=(J[0][2]-.01-hp.z)*wGu;}
-    if(wIdle>.01){const a=Math.sin(tm*.9),b=Math.sin(tm*1.75);hp.x+=a*.034*wIdle;hp.y-=(.012+.008*a*a)*wIdle;
-      eu(0,0,-a*.035*wIdle,qa);loc[0].multiply(qa);qb.copy(qa).invert();loc[1].multiply(qb);
-      eu(-b*.030*wIdle,0,0,qa);loc[2].multiply(qa);eu(0,0,b*.035*wIdle,qa);loc[5].multiply(qa);qa.invert();loc[9].multiply(qa);}
+    if(wIdle>.01){const ren=style==='ren',a=Math.sin(tm*(ren?.55:.9)),b=Math.sin(tm*(ren?1.15:1.75));hp.x+=a*(ren?.005:.034)*wIdle;hp.y-=(ren?.004:.012+.008*a*a)*wIdle;
+      eu(0,0,-a*(ren?.006:.035)*wIdle,qa);loc[0].multiply(qa);qb.copy(qa).invert();loc[1].multiply(qb);
+      eu(-b*(ren?.010:.030)*wIdle,0,0,qa);loc[2].multiply(qa);eu(0,0,b*(ren?.008:.035)*wIdle,qa);loc[5].multiply(qa);qa.invert();loc[9].multiply(qa);}
   }
   // cabeça erguida olhando o horizonte (depois da cinemática direta)
-  function cabeca(C,jp,jq,w){if(w<.01)return;eu(0,0,1,qc);v1.set(0,0,1).applyQuaternion(jq[2]);const yaw=Math.atan2(v1.x,v1.z)*.4+Math.sin(tm*.23)*.28+Math.sin(tm*.57)*.07+(C.look||0)*.6;
+  function cabeca(C,jp,jq,w){if(w<.01)return;eu(0,0,1,qc);v1.set(0,0,1).applyQuaternion(jq[2]);const ren=style==='ren',yaw=Math.atan2(v1.x,v1.z)*(ren?.25:.4)+Math.sin(tm*.23)*(ren?.06:.28)+Math.sin(tm*.57)*(ren?.018:.07)+(C.look||0)*.6;
     for(const[i,k]of[[3,.5],[4,1]]){eu(i===3?.04:-.02,yaw*k,0,qa);qb.copy(jq[i]).slerp(qa,w*(i===4?1:.6));qc.copy(jq[i]).invert().premultiply(qb);rotSub(i,qc,jp,jq);}}
   function bracosIdoso(C,jp,jq,w){if(w<.01)return;const h=jp[0],sp=clamp(Math.hypot(C.vx,C.vz)*2),sw=Math.sin(tm*PI/.34)*sp;
     tg.set(.02,.10,-.108).applyQuaternion(jq[0]).add(h);/* punho a ~3 cm da lombar da malha */pole.set(-1,-.1,-.45);armIK(10,jp,jq,tg,pole,w);

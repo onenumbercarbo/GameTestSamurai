@@ -201,11 +201,11 @@ export function createCharacter(G,kind,opt={}){
     // inércia do tronco: arranca inclinado, freia para trás, deita na curva
     {const az=clamp(sZ.v,-28,28),ax=clamp(sX.v,-28,28);sd(sLean,az*.0135,15,dt);sd(sRoll,-ax*.0095-clamp(turn*sp*.010,-.14,.14),15,dt);const k=clip&&!clip.upper?.35:1;A[I.hr]+=sLean.x*.45*k;A[I.s]+=sLean.x*.75*k;A[I.hr+2]+=sRoll.x*.7*k;A[I.s+2]+=sRoll.x*.5*k;A[I.h+1]-=Math.min(.05,Math.abs(sLean.x)*.16)*k;}
     // postura de combate viva: o peso troca de pé e a arma respira
-    {const g=(1-mv)*(M.weapon==='none'?0:can?as:guardOn||armT>0?1:.35),b=Math.sin(t*3.3);A[I.h]+=Math.sin(t*1.65)*.016*g;A[I.h+1]+=(b*b*.5-.5)*.018*g;A[I.hr+1]+=Math.sin(t*1.65+.5)*.035*g;A[I.s+1]-=Math.sin(t*1.65+.2)*.045*g;A[I.R+1]+=Math.sin(t*3.3-.7)*.007*g;A[I.R+2]+=Math.sin(t*1.65-.4)*.010*g;}
+    {const g=(1-mv)*(M.weapon==='none'?0:can?as:guardOn||armT>0?1:.35)*(isRen?.22:1),b=Math.sin(t*3.3);A[I.h]+=Math.sin(t*1.65)*.016*g;A[I.h+1]+=(b*b*.5-.5)*.018*g;A[I.hr+1]+=Math.sin(t*1.65+.5)*.035*g;A[I.s+1]-=Math.sin(t*1.65+.2)*.045*g;A[I.R+1]+=Math.sin(t*3.3-.7)*.007*g;A[I.R+2]+=Math.sin(t*1.65-.4)*.010*g;}
     // respiração
-    const br=Math.sin(t*1.7);A[I.s]+=br*.012*(1-run);A[I.h+1]+=br*.0028*(1-mv);A[I.h]+=Math.sin(t*.7)*.008*(1-mv);A[I.R+1]+=br*.004;A[I.L+1]+=br*.004;
+    const br=Math.sin(t*(isRen?1.25:1.7));A[I.s]+=br*(isRen?.007:.012)*(1-run);A[I.h+1]+=br*(isRen?.0015:.0028)*(1-mv);A[I.h]+=Math.sin(t*.7)*(isRen?.0015:.008)*(1-mv);A[I.R+1]+=br*(isRen?.002:.004);A[I.L+1]+=br*(isRen?.002:.004);
     // repouso: o peso troca de perna de tempos em tempos
-    {const k=(1-mv)*(clip?0:1)*(can?1-as:armT>0?0:1),sh=arms.shift(dt)*k;A[I.h]+=sh*.022;A[I.hr+2]-=sh*.028;A[I.s+2]+=sh*.022;}
+    {const k=(1-mv)*(clip?0:1)*(can?1-as:armT>0?0:1)*(isRen?.22:1),sh=arms.shift(dt)*k;A[I.h]+=sh*.022;A[I.hr+2]-=sh*.028;A[I.s+2]+=sh*.022;}
     // balanço dos braços livres
     const sw=Math.cos(TAU*(phase-.08))*mv;const freeR=(can?1-as*(cls==='bow'?0:1):(cls==='none'||cls==='bow')?1:.22);const swA=.13+.17*run;A[I.R]+=freeR*mv*.035*run;A[I.R+2]+=freeR*sw*swA*fz+freeR*run*.09;A[I.R+1]+=freeR*(run*.17+Math.max(0,sw)*(.05+.14*run));
     const freeL=(A[I.lg]>.5||cls==='staff')?0:cls==='bow'?.4:1;A[I.L]-=freeL*mv*.02*run;A[I.L+2]+=freeL*(-sw*swA*fz+run*.09);A[I.L+1]+=freeL*(run*.17+Math.max(0,-sw)*(.05+.14*run));if(as>.5&&isRen){A[I.R+2]+=sw*.05;}

@@ -31,7 +31,7 @@ function norm(p){for(let k=0;k<NB*4;k+=4){const l=Math.hypot(p[k],p[k+1],p[k+2],
 const RUNG={walk:1.4,walkF:1.3,walkO:.55,walkB:1.2,jog:2.8,run:4.7,sprint:7.2};
 // ---------- estilos ----------
 const BASE={idle:['idle','idle2'],ladder:['walk','jog','run','sprint'],back:'back',left:'sideA',right:'sideB',stance:'stance'};
-const STYLES={ren:BASE,
+const STYLES={ren:{...BASE,idle:['idle']},
   woman:{...BASE,idle:['idleF'],ladder:['walkF','jog','run']},
   old:{...BASE,idle:['idleO'],ladder:['walkO','walk']},
   bandit:{...BASE,idle:['idleB','idle2'],ladder:['walkB','jog','run'],stance:'idleB'},
@@ -84,7 +84,7 @@ export function createMocap(kind,variant,M,J){
     // parado
     tIdle+=dt;if((idleNext-=dt)<=0&&st.idle.length>1&&mvw<.05){idleNext=9+Math.random()*9;idleI=(idleI+1)%st.idle.length;swapKey();}
     let first=true;const ic=getClip(act==='preso'?'sentar':act==='olhar'||act==='apoiar'?'pesar':act&&act!=='carregar'?act:armed>.5?st.stance:st.idle[idleI]);let cl=3,cr=3;
-    if(mvw<.999){sample(ic,(act?actT:tIdle)/ic.dur,tmp);acc(tgt,tmp,1-mvw,true);first=false;}
+    if(mvw<.999){const idDur=kind==='ren'&&!act?ic.dur*(armed>.5?1.6:1.25):ic.dur;sample(ic,(act?actT:tIdle)/idDur,tmp);if(kind==='ren'&&!act){tmp[H0]*=.22;tmp[H0+2]*=.22;const my=armed>.5?1.088:1.123;tmp[H0+1]=my+(tmp[H0+1]-my)*.3;}acc(tgt,tmp,1-mvw,true);first=false;}
     if(mvw>.001){let top=0,ct=3;const put=(c,w)=>{if(w<.005)return;const f=sample(c,phase,tmp);acc(tgt,tmp,w*mvw/sum,first);first=false;if(w>top){top=w;ct=f;}};
       put(A,wf*(1-k));put(C,wf*k);put(Bk,wb);put(Lf,wl);put(Rt,wr);if(mvw>.5){cl=ct&1;cr=ct&2;}}
     norm(tgt);ctL=cl&1;ctR=cr&3?1:0;

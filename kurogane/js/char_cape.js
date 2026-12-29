@@ -58,17 +58,17 @@ export function createCape(J,c,S){
     dt=Math.max(dt,0);
     if(dt>0){
       va.subVectors(anchor,lastAnchor).divideScalar(dt);if(va.lengthSq()>144)va.setLength(12);
-      const air=storm?2.6:.45;wind.set((Math.sin(t*.7)*.5+.8)*air,0,Math.sin(t*.47+2)*.6*air);
+      const air=storm?2.6:.22;wind.set((Math.sin(t*.7)*.5+.8)*air,0,Math.sin(t*.47+2)*.6*air);
       const fs=smooth(.3,6,speed),ns=dt>.024?2:1,h=dt/ns;
       for(let s=1;s<=ns;s++){
         // ombros: interpolados dentro do quadro
         for(let i=0;i<cols;i++){const a=id(i,0);w.copy(rest[a]).sub(cb).applyQuaternion(chq).add(jp[B.chest]).applyMatrix4(wM);O[a].copy(P[a]);P[a].copy(w);if(s<ns)P[a].addScaledVector(va,-dt*(1-s/ns));}
-        const damp=Math.exp(-(lying?14:3.2)*h),drag=1-Math.exp(-1.35*h);
+        const damp=Math.exp(-(lying?14:3.6)*h),drag=1-Math.exp(-1.35*h);
         for(let i=0;i<cols;i++)for(let k=1;k<rows;k++){const a=id(i,k),p=P[a],o=O[a],f=k/(rows-1);
           v.subVectors(p,o).divideScalar(hp);v.sub(va).multiplyScalar(damp).add(va);
           v.x+=(wind.x-v.x)*drag;v.y+=(wind.y-v.y)*drag*.4;v.z+=(wind.z-v.z)*drag;
           // ondulação que desce pelo pano, proporcional à corrida
-          const rip=(Math.sin(t*8.2-k*1.45+i*.85)+.4*Math.sin(t*12.7-k*2.2+i*2.3))*f*(.25+3.6*fs)*S;
+          const rip=(Math.sin(t*8.2-k*1.45+i*.85)+.4*Math.sin(t*12.7-k*2.2+i*2.3))*f*((storm?.85:.06)+3.6*fs)*S;
           v.addScaledVector(d.set(0,.35,1).applyQuaternion(chq).applyQuaternion(c2.rootQ),-rip*h);
           v.y-=9.8*S*h;
           o.copy(p);p.addScaledVector(v,h);

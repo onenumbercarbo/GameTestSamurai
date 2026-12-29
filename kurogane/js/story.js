@@ -1,3 +1,4 @@
+import {CRONICAS_ALAGADA,SHIZUKU,REGISTRO} from './story_alagada.js';
 // História de Névoa de Kurogane. Uma linha é {who,text}; linhas condicionais levam também when(s,G), p (prioridade), once e id.
 // s = números acumulados do jogador (G.meta.data.stats).
 import {goroIntro,goroOutro,CHRON2} from './story_2b.js';
@@ -181,3 +182,8 @@ export function pickLine(G,group){
 }
 
 export * from './story_home.js';
+
+// ---- Vila Alagada (textos em story_alagada.js)
+for(const c of CRONICAS_ALAGADA)CHRONICLES.push(C(c.id,c.title,c.text,c.hint,c.need));
+Object.defineProperty(BOSS_INTRO,'shizuku',{enumerable:true,get:()=>(globalThis.__G?.meta?.data?.stats?.shizukuWins?SHIZUKU.revanche:SHIZUKU.antes)});
+Object.defineProperty(BOSS_OUTRO,'shizuku',{enumerable:true,get:()=>[...SHIZUKU.libertacao,...REGISTRO.linhas.map((t,i)=>({who:REGISTRO.titulo,text:i===REGISTRO.linhas.length-1?t+' ______':t})),REGISTRO.nota]});

@@ -1,4 +1,4 @@
-// Tabela das regiões da província. Só 'pinheiros' está aberta; as outras entram nas próximas partes.
+// Tabela das regiões da província. 'aberta' = já existe no jogo; 'isOpen' diz se este jogador já pode ir.
 import {REGIOES,CHEFES,MAPA} from './story_regioes.js';
 const R=(id,o)=>({id,aberta:false,nivel:{hp:1,dmg:1,echo:1},...o,get nome(){return REGIOES[id]?.nome||id;},get desc(){return REGIOES[id]?.desc||'';},get chefeNome(){return CHEFES[o.chefe]||o.chefe;}});
 export const REGIONS=[
@@ -7,13 +7,22 @@ export const REGIONS=[
     elenco:{1:['bandido','lanceiro','bandido','arqueiro'],2:['lanceiro','arqueiro','bandido','bandido','lanceiro'],3:['bruto','arqueiro','lanceiro','bandido','lanceiro','arqueiro']},
     horas:{1:['dia','entardecer','aurora','dia'],2:['dia','entardecer','aurora','noite']},climas:{1:['limpo','limpo','vento','nevoa'],2:['limpo','nevoa','chuva','vento']},
     recursos:['madeira','pedra','ferro','seda','erva'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
-  R('alagada',{bioma:'alagado',desbloqueio:{chefe:'goro',parte:2},pos:[.72,.62],chefe:'shizuku',arena:null,elenco:{},horas:{},climas:{},recursos:['erva','seda','madeira'],missoes:[],nivel:{hp:1.25,dmg:1.15,echo:1.25}}),
+  R('alagada',{aberta:true,bioma:'alagado',desbloqueio:{chefe:'goro',regiao:'pinheiros',parte:2},pos:[.72,.62],chefe:'shizuku',nivel:{hp:1.4,dmg:1.6,echo:1.25},
+    arena:{nome:'Praça dos Nomes',sub:'Quem anota os nomes',time:'noite',weather:'limpo',salt:0x5112},
+    elenco:{1:['bandido','afogada','lanceiro','arqueiro'],2:['afogada','arqueiro','bandido','barqueiro','lanceiro'],3:['barqueiro','arqueiro','afogada','bandido','lanceiro','arqueiro']},
+    // ondas e reforços usam os tipos da encosta: aqui parte deles dá lugar aos do fundo (tipo: [vira, chance, máximo vivo])
+    troca:{bruto:['barqueiro',.8,2],lanceiro:['afogada',.45,3],bandido:['afogada',.12,3]},
+    horas:{1:['entardecer','dia','entardecer','dia'],2:['entardecer','noite','dia','noite']},climas:{1:['limpo','chuva','limpo','chuva'],2:['chuva','limpo','chuva','limpo']},
+    recursos:['erva','seda','madeira','pedra','ferro'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
   R('montanha',{bioma:'neve',desbloqueio:{chefe:'shizuku',parte:3},pos:[.28,.32],chefe:'gemeos',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','pedra'],missoes:[],nivel:{hp:1.5,dmg:1.3,echo:1.5}}),
   R('castelo',{bioma:'cinzas',desbloqueio:{chefe:'gemeos',parte:4},pos:[.70,.17],chefe:'general',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','seda'],missoes:[],nivel:{hp:1.8,dmg:1.45,echo:1.8}})];
 export const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 export const ALIAS={vila:'alagada'};// salvamentos antigos
 export const regionId=id=>ALIAS[id]||id;
 export const openRegion=id=>REGION[regionId(id)]?.aberta?REGION[regionId(id)]:REGION.pinheiros;
+// já pode ir? venceu o chefe da região anterior (vale para vitórias antigas)
+export function isOpen(id,data){const R=REGION[regionId(id)];if(!R?.aberta)return false;const d=R.desbloqueio;if(!d)return true;
+  return(data?.regions?.[d.regiao]?.wins||0)>0||(d.chefe==='goro'&&(data?.stats?.wins||0)>0);}
 export const fillText=(t,v={})=>String(t??'').replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
 export {MAPA};
 // ---- vila que renasce: almas libertas, moradores salvos e chefes vencidos acendem lareiras (começa em 4, de três mil)

@@ -2,7 +2,7 @@
 import {el,btn,reduced} from './ui_dom.js';
 import {icon} from './icons.js';
 import {makeRng} from './util.js';
-import {REGIONS,REGION,MAPA,fillText as F,hearths,hearthLevel} from './regions.js';
+import {REGIONS,REGION,MAPA,fillText as F,hearths,hearthLevel,isOpen} from './regions.js';
 import {MAT} from './home_data.js';
 
 function paint(data){
@@ -25,7 +25,7 @@ function paint(data){
   // névoa: fecha a província e abre um clarão ao redor de casa, maior a cada marco
   const fog=document.createElement('canvas');fog.width=W;fog.height=H;const f=fog.getContext('2d'),puff=(X,Y,R,a)=>{const q=f.createRadialGradient(X,Y,0,X,Y,R);q.addColorStop(0,`rgba(196,212,214,${a})`);q.addColorStop(1,'rgba(196,212,214,0)');f.fillStyle=q;f.fillRect(X-R,Y-R,R*2,R*2);};
   for(let i=0;i<130;i++)puff(r.range(0,W),r.range(0,H*.93),r.range(34,88),r.range(.08,.2));
-  for(const R of REGIONS)if(!R.aberta){const[X,Y]=P(R.id);for(let i=0;i<8;i++)puff(X+r.range(-70,70),Y+r.range(-40,30),r.range(36,70),.3);}
+  for(const R of REGIONS)if(!isOpen(R.id,data)){const[X,Y]=P(R.id);for(let i=0;i<8;i++)puff(X+r.range(-70,70),Y+r.range(-40,30),r.range(36,70),.3);}
   f.globalCompositeOperation='destination-out';for(const[X,Y,R]of[[home[0],home[1],120+lv*34],[px,py,110+lv*8]]){const q=f.createRadialGradient(X,Y,R*.35,X,Y,R);q.addColorStop(0,'rgba(0,0,0,.95)');q.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=q;f.fillRect(X-R,Y-R,R*2,R*2);}
   x.drawImage(fog,0,0);
   // a Casa do Sino e as janelas acesas
@@ -38,22 +38,22 @@ export function createMapScreen(G,root,menus){
   const sfx=menus.sfx;
   return function map(){return new Promise(res=>{
     const e=el('section','scr mapa');e.setAttribute('role','dialog');e.setAttribute('aria-label',MAPA.titulo);root.append(e);
-    const data=G.meta.data,area=el('div','mp-map'),side=el('div','mp-side'),info=el('div','mp-info'),foot=el('footer','mp-foot');let sel=data.region&&REGION[data.region]?.aberta?data.region:'pinheiros',M=null,done=false;
+    const data=G.meta.data,area=el('div','mp-map'),side=el('div','mp-side'),info=el('div','mp-info'),foot=el('footer','mp-foot');let sel=data.region&&isOpen(data.region,data)?data.region:'pinheiros',M=null,done=false;
     const end=v=>{if(done)return;done=true;M.close();e.classList.add('out');e.inert=true;setTimeout(()=>e.remove(),reduced()?10:320);res(v);};
     const back=()=>{sfx('ui_back');end(null);};
-    const nodes=REGIONS.map(R=>{const b=btn('mp-node'+(R.aberta?'':' lk'),()=>{sfx(R.aberta?'ui_move':'ui_back');sel=R.id;draw();},el('span','mp-dot',icon(R.aberta?'portao':'selo')),el('b','',R.nome));b.dataset.k='r_'+R.id;b.style.left=R.pos[0]*100+'%';b.style.top=R.pos[1]*100+'%';b.setAttribute('aria-label',R.nome+(R.aberta?'':': '+MAPA.bloqueada));return b;});
+    const nodes=REGIONS.map(R=>{const b=btn('mp-node'+(isOpen(R.id,data)?'':' lk'),()=>{sfx(isOpen(R.id,data)?'ui_move':'ui_back');sel=R.id;draw();},el('span','mp-dot',icon(isOpen(R.id,data)?'portao':'selo')),el('b','',R.nome));b.dataset.k='r_'+R.id;b.style.left=R.pos[0]*100+'%';b.style.top=R.pos[1]*100+'%';b.setAttribute('aria-label',R.nome+(R.aberta?'':': '+MAPA.bloqueada));return b;});
     let cv=null;const repaint=()=>{const c=paint(data);c.className='mp-canvas';c.setAttribute('aria-hidden','true');if(cv)cv.replaceWith(c);else area.prepend(c);cv=c;};
     area.append(...nodes);repaint();
-    const go=btn('go',()=>{if(!REGION[sel].aberta){sfx('ui_back');return;}sfx('gong');end(sel);},el('span',''));go.dataset.k='mpgo';
+    const go=btn('go',()=>{if(!isOpen(sel,data)){sfx('ui_back');return;}sfx('gong');end(sel);},el('span',''));go.dataset.k='mpgo';
     const x=btn('x',back,MAPA.voltar);x.dataset.k='mpx';foot.append(x,go);
     const cost=G.meta.hearthCost(),light=btn('mp-light',()=>{if(!G.meta.lightHearth()){sfx('ui_back');return;}sfx('bell');repaint();draw();G.ui.toast(MAPA.acesa);});light.dataset.k='mplight';
     function draw(){
-      const R=REGION[sel],st=data.regions?.[sel]||{};for(const b of nodes)b.classList.toggle('sel',b.dataset.k==='r_'+sel);
-      info.replaceChildren(...[el('h3','',R.nome),el('p','mp-desc',R.aberta?R.desc:MAPA.bloqueada),
+      const R=REGION[sel],ab=isOpen(sel,data),st=data.regions?.[sel]||{};for(const b of nodes)b.classList.toggle('sel',b.dataset.k==='r_'+sel);
+      info.replaceChildren(...[el('h3','',R.nome),el('p','mp-desc',ab?R.desc:MAPA.bloqueada),
         el('p','mp-line',icon('boss'),el('span','',F(MAPA.chefe,{nome:R.chefeNome}))),
-        R.aberta?el('p','mp-line',icon('mon'),el('span','',st.wins?F(MAPA.vencida,{n:st.wins}):st.best?F(MAPA.melhor,{n:Math.min(4,st.best)}):MAPA.nunca||MAPA.nova)):null,
+        ab?el('p','mp-line',icon('mon'),el('span','',st.wins?F(MAPA.vencida,{n:st.wins}):st.best?F(MAPA.melhor,{n:Math.min(4,st.best)}):MAPA.nunca||MAPA.nova)):null,
         el('p','mp-res',el('small','',MAPA.recursos),...R.recursos.map(id=>{const s=el('span','',icon(MAT[id].icon,'m-'+id),MAT[id].name);return s;}))].filter(Boolean));
-      go.disabled=!R.aberta;go.firstChild.textContent=R.aberta?F(MAPA.seguir,{nome:R.nome}):MAPA.bloqueada;
+      go.disabled=!ab;go.firstChild.textContent=ab?F(MAPA.seguir,{nome:R.nome}):MAPA.bloqueada;
       const c=G.meta.hearthCost(),ok=G.meta.canLight();light.classList.toggle('no',!ok);
       light.replaceChildren(el('b','',MAPA.acender),el('span','',...Object.entries(c.mats).map(([id,n])=>el('i','',icon(MAT[id].icon,'m-'+id),`${Math.min(999,G.home.mat(id))}/${n}`)),el('i','',icon('eco','m-eco'),`${Math.min(9999,G.meta.echoes)}/${c.echo}`)));
       count.replaceChildren(el('b','',String(hearths(data))),el('span','',MAPA.lareiras),el('small','',F(MAPA.libertos,{n:data.stats.freed||0})));

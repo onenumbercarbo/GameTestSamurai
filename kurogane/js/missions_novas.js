@@ -120,7 +120,8 @@ export function newMission(type,c){
 
   // ---- quebrar o selo
   const anchors=[],N=stage>2?4:3;let pill,pm,fl,paper,lines,lg,P,veil,sight=1,waves=0,orig=null,cool=0;
-  function place(a){const s=W.resolveCircle(P.x+Math.sin(a.a)*a.r,P.z+Math.cos(a.a)*a.r,.45);a.x=s.x;a.z=s.z;a.y=W.heightAt(s.x,s.z);}
+  // folga de 1,3 m: a âncora nunca encosta em paliçada ou parede; na água ela boia rente à superfície
+  function place(a){const r=Math.min(a.r,L.anchorR||99),s=W.resolveCircle(P.x+Math.sin(a.a)*r,P.z+Math.cos(a.a)*r,1.3);a.x=s.x;a.z=s.z;a.y=Math.max(W.heightAt(s.x,s.z),W.water?.level??-99);}
   function hit(a,n){a.hp-=n;a.flash=.3;a.st.dmg.value=Math.min(1,(3-a.hp)/2.4);ok(a,1.1);G.fx.sparks(V,8);G.fx.burst(V,0x9fe0ff,8);paper.burst(a.x,a.y+1.2,a.z,4);sfx('hit',{pos:V});
     if(a.hp<=0){a.dead=true;a.st.obj.visible=false;unmark(a.m);paper.burst(a.x,a.y+1.1,a.z,26);G.fx.soul?.(V,undefined,1.4);G.fx.burst(V,0xbfeaff,30);G.fx.ring(V,{r:5,color:0x9fd8ff});sfx('pot_break',{pos:V});sfx('bell',{vol:.5});reward(5+stage*2);sight=Math.min(1,sight+.28);M.progress.cur++;say(X.quebrada);changed();
       if(M.progress.cur>=N){G.fx.ring(V.set(P.x,W.heightAt(P.x,P.z)+1,P.z),{r:16,color:0xffe1a0});pill.visible=false;lines.visible=false;veil.remove();sfx('gong');reward(10+stage*5);openExit(X.fim);}}}

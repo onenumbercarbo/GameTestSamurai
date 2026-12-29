@@ -116,8 +116,11 @@ col+=uYkF*smoothstep(.52,.86,1.-nv)*.34;
 col=max(col,vec3(.10,.22,.32));col=mix(col,vec3(.50,.80,.98),.22)+vec3(.04,.09,.12)+uYkF*smoothstep(.45,.85,1.-nv)*.8;
 #endif
 col=mix(col,uYkF*.34+vec3(.10,.13,.17),ykM*.85);col=mix(col,vec3(.010,.016,.032),ykI*(1.-ykE))+(uYkF*1.9+.12)*ykE;
-if(uDis<.001&&uYk.w>0.&&vW.z>.5&&vR.z>.04){float g=(abs(fract(vR.y*31.)-.5)*4.-1.)*.012,d=min(abs(vR.x-.012-g),abs(vR.x+.05-g*1.4-(vR.y-1.62)*.6));
-  d=min(d,abs(vR.y-1.63-vR.x*.3-g*.6)+step(vR.x,.0)*.1);if(vR.y>1.82-uYk.w*.34&&d<.0035+.004*uYk.w)col=vec3(1.9,1.5,.9);}
+if(uDis<.001&&uYk.w>0.&&uYk.w<1.5&&vW.z>.5&&vYk>1.5&&(vYk<3.5||(vYk>4.5&&vYk<5.5))&&vR.z>.04&&vR.y>1.47){// rachadura de laca: arestas irregulares que saem de um ponto e se ramificam
+  vec2 q=vR.xy*46.;q+=.22*vec2(sin(q.y*3.1+q.x*1.7),sin(q.x*3.7-q.y*2.3))+.08*vec2(sin(q.y*11.),sin(q.x*13.));vec2 c=floor(q),f=q-c,m1=vec2(0.),m2=vec2(0.);float d1=9.,d2=9.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),h=fract(sin(vec2(dot(c+g,vec2(127.1,311.7)),dot(c+g,vec2(269.5,183.3))))*43758.5453),r=g+h-f;float d=dot(r,r);if(d<d1){d2=d1;m2=m1;d1=d;m1=c+g;}else if(d<d2){d2=d;m2=c+g;}}
+  float e=sqrt(d2)-sqrt(d1),par=fract(sin(dot(m1+m2,vec2(12.9898,78.233)))*43758.5453),R=length(vec2((vR.x-.018)*1.35,vR.y-1.645)),alc=uYk.w*.15,fio=.065*clamp(1.-R/max(alc,.001),0.,1.)+.024;
+  if(R<alc&&(par>.45||R<.030)){float l=1.-smoothstep(fio*.55,fio,e);col=mix(col,dot(col,vec3(.3,.55,.15))<.3?vec3(1.25,1.12,.92):vec3(.05,.03,.03),l);}}
 if(vYk>.5&&vYk<1.5){float h=vD.y;col=mix(uYkF*1.35+.25,uYkF*.75,smoothstep(0.,.75,h));col+=vec3(.55)*smoothstep(.35,0.,h)*smoothstep(.4,.1,abs(vD.x-.5));}}
 #endif
 col+=uGlow.rgb*uGlow.a*(smoothstep(.55,.66,1.-abs(dot(N,V)))*1.3+.05);col=mix(col,uFlash.rgb,uFlash.a*(.14+.78*smoothstep(.45,.55,1.-abs(dot(N,V)))));

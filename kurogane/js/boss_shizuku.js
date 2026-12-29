@@ -47,12 +47,12 @@ S.papeis.onHit=(e,a)=>{e.strips(e.phase>1?5:4,Math.round(a.dmg*e.power));return 
 S.escrita.onStart=e=>e.startScript(S.escrita);
 S.escrita.onHit=e=>{e.riseScript();return false;};
 
-const CFG={kind:'boss',rig:'shizuku',name:'Dama Shizuku',hp:5200,posture:200,postureRegen:6,radius:.62,height:2.15,speed:2.7,flinch:99,poise:2,parryStun:0,stagger:4.6,echo:110,captain:true};
+const CFG={kind:'boss',rig:'shizuku',name:'Dama Shizuku',hp:5000,posture:200,postureRegen:6,radius:.62,height:2.15,speed:2.7,flinch:99,poise:2,parryStun:0,stagger:4.6,echo:110,captain:true};
 
 export class Shizuku extends Foe{
   constructor(G,o){
     super(G,Object.assign({type:'shizuku',variant:0},o),CFG);const r=G.combat.rng;this.rnd=()=>r.next();
-    this.phase=1;this.alert=true;this.foe=G.player;this.armor=.85;this.power=.62;this.gapT=1.8;this.cds={};this.lastId='';this.maxPosture*=1;this.home={x:o.x,z:o.z};
+    this.phase=1;this.alert=true;this.foe=G.player;this.armor=.85;this.power=1.8;this.gapT=1.8;this.cds={};this.lastId='';this.maxPosture*=1;this.home={x:o.x,z:o.z};
     this.blades=[];this.tiras=[];this.copies=[];this.bands=[];this.floats=[];this.outroMs=2600;
     if(G.player)this.yaw=this.yawTo(G.player);this.cond=0;this.rig.condense(0);
     document.fonts?.load('800 62px "Shippori Mincho"').then(()=>{for(const k in texs)if(k[0]==='n')delete texs[k];}).catch(()=>{});
@@ -127,7 +127,7 @@ export class Shizuku extends Foe{
   mirror(on){
     if(on&&!this.refl){const src=this.rig.mesh;const m=new THREE.SkinnedMesh(src.geometry,new THREE.MeshBasicMaterial({color:0x2f8f9c,transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false}));
       m.bindMode='detached';m.bind(src.skeleton,ID);m.frustumCulled=false;const S0=this.rig.scale;m.scale.set(S0,-S0*.7,S0);m.renderOrder=1;this.rig.root.add(m);this.refl=m;
-      this.pool=new THREE.Mesh(new THREE.CircleGeometry(1.25,32),glow(0x4fb8c4,.26));this.pool.rotation.x=-PI/2;this.pool.position.y=.05;this.rig.root.add(this.pool);}
+      this.pool=new THREE.Mesh(new THREE.CircleGeometry(1.25,32),glow(0x4fb8c4,.26));this.pool.material.depthTest=false;this.pool.rotation.x=-PI/2;this.pool.position.y=.05;this.rig.root.add(this.pool);}
     if(this.refl){this.refl.visible=on;this.pool.visible=on;}
   }
   merge(){const G=this.G;for(const c of this.copies){V.set(c.x,G.world.heightAt(c.x,c.z)+1,c.z);G.fx.burst(V,0x5ad0d8,14);G.scene.remove(c.rig.root);c.rig.dispose();}this.copies.length=0;this.mirror(false);}

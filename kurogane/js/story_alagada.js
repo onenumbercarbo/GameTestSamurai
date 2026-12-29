@@ -15,7 +15,7 @@ export const CHEGADA=[
   T('Quando as lanternas mudarem de cor, a água vai subir. Suba antes dela.')];
 
 // avisos curtos da maré (HUD)
-export const MARE={subindo:'A maré vai subir',funda:'Água funda: procure as passarelas',baixando:'A maré está baixando',baixa:'Maré baixa: há caminho novo'};
+export const MARE={subindo:'A maré vai subir',funda:'Água funda: procure as passarelas',baixando:'A maré está baixando',baixa:'A maré baixou'};
 
 export const SHIZUKU={
   antes:[

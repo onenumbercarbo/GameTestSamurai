@@ -17,8 +17,10 @@ import {createContacts} from './world_contact.js';
 import {setCharLight} from './world_charlight.js';
 import {buildStory} from './world_story.js';
 import {buildLandmarks} from './world_marks.js';
+import {createAlagadaWorld} from './world_alagada.js';
 
 export function createWorld(G,o){
+  if(o.region==='alagada')return createAlagadaWorld(G,o);
   Geo.hq=G.quality==='alta';
   const kind=o.kind||'mission',q=G.quality,scene=G.scene,oldFog=scene.fog,oldBg=scene.background;
   const L=createLayout({kind,seed:o.seed>>>0,stage:o.stage||1,missionType:{purificar:'defesa',escoltar:'caca',selo:'caca'}[o.missionType]||o.missionType||'caca',yields:kind==='mission'?G.run?.path?.yields||[]:[]}),group=new THREE.Group();group.name='mundo';

@@ -25,13 +25,15 @@ export const MODIFIERS=[
   {id:'fartura',name:'Terra Farta',desc:'Baús mais cheios e ervas mais fortes.',enemyHp:1.1,enemyDmg:1.05,echo:1.15,loot:1.8}];
 const A={
   caca:['Trilha','Encosta','Garganta','Vereda','Curva','Ladeira'],resgate:['Vale','Ravina','Estrada','Bosque','Passo','Baixada'],defesa:['Altar','Degraus','Clareira','Chama','Colina','Pátio']};
+// nomes de trilha da Vila Alagada
+const AGUA={caca:['Cais','Mercado','Ponte','Canal'],resgate:['Telhado','Sótão','Beiral','Varanda'],defesa:['Santuário','Altar','Degraus','Praça'],purificar:['Poço','Tanque','Canal','Remanso'],escoltar:['Travessia','Passarela','Ponte','Cais'],selo:['Comporta','Dique','Pilar','Eclusa']};
 const OF=['do Corvo Adormecido','da Agulha Partida','dos Sinos Mudos','da Lanterna Fria','do Pinheiro que Escuta','das Sete Pegadas','da Raposa Cega','do Último Chá','da Chuva Antiga','do Portão sem Dono','da Folha Vermelha','dos Nomes Apagados','da Lua Rasgada','do Rio que Volta','da Espada Enterrada','do Vento Emprestado','das Garças de Cinza','do Poço Perdido'];
 export function rollPaths(rng,stage,n,region='pinheiros'){
   const R=openRegion(region),types=rng.shuffle(R.missoes),of=rng.shuffle(OF),times=rng.shuffle(R.horas[stage===1?1:2]),
     ws=rng.shuffle(R.climas[stage===1?1:2]),mods=rng.shuffle(MODIFIERS),out=[];
   const Y={caca:['ferro','seda','pedra'],resgate:['madeira','erva','pedra'],defesa:['madeira','ferro','pedra'],purificar:['erva','seda','pedra'],escoltar:['madeira','seda','erva'],selo:['ferro','pedra','madeira']};
   for(let i=0;i<n;i++){const type=types[i%types.length],yields=rng.shuffle(Y[type]).slice(0,2),m=stage>1&&rng.chance(stage===2?.6:.9)?mods[i%mods.length]:null;
-    out.push({type,time:times[i%4],weather:ws[i%4],modifier:m?{...m}:null,name:rng.pick(A[type]||MISSOES[type].trilhas)+' '+of[i%of.length],seed:rng.int(1,1e9),yields});}
+    out.push({type,time:times[i%4],weather:ws[i%4],modifier:m?{...m}:null,name:rng.pick((R.id==='alagada'&&AGUA[type])||A[type]||MISSOES[type].trilhas)+' '+of[i%of.length],seed:rng.int(1,1e9),yields});}
   return out;}
 
 const spark={g:null,m:null};
@@ -48,7 +50,8 @@ export function createMission(G,o){
   const mark=(x,z,kind,label,h=2.2)=>{const m={x,y:W.heightAt(x,z)+h,z,kind,label};M.markers.push(m);return m;},unmark=m=>{const i=M.markers.indexOf(m);if(i>=0)M.markers.splice(i,1);};
   const changed=()=>G.bus.emit('mission:progress',{mission:M});
   const bell=G.run?.bell||{};
-  const foe=(t,x,z,ex={})=>{if(bell.elite&&!ex.elite&&t!=='capitao'&&rng.chance(.12+.015*bell.n))ex={...ex,elite:true};const s=W.freeSpot(x,z,5),e=spawnEnemy(G,{type:t,x:s.x,z:s.z,yaw:rng.range(-3.1,3.1),level:stage,...ex});foes.push(e);return e;};
+  const foe=(t,x,z,ex={})=>{if(bell.elite&&!ex.elite&&t!=='capitao'&&rng.chance(.12+.015*bell.n))ex={...ex,elite:true};const tr=openRegion(G.run?.region).troca?.[t];if(tr&&rng.chance(tr[1])&&foes.filter(e=>e.alive&&e.type===tr[0]).length<tr[2])t=tr[0];
+    const s=W.freeSpot(x,z,5),e=spawnEnemy(G,{type:t,x:s.x,z:s.z,yaw:rng.range(-3.1,3.1),level:stage,...ex});foes.push(e);return e;};
   const aliveN=l=>{let n=0;for(const e of l)if(e.alive)n++;return n;};
   const mainPois=W.pois.filter(p=>p.main);
   const roster=openRegion(G.run?.region).elenco[stage];
@@ -62,6 +65,7 @@ export function createMission(G,o){
     for(const s of L.loot){const y=W.heightAt(s.x,s.z),g=new THREE.Group();g.position.set(s.x,y,s.z);g.rotation.y=s.yaw;const it={...s,y,g,taken:false};
       if(GET[s.type]){it.mesh=propMesh(s.type,q);g.add(it.mesh);it.label=GET[s.type][0];}
       else if(s.type==='bau'){g.add(propMesh('chestbase',q));const lid=propMesh('chestlid',q);lid.position.set(0,.43,-.3);g.add(lid);it.lid=lid;it.label='Abrir baú';}
+      else if(s.type==='sino'){it.label='Tocar o sino do fundo';}// a peça já vem no cenário
       else if(s.type==='erva'){g.add(propMesh('herb',q));it.label='Colher erva';}else if(s.type==='flechas'){g.add(propMesh('arrows',q));it.label='Pegar flechas';}
       else{g.add(propMesh('altar',q));it.label='Orar no altar';}
       group.add(g);loots.push(it);}
@@ -75,17 +79,22 @@ export function createMission(G,o){
     const p=G.player;it.taken=true;const i=loots.indexOf(it);M._sg.attributes.k.setX(i,0);M._sg.attributes.k.needsUpdate=true;V.set(it.x,it.y+.8,it.z);const eco=n=>{const k=(G.run.mods?.echo||1)*(mod?.echo||1)*(G.meta.stats?.().echo||1),v=Math.round(n*k*lootK);G.run.echoes+=v;return v;};
     if(GET[it.type]){const[,n,snd,c]=GET[it.type];give(NODE[it.type],n,V.clone());sfx(snd,{pos:it.g.position});G.fx.dust?.(it.g.position,8);G.fx.burst(V,c,12);it.gone=0;}
     else if(it.type==='bau'){it.open=0;const ids=YL.length?YL:['madeira','ferro'];give(rng.pick(ids),1,V.clone());if(rng.chance(.5))give('semente',1,V.clone());give(rng.pick(['madeira','pedra','ferro']),1,V.clone());sfx('chest',{pos:it.g.position});const e=eco(rng.int(9,14)+stage*4);let t=`+${e} ecos`;const r=rng.next();if(r<.45&&p.flasks<p.maxFlasks){p.flasks++;t+=' · +1 frasco';}else if(r<.8&&p.arrows<p.maxArrows){const n=Math.min(4,p.maxArrows-p.arrows);p.arrows+=n;t+=` · +${n} flechas`;}say(t);G.fx.pickup(V,0xffd27a);G.fx.burst(V,0xffcf70,14);}
+    else if(it.type==='sino'){sfx('bell');sfx('al_agua',{vol:.5});const e=eco(rng.int(16,22)+stage*4);p.heal(Math.round(p.maxHp*.3));say(`O sino do fundo ainda toca: +${e} ecos`);G.fx.ring(V,{r:5,color:0x9fe0d0});G.fx.burst(V,0xc8f0e0,20);}
     else if(it.type==='erva'){give('erva',1,V.clone());if(rng.chance(.25))give('semente',1,V.clone());sfx('loot_herb');p.heal(Math.round(p.maxHp*.25*Math.min(lootK,1.5)));sfx('heal');say('Erva do luar: ferimentos aliviados');G.fx.pickup(V,0x8fe3c0);it.g.visible=false;}
     else if(it.type==='flechas'){const n=Math.min(5,p.maxArrows-p.arrows);p.arrows+=n;sfx('pickup');say(n?`+${n} flechas`:'Aljava cheia');if(!n){it.taken=false;M._sg.attributes.k.setX(i,1);it.wait=2;return;}G.fx.pickup(V,0xe9d8a6);it.g.visible=false;}
     else{p.heal(p.maxHp);const full=p.flasks>=p.maxFlasks;if(!full)p.flasks++;const e=eco(8);sfx('bell');sfx('heal',{vol:.6});say(`O pinheiro sagrado ouviu: vida restaurada${full?'':', +1 frasco'}, +${e} ecos`);G.fx.ring(V,{r:4,color:0xffe1a0});G.fx.burst(V,0xffe6b0,24);}
   }
+
+  // achados da maré baixa: marcador discreto e toque só com a água baixa (nunca obrigatórios)
+  function mareLoot(){const baixa=!W.water||W.water.level<.02;let i=0;for(const l of loots){const k=i++;if(!l.mare)continue;const ha=baixa&&!l.taken;if(ha===(!!l.m&&M.markers.includes(l.m)))continue;
+      if(ha){l.m=mark(l.x,l.z,'mare','',1);l.m.icon=l.type==='sino'?'sino':'eco';l.m.quiet=true;}else{unmark(l.m);l.m=null;}M._sg.attributes.k.setX(k,ha?1:0);M._sg.attributes.k.needsUpdate=true;}}
 
   M.onBreak=(p,v)=>{if(p.type==='vaso'&&rng.chance(.14))give('semente',1,v.clone());else if(p.type==='crate'&&rng.chance(.14))give('madeira',1,v.clone());};
   // ---- saída
   let portal=null,exitM=null;
   function openExit(txt){
     if(M.phase==='saida')return;M.phase='saida';M.timer=null;M.progress=null;M.objective=txt||'Atravesse o portal para seguir viagem';
-    M.markers.length=0;exitM=mark(L.exit.x,L.exit.z,'saida','Portal',3.2);
+    M.markers.length=0;for(const l of loots)l.m=null;exitM=mark(L.exit.x,L.exit.z,'saida','Portal',3.2);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(4.9,4.6),portalMat());m.position.set(L.exit.x,W.heightAt(L.exit.x,L.exit.z)+2.25,L.exit.z);m.rotation.y=L.exit.yaw;group.add(m);portal=m;m.renderOrder=8;
     sfx('gong');G.ui.banner('Caminho aberto','O portal vermelho desperta',2.6);changed();}
   function finish(){const p=G.player.pos.clone();for(const id of YL)give(id,id==='seda'||id==='erva'?1:2,p);for(const id of['madeira','pedra','ferro'])if(!YL.includes(id))give(id,1,p);M.status='done';M.markers.length=0;G.ui.setPrompt(null);sfx('portal');G.bus.emit('mission:done',{mission:M});}
@@ -108,7 +117,7 @@ export function createMission(G,o){
           const guards=squad(s.poi,(i===0?2:1)+stage);if(mod?.elites&&i===0)guards.push(foe('lanceiro',s.x+2,s.z+2,{elite:true}));
           return{s,g,d,n,open:-1,m:mark(s.x,s.z,'refem','Prisioneiro'),guards};});
         trail(1+(mod?.extra||0));M.progress={cur:0,max:this.c.length};M.objective='Liberte os prisioneiros';},
-      interact(){let b=null;for(const c of this.c)if(c.open<0&&near(c.s.x,c.s.z,2.7))b=c;if(!b)return null;for(const e of foes)if(e.alive&&e.alert&&Math.hypot(e.pos.x-b.s.x,e.pos.z-b.s.z)<9)return{label:'Afaste os guardas para abrir a jaula',off:true};return{label:'Libertar',act:()=>this.open(b)};},
+      interact(){let b=null;for(const c of this.c)if(c.open<0&&near(c.s.x,c.s.z,2.7))b=c;if(!b)return null;for(const e of foes)if(e.alive&&e.alert&&Math.hypot(e.pos.x-b.s.x,e.pos.z-b.s.z)<9)return{label:'Afaste os guardas para abrir a jaula',off:true};if(W.water?.deepAt(b.s.x,b.s.z))return{label:'Espere a maré baixar',off:true};return{label:'Libertar',act:()=>this.open(b)};},
       open(c){c.open=0;unmark(c.m);sfx('cage');c.n.free=true;release(c.n);M.progress.cur++;G.bus.emit('villager:saved',{});const e=Math.round((6+stage*2)*(mod?.echo||1));G.run.echoes+=e;V.set(c.s.x,c.g.position.y+1.2,c.s.z);G.fx.pickup(V,0x9fe8ff);
         const left=M.progress.max-M.progress.cur;say(c.n.cand?['Quero aprender a segurar uma espada. Posso ir com você?','Não tenho casa para onde voltar. Vocês aceitam alunos?','Vi como você luta. Eu espero no seu portão.'][M.candidate.variant%3]:['Obrigado… vou contar a todos que alguém veio.','A névoa dizia que ninguém viria.','Que o sino sempre o traga de volta, samurai.'][M.progress.cur-1]||'Obrigado!');M.objective=left?`Liberte os prisioneiros (${left===1?'falta 1':'faltam '+left})`:'';changed();if(!left)openExit('Todos livres. Siga até o portal');},
       update(dt){for(const c of this.c)if(c.open>=0&&c.open<1){c.open=Math.min(1,c.open+dt*1.6);c.d.rotation.y=-2*(1-Math.pow(1-c.open,3));}}},
@@ -126,7 +135,7 @@ export function createMission(G,o){
         const pct=Math.ceil(c.hp/c.maxHp*100);
         if(M.phase==='espera'){this.left-=dt;M.timer=Math.max(0,this.left);M.objective=`Onda ${this.wave+1} chegando · chama ${pct}%`;if(this.left<=0){this.wave++;M.timer=null;M.phase='onda';this.spawn();changed();}return;}
         const n=aliveN(this.list);M.objective=`Proteja a chama (${pct}%) · ${n===1?'resta 1 yokai':`restam ${n} yokais`}`;
-        if(M.markers.length>1)M.markers.length=1;if(n<=2)for(const e of this.list)if(e.alive)M.markers.push({x:e.pos.x,y:e.pos.y+2.3,z:e.pos.z,kind:'objetivo'});
+        for(let i=M.markers.length-1;i>0;i--)if(!M.markers[i].quiet)M.markers.splice(i,1);if(n<=2)for(const e of this.list)if(e.alive)M.markers.push({x:e.pos.x,y:e.pos.y+2.3,z:e.pos.z,kind:'objetivo'});
         // retardatário preso longe demais: a névoa o devolve à trilha
         if(n&&G.time-this.t0>45){this.t0=G.time-30;for(const e of this.list)if(e.alive&&Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z)>16&&!near(e.pos.x,e.pos.z,14)){const a=rng.range(0,6.28),s=W.freeSpot(c.pos.x+Math.sin(a)*12,c.pos.z+Math.cos(a)*12);G.fx.dust(e.pos,8);e.pos.set(s.x,W.heightAt(s.x,s.z),s.z);}}
         if(!n){M.progress.cur=this.wave;c.hp=Math.min(c.maxHp,c.hp+c.maxHp*.15);changed();if(this.wave>=3)openExit('A chama resistiu. Siga até o portal');else{M.phase='espera';this.left=7;const p=G.player;if(p.arrows<p.maxArrows)p.arrows=Math.min(p.maxArrows,p.arrows+2);}}}}
@@ -154,9 +163,9 @@ export function createMission(G,o){
       r.setLook?.(d<7&&Math.random()<.6?new THREE.Vector3(p.x,p.y+1.5,p.z):new THREE.Vector3(n.pos.x+Math.sin(a)*3,n.pos.y+.7+Math.random(),n.pos.z+Math.cos(a)*3));}
     const p=G.player.pos;if((p.x-n.pos.x)**2+(p.z-n.pos.z)**2<2500)r.update(dt);}
   function update(dt){
-    if(M.status!=='active')return;T.update(dt);for(const n of npcs)npcStep(n,dt);if(M.status!=='active')return;
+    if(M.status!=='active')return;mareLoot();T.update(dt);for(const n of npcs)npcStep(n,dt);if(M.status!=='active')return;
     for(const l of loots){if(l.open!==undefined&&l.open<1){l.open=Math.min(1,l.open+dt*1.8);l.lid.rotation.x=-1.95*(1-Math.pow(1-l.open,3));}if(l.wait>0)l.wait-=dt;if(l.gone!==undefined&&l.gone<1){l.gone=Math.min(1,l.gone+dt*3);const k=1-l.gone*(l.type==='veio'||l.type==='cantaria'?.62:.9);l.g.scale.set(1+l.gone*.12,k,1+l.gone*.12);if(l.gone>=1&&(l.type==='fardo'||l.type==='lenha'))l.g.visible=false;}}
-    let a=T.interact?.()||null;if(!a||a.low)for(const l of loots)if(!l.taken&&!(l.wait>0)&&near(l.x,l.z,l.type==='erva'||l.type==='flechas'?1.8:2.2)){a={label:l.label,act:()=>take(l)};break;}
+    let a=T.interact?.()||null;if(!a||a.low)for(const l of loots)if(!l.taken&&!(l.wait>0)&&(!l.mare||l.m)&&near(l.x,l.z,l.type==='erva'||l.type==='flechas'?1.8:2.2)){a={label:l.label,act:()=>take(l)};break;}
     if(a&&G.player.alive){setP(a.label,a.off);if(!a.off&&G.input.pressed('interact')){G.input.consume?.('interact');G.bus.emit('interact');setP(null);a.act();}}else setP(null);
     if(portal){const k=portal.material.uniforms.k;k.value=Math.min(1,k.value+dt*.6);if(G.player.alive&&near(L.exit.x,L.exit.z,2.1))finish();}
   }

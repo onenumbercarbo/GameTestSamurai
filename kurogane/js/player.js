@@ -34,7 +34,7 @@ export function createPlayer(G,o){
     stepD=0,grassT=0,execT=0,exec=null,healed=false,swapT=0,flick=0,autoLock=false,sprintT=0,sprinting=false,chargeFull=false,fireBuf=false,burnT=0,burnD=0,burnTick=0,recT=0,knockT=0,emptyT=0,fireT=0,lastEnemyHit=0,healGain=0;
   const inp=G.input,sfx=(n,x)=>G.audio.sfx(n,x);
 
-  const set=s=>{p.state=s;p.t=0;p.busy=s==='finisher';};
+  const set=s=>{p.state=s;p.t=0;p.busy=s==='finisher';p.atkHeavy=false;};// atkHeavy: golpe pesado ou final pesado de combo em andamento
   const moveYaw=()=>{const mv=inp.move;return Math.hypot(mv.x,mv.y)>.2?Math.atan2(Math.sin(G.cam.yaw)*mv.y-Math.cos(G.cam.yaw)*mv.x,Math.cos(G.cam.yaw)*mv.y+Math.sin(G.cam.yaw)*mv.x):null;};
   const spend=n=>{p.stamina=Math.max(0,p.stamina-n);regenT=p.stamina<=0?.75:.42;};
   const targetOK=e=>e&&e.alive&&!e.gone;
@@ -62,7 +62,7 @@ export function createPlayer(G,o){
 
   function startAttack(a,charge=0){
     clearAct();p.rush=!a.heavy&&qn>=3?1.14:1;const as=m().atkSpeed*(wpn.stats.speed||1)*p.rush,mv=moveYaw(),want=mv??p.yaw,touch=G.isTouch||inp.device==='touch',away=a.mo==='away';
-    atk=a;hitI=0;hitDone=slashed=comboSent=false;p.dur=a.dur/as;p.hitT=p.dur*a.hit;p.charge=charge;set('attack');p.ghost=a.mo==='through';lastAnim=a.anim;moved=0;
+    atk=a;hitI=0;hitDone=slashed=comboSent=false;p.dur=a.dur/as;p.hitT=p.dur*a.hit;p.charge=charge;set('attack');p.atkHeavy=!!a.heavy;p.ghost=a.mo==='through';lastAnim=a.anim;moved=0;
     const rg=a.range*wpn.stats.range*(a.far2?2:1);p.rg=rg;sx0=p.pos.x;sz0=p.pos.z;
     const e=findTarget(away&&atkT?atkT:want,a.look||(touch?5.2:3.9)+(a.heavy?.5:0)+(rg-a.range),a.dash?.7:away||saidaT>0&&mv===null?Math.PI:touch?2.2:1.35);atkE=e;
     if(e){p.aimYaw=yawOf(e);const d=Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.radius-(1.15+(p.lance&&!a.dash&&!a.look?.75:0));

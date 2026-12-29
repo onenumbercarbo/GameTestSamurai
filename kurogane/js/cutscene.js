@@ -9,6 +9,7 @@ import {lookFor} from './style.js';
 import {clamp,angleDelta,makeRng} from './util.js';
 import {CUT} from './story_lore.js';
 import {LIBERTOS,RESGATADOS} from './story_regioes.js';
+import {AFOGADOS} from './story_alagada.js';
 
 const ABORT=Symbol('pular'),FADE=.35,LINE=Object.fromEntries(CUT.map(c=>[c.id,c.lines])),WHO=Object.fromEntries(CUT.map(c=>[c.id,c.who||'Tae']));
 const PI=Math.PI;
@@ -17,7 +18,7 @@ const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.classNa
 export function createCutscene(G){
   // falas de libertação e resgate, de vez em quando; o primeiro de cada tipo fica para o sussurro que ensina
   const ear=(ev,lines,gap)=>{let last=null,n=0;G.bus?.on(ev,()=>{if(last===null){last=G.time;return;}if(G.time-last<gap)return;last=G.time;G.ui?.whisper?.(lines[n++%lines.length]);});};
-  ear('foe:freed',LIBERTOS,40);ear('villager:saved',RESGATADOS,45);
+  ear('foe:freed',LIBERTOS,40);{let last=null,n=0;G.bus?.on('villager:saved',()=>{const L=G.run?.region==='alagada'?AFOGADOS.map(a=>a.text):RESGATADOS;if(last===null){last=G.time;return;}if(G.time-last<45)return;last=G.time;G.ui?.whisper?.(L[n++%L.length]);});}
   let on=false,dead=false,ui=null,shot=null,t=0,lineT=0,advance=false,shake=0,fadeV=1,floor=null;
   const waits=new Set(),actors=[],extras=[],events=[];
   const h=(x,z)=>G.world?G.world.heightAt(x,z):0;

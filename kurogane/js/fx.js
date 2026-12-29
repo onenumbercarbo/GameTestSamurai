@@ -23,7 +23,7 @@ export function createFX(G){
   const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
   const dyn=n=>new THREE.InstancedBufferAttribute(new Float32Array(N*n),n).setUsage(THREE.DynamicDrawUsage),aP=dyn(4),aC=dyn(4),aT=dyn(4),aW=dyn(3);q.setAttribute('p',aP);q.setAttribute('c',aC);q.setAttribute('t',aT);q.setAttribute('w',aW);q.instanceCount=0;
   const pm=new THREE.ShaderMaterial({...BL,uniforms:{m:{value:atlas()}},vertexShader:`attribute vec4 p,c,t;attribute vec3 w;varying vec2 u;varying vec4 k;varying float ad;
-void main(){vec4 v=viewMatrix*vec4(p.xyz,1.);vec2 o=position.xy;float s=sin(t.y),z=cos(t.y);if(t.z>0.){vec3 d=(viewMatrix*vec4(w,0.)).xyz;vec2 e=normalize(d.xy+vec2(1e-4));float l=1.+t.z*length(d.xy);v.xy+=(vec2(-e.y,e.x)*o.x*.9*-1.+e*o.y*l)*p.w;}else{o=vec2(o.x*z-o.y*s,o.x*s+o.y*z);if(t.z<0.)o.x*=.25+.75*abs(sin(t.y*1.7+p.w*40.));v.xy+=o*p.w;}
+void main(){vec4 v=viewMatrix*vec4(p.xyz,1.);if(v.z>-1.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 o=position.xy;float s=sin(t.y),z=cos(t.y);if(t.z>0.){vec3 d=(viewMatrix*vec4(w,0.)).xyz;vec2 e=normalize(d.xy+vec2(1e-4));float l=1.+t.z*length(d.xy);v.xy+=(vec2(-e.y,e.x)*o.x*.9*-1.+e*o.y*l)*p.w;}else{o=vec2(o.x*z-o.y*s,o.x*s+o.y*z);if(t.z<0.)o.x*=.25+.75*abs(sin(t.y*1.7+p.w*40.));v.xy+=o*p.w;}
 float f=floor(t.x+.5);u=(vec2(mod(f,4.),floor(f/4.))+(position.xy*.5+.5))*vec2(.25,.5);k=c;if(f<.5)k.a*=smoothstep(1.,3.2,-v.z)*.8;ad=t.w;gl_Position=projectionMatrix*v;}`,
     fragmentShader:'varying vec2 u;varying vec4 k;varying float ad;uniform sampler2D m;void main(){float a=texture2D(m,u).a*k.a;if(a<.004)discard;gl_FragColor=vec4(k.rgb*a,a*(1.-ad));'+TM+'}'});
   const pts=new THREE.Mesh(q,pm);pts.frustumCulled=false;pts.renderOrder=8;pts.visible=false;grp.add(pts);
@@ -32,7 +32,8 @@ float f=floor(t.x+.5);u=(vec2(mod(f,4.),floor(f/4.))+(position.xy*.5+.5))*vec2(.
   const light=()=>{const f=scene.fog;return f?Math.min(1,.28+(f.color.r+f.color.g+f.color.b)*.42):1;};
   // f quadro, x..z, vx..vz, vida, s0->s1, cor, alfa, opções
   function put(f,x,y,z,vx,vy,vz,life,s0,s1,c,a,o){const i=n;n=(n+1)%N;X[i*3]=x;X[i*3+1]=y;X[i*3+2]=z;W[i*3]=vx;W[i*3+1]=vy;W[i*3+2]=vz;L[i]=ML[i]=life;S0[i]=s0;S1[i]=s1;col.set(c);const k=o?.k??1;C[i*4]=col.r*k;C[i*4+1]=col.g*k;C[i*4+2]=col.b*k;C[i*4+3]=a;F[i]=f;RO[i]=R()*TAU;RV[i]=o?.rv??0;ST[i]=o?.st??0;AD[i]=o?.ad??0;GR[i]=o?.g??0;DR[i]=o?.dr??1;FL[i]=o?.fl??0;alive=1;}
-  const hAt=(x,z)=>G.world?.heightAt?G.world.heightAt(x,z):0;
+  // com água, tudo o que marca o chão (avisos, anéis, poeira) fica na superfície, nunca escondido embaixo dela
+  const hAt=(x,z)=>{const w=G.world;if(!w?.heightAt)return 0;const h=w.heightAt(x,z);return w.water?Math.max(h,w.water.level):h;};
   function parts(dt){if(!alive){pts.visible=false;return;}let k=0;const p=aP.array,c=aC.array,t=aT.array,w=aW.array;
     for(let i=0;i<N;i++){if(L[i]<=0)continue;L[i]-=dt;if(L[i]<=0)continue;const a=1-L[i]/ML[i],j=i*3,d=Math.exp(-DR[i]*dt);W[j]*=d;W[j+1]=W[j+1]*d-GR[i]*dt;W[j+2]*=d;if(FL[i]&1){W[j]+=Math.sin(L[i]*5+i)*dt*1.6;W[j+2]+=Math.cos(L[i]*4+i*2)*dt*1.6;}
       X[j]+=W[j]*dt;X[j+1]+=W[j+1]*dt;X[j+2]+=W[j+2]*dt;RO[i]+=RV[i]*dt;if(FL[i]&2){const h=hAt(X[j],X[j+2])+.02;if(X[j+1]<h){X[j+1]=h;W[j+1]*=-.35;W[j]*=.5;W[j+2]*=.5;RV[i]*=.3;}}

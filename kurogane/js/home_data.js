@@ -6,7 +6,8 @@ export const MATS=[
   {id:'ferro',name:'Ferro',icon:'ferro',color:0x8fa6b8,desc:'Lâminas quebradas e veios na rocha.'},
   {id:'seda',name:'Seda',icon:'seda',color:0xe8dcc0,desc:'Fardos levados na noite do cerco.'},
   {id:'erva',name:'Ervas',icon:'erva',color:0x86c08a,desc:'Erva do luar, colhida com orvalho.'},
-  {id:'portao',name:'Lasca do Portão',icon:'portao',color:0xff8a4c,desc:'Ferro ainda quente da armadura de Gorō.',boss:'goro'},SEED];
+  {id:'portao',name:'Lasca do Portão',icon:'portao',color:0xff8a4c,desc:'Ferro ainda quente da armadura de Gorō.',boss:'goro'},
+  {id:'tinta',name:'Tinta do Registro',icon:'tinta',color:0x8fa6f0,desc:'A tinta que a Dama Shizuku usava para anotar os nomes.',boss:'shizuku'},SEED];
 export const MAT=Object.fromEntries(MATS.map(m=>[m.id,m]));
 // levels[i] = o que se paga e o que se ganha para chegar ao nível i+1. days: jornadas até a obra terminar (0 = na hora).
 export const BUILDINGS={
@@ -31,6 +32,7 @@ export const WEAPONS=[
   {id:'cinza_viva',name:'Cinza Viva',slot:'lamina',tier:2,desc:'+10% de dano. Golpes incendeiam: 6 por segundo durante 3 s.',cost:{ferro:24,erva:16,seda:9},echo:110,stats:{dmg:1.1},special:{burn:6},look:{steel:0x5a3a34,wrap:0x7c1f1c,brass:0xd98a3a,glow:0xff6a2a}},
   {id:'dente_portao',name:'Dente do Portão',slot:'lamina',tier:3,desc:'Pesada: +38% de dano e +60% de postura, 12% mais lenta.',cost:{ferro:38,pedra:30,portao:4},echo:260,stats:{dmg:1.38,posture:1.6,speed:.88},look:{steel:0x33363c,wrap:0x1a1a1e,brass:0xff8a4c,glow:0xff7a30}},
   {id:'pinho',name:'Lança de Pinho',slot:'lanca',tier:1,desc:'Alcança 40% mais longe. Estocadas em linha e varrida no terceiro golpe.',cost:{madeira:16,ferro:8},echo:25,stats:{range:1.4,dmg:.95},look:{steel:0xb8c0c6,wrap:0x6b4a2c,brass:0x8a6a3a}},
+  {id:'lamina_registro',name:'Lâmina do Registro',slot:'lamina',tier:2,desc:'+15% de dano e +10% de crítico. Risca o nome antes do corpo.',cost:{ferro:20,seda:10,tinta:3},echo:130,stats:{dmg:1.15,crit:.1},look:{steel:0x2b3560,wrap:0x1c2340,brass:0xd8e0ff,glow:0x8fa6f0}},
   {id:'agulha',name:'Agulha de Chuva',slot:'lanca',tier:2,desc:'Alcance +50%, +10% de crítico. O terceiro golpe atravessa todos em linha com dano dobrado.',cost:{madeira:22,ferro:20,seda:10},echo:110,stats:{range:1.5,crit:.1},special:{pierce3:2},look:{steel:0xd4e6f0,wrap:0x2f5168,brass:0xc8d4d8}},
   {id:'haste',name:'Haste do Guardião',slot:'lanca',tier:3,desc:'Alcance +50%, +25% de dano. Cada varrida que acerta cura 3 de vida.',cost:{madeira:34,ferro:30,erva:16,portao:4},echo:260,stats:{range:1.5,dmg:1.25,posture:1.2},special:{sweepHeal:3},look:{steel:0x9a8a5a,wrap:0x5a1c1c,brass:0xe0b050,glow:0xffc060}},
   {id:'arco_simples',name:'Arco de Caça',slot:'arco',tier:0,start:true,desc:'Faz o que se pede dele.',cost:{},echo:0,stats:{},look:{wood:0x3a2519,wrap:0x7c1f1c}},

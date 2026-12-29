@@ -20,7 +20,7 @@ export function createUI(G){
   G.bus.on('loot',()=>hear('material'));
   G.bus.on('enemy:death',d=>{if(d?.enemy?.echoGain>0)hear('eco');});
   const lt=el('p','l-t'),tip=el('p','l-tip'),lf=el('i'),ld=el('div','load',el('div','l-in',el('div','t-seal',icon('mon')),lt,el('div','l-b',lf),tip));ld.hidden=true;root.append(blk,ld);
-  let banT=0,hint=false;const later=(f,s)=>setTimeout(f,s*1000);
+  let banT=0,hint=false;const virou=()=>{try{return sessionStorage.getItem('kuro_virar')==='1';}catch(e){console.warn(e);return false;}};const later=(f,s)=>setTimeout(f,s*1000);
   // em luta o letreiro vai para o alto, pequeno e breve, sem tapar os lutadores
   const fight=()=>{if(G.atHome||G.state!=='play')return false;const p=G.player;if(!p)return false;for(const e of G.enemies)if(e.alive&&(e.kind==='boss'||e.alert)&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<20)return true;return false;};
   const compact=b=>{ban.classList.toggle('cpt',b);root.classList.toggle('ban-up',b);if(b)banT=Math.min(banT,1.6);};
@@ -30,7 +30,8 @@ export function createUI(G){
       if(ld.hidden||ld.classList.contains('out')){ld.hidden=false;ld.classList.remove('out');const T=G.STORY?.LOADING_TIPS||[];tip.textContent=T.length?T[Math.random()*T.length|0]:'';}if(txt)lt.textContent=txt;lf.style.transform=`scaleX(${Math.max(.02,Math.min(1,p))})`;},
     ...S,
     whisper(t){wsp.say(t);},
-    hud(b){hud.show(b);if(!b)wsp.clear();if(b&&G.isTouch&&!hint&&innerHeight>innerWidth){hint=true;later(()=>!G.atHome&&ui.toast('Vire o aparelho de lado para enxergar melhor a trilha'),2.5);}if(!b){ban.hidden=true;banT=0;root.classList.remove('ban-up');touch?.show(false);}},
+    hud(b){hud.show(b);if(!b)wsp.clear();if(b&&G.isTouch&&!G.atHome&&!hint&&innerHeight>innerWidth&&!virou()){hint=true;// uma vez por sessão, na partida, nunca no meio da luta
+      later(()=>{if(G.atHome||innerHeight<=innerWidth)return;if(fight()){hint=false;return;}ui.toast('Vire o aparelho de lado para enxergar melhor a trilha');try{sessionStorage.setItem('kuro_virar','1');}catch(e){console.warn(e);}},2.5);}if(!b){ban.hidden=true;banT=0;root.classList.remove('ban-up');touch?.show(false);}},
     banner(t,s,d=3){ban.children[0].textContent=t||'';ban.children[2].textContent=s||'';ban.hidden=false;ban.classList.remove('on');void ban.offsetWidth;ban.classList.add('on');banT=d;compact(fight());},
     clearToasts(){toasts.replaceChildren();},
     toast(t){for(const c of toasts.children)if(c.textContent===t&&!c.classList.contains('out'))return;const e=el('div','toast',t);while(toasts.children.length>2)toasts.firstChild.remove();toasts.append(e);later(()=>{e.classList.add('out');later(()=>e.remove(),.4);},2.8);},

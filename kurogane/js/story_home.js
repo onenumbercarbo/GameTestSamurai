@@ -1,3 +1,4 @@
+import {TAE_ANTES,TAE_DEPOIS,ALUNOS_ALAGADA} from './story_alagada.js';
 // Falas da Casa do Sino. Cada entrada é um pequeno trecho: linhas sem prefixo são de quem fala (Tae ou o aluno);
 // 'R:' é Ren e 'T:' é Tae. As falas de alunos evitam marcar gênero, porque nome e aparência são sorteados.
 import {TAE_ONCE2,TAE2,STUDENT2} from './story_2b.js';
@@ -80,6 +81,10 @@ const TAE=[
   ['Se a névoa vier até a cerca, eu varro de volta. Até aqui tem funcionado.'],
   ['Você trouxe barro, folhas e meia flecha na manga. O barro pode ficar lá fora.',s=>s.runs>=1]
 ];
+// Vila Alagada: falas depois que o caminho abre (antes e depois de libertar Shizuku)
+{const st=()=>globalThis.__G?.meta?.data?.stats||{};
+  TAE2.push(...TAE_ANTES.map(l=>[l.text,()=>st().wins>0&&!st().shizukuWins]),...TAE_DEPOIS.map(l=>[l.text,()=>st().shizukuWins>0]));
+  STUDENT2.push(...ALUNOS_ALAGADA.map(t=>[t,()=>st().alagadaRuns>0]));}
 const ONCE=[...TAE_ONCE2.filter(o=>o.p),...TAE_ONCE,...TAE_ONCE2.filter(o=>!o.p)],TAE_ALL=[...TAE,...TAE2];// p: precisa ser dito antes de tudo
 /** Conversa com Tae em casa: primeiro as novidades que ainda não foram ditas, depois o dia a dia. */
 export function taeHome(G){

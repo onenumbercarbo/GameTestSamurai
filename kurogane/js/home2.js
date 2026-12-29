@@ -1,6 +1,7 @@
 // Regras da parte 2B sobre G.home: oficina, cozinha, horta, expedições, pedidos, decoração e Badaladas.
 import {BUILDINGS,MATS,addTo} from './home_data.js';
 import {PLOTS,CHARM_SLOTS,PORTIONS,CROPS,CROP,MEALS,MEAL,GEAR,GEARS,TRIP,DECOR,DECORS,DECOR_SLOTS,REQUESTS,BELL_MAX,bellMods,COMBOS} from './home_data2.js';
+import {isOpen} from './regions.js';
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const int=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a,Math.floor(v))):d;
 export const newHome2=()=>({gear:[],worn:{armadura:null,amuleto:[]},crops:{},plots:[],meals:{},eat:null,trips:[],reqs:[],reqN:0,reqDone:0,decor:[],placed:{},bell:{max:0,cur:0}});
@@ -50,10 +51,10 @@ export function extendHome(G,A,{H,save,emit,price,has,pay}){
     get reqs(){return H().reqs;},reqDef:q=>REQUESTS.find(d=>d.id===q.id),
     reqText(q){const d=A.reqDef(q);return d.text.replace('{n}',q.need).replace('(s)',q.need>1?'s':'').replace('refeição(ões)',q.need>1?'refeições':'refeição').replace('expedição(ões)',q.need>1?'expedições':'expedição');},
     reqReward(q){const k=1+q.tier*.8;return{echo:Math.round(20*k),mats:{[['madeira','pedra','ferro','seda'][(q.id.length+q.tier)%4]]:Math.round(6*k),semente:1+q.tier}};},
-    progress(kind,n=1,d={}){let ch=false;for(const q of H().reqs){const r=A.reqDef(q);if(r.kind!==kind||q.prog>=q.need||(r.type&&r.type!==d.type)||(r.mat&&r.mat!==d.mat))continue;q.prog=Math.min(q.need,q.prog+n);ch=true;if(q.prog>=q.need)G.bus.emit('request:done',{req:q});}return ch;},
+    progress(kind,n=1,d={}){let ch=false;for(const q of H().reqs){const r=A.reqDef(q);if(r.kind!==kind||q.prog>=q.need||(r.type&&r.type!==d.type)||(r.region&&r.kind==='missao'&&G.run?.region!==r.region)||(r.mat&&r.mat!==d.mat))continue;q.prog=Math.min(q.need,q.prog+n);ch=true;if(q.prog>=q.need)G.bus.emit('request:done',{req:q});}return ch;},
     claim(i){const q=H().reqs[i];if(!q||q.prog<q.need)return null;const r=A.reqReward(q);addTo(H().mats,r.mats);G.meta.add(r.echo);H().reqs.splice(i,1);H().reqDone++;if(H().reqDone===4&&!H().decor.includes('gato')){gain2('gato');r.decor='gato';}emit('claim',{req:q,reward:r});return r;},
     fillReqs(){const h=H();let s=((h.day+1)*7919+h.reqN*104729)>>>0;const rnd=()=>(s=(s*48271+11)%2147483647)/2147483647;const max=1+(lv('casa')>0)+(h.day>4);
-      while(h.reqs.length<max){const L=REQUESTS.filter(d=>!h.reqs.some(q=>q.id===d.id)&&(!d.b||lv(d.b)>0)&&(d.kind!=='vencer'||(G.meta.data.stats?.bestStage||0)>=4)&&(d.kind!=='expedicao'||h.students.length));const d=L[Math.floor(rnd()*L.length)];if(!d)break;
+      while(h.reqs.length<max){const L=REQUESTS.filter(d=>!h.reqs.some(q=>q.id===d.id)&&(!d.b||lv(d.b)>0)&&(d.kind!=='vencer'||(G.meta.data.stats?.bestStage||0)>=4)&&(d.kind!=='expedicao'||h.students.length)&&(!d.region||isOpen(d.region,G.meta.data)));const d=L[Math.floor(rnd()*L.length)];if(!d)break;
         const tier=Math.min(2,Math.floor((h.reqDone||0)/4)),w=['Tae',...h.students.map(x=>x.name)];h.reqs.push({id:d.id,tier,who:w[Math.floor(rnd()*w.length)],need:d.need[tier],prog:0});h.reqN++;}},
     // ---- decoração
     hasDecor:id=>H().decor.includes(id),placedAt:s=>H().placed[s]||null,

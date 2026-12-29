@@ -1,3 +1,4 @@
+import {PEDIDOS_ALAGADA} from './story_alagada.js';
 // Dados da parte 2B: oficina, cozinha, horta, expedições, pedidos, decoração, Badaladas e combos.
 export const BUILDINGS2={
   oficina:{id:'oficina',name:'Oficina',icon:'oficina',desc:'Couro, laca e linha encerada.',levels:[
@@ -31,6 +32,7 @@ export const MEALS=[
   {id:'banquete',name:'Banquete do Sino',tier:3,need:{arroz:3,abobora:2,pimenta:2,cha:2},desc:'+30 de vida, +10% de dano e 15% mais materiais.',eff:{hp:30,dmg:1.1,loot:1.15}}];
 export const MEAL=Object.fromEntries(MEALS.map(m=>[m.id,m]));
 export const GEAR=[
+  {id:'tinteiro',name:'Tinteiro do Registro',slot:'amuleto',tier:2,desc:'+20 de fôlego e +4% de chance de crítico.',cost:{seda:16,erva:10,tinta:2},echo:140,eff:{stamina:20,crit:.04}},
   {id:'couro',name:'Couro de Javali',slot:'armadura',tier:1,desc:'Você sofre 8% menos dano.',cost:{seda:8,ferro:6,erva:4},echo:40,eff:{armor:.92},look:{body:0x5a3a26,trim:0x2a1c14}},
   {id:'manto_nevoa',name:'Manto da Névoa',slot:'armadura',tier:2,desc:'Esquivar gasta 25% menos fôlego, e os yokais demoram 30% mais para notar você.',cost:{seda:28,erva:20},echo:150,eff:{dodgeCost:.75,stealth:1.3},look:{body:0x4a5a66,trim:0xb9c4c6}},
   {id:'lamelar',name:'Lamelar de Pinho',slot:'armadura',tier:2,desc:'Você sofre 15% menos dano, e bloquear gasta 15% menos fôlego.',cost:{madeira:26,ferro:32,seda:18},echo:160,eff:{armor:.85,blockCost:.85},look:{body:0x7a2a22,trim:0x2b2d33}},
@@ -100,3 +102,6 @@ export const COMBOS=[
   {id:'arranque',name:'Arranque',slot:'*',seq:'L',from:'corrida',dojo:0,desc:'Leve durante a corrida: corte que fecha a distância.'},
   {id:'passo_atras',name:'Passo Atrás',slot:'*',seq:'L',from:'recuando',dojo:0,desc:'Leve ao recuar: corta e ganha espaço.'},
   {id:'parede',name:'Contra a Parede',slot:'*',seq:'H',from:'parede',dojo:3,desc:'Pesado em yokai encostado em obstáculo: dano dobrado na postura.'}];
+
+// pedidos da Vila Alagada: só aparecem para quem já pode ir até lá
+for(const {falas,...d} of PEDIDOS_ALAGADA){void falas;REQUESTS.push({...d,region:'alagada'});}

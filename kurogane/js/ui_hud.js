@@ -7,7 +7,6 @@ import {MATS,MAT} from './home_data.js';
 import {matIcon} from './ui_home.js';
 import {seqEl} from './ui_home2.js';
 import {COMBOS} from './home_data2.js';
-const KEY={light:['Clique','X'],heavy:['Dir.','Y'],guard:['F','LB'],dodge:['Espaço','A'],bow:['R','LT'],heal:['Q','R3'],lock:['T','RB'],interact:['E','B'],pause:['Esc','≡']};
 export function createHUD(G,root){
   const hud=el('div','hud');hud.hidden=true;root.append(hud);
   const set=(e,v)=>{if(e._v!==v){e._v=v;e.textContent=v;}},bar=(e,v)=>{v=Math.round(clamp(v)*1000)/1000;if(e._b!==v){e._b=v;e.style.transform=`scaleX(${v})`;}},cls=(e,c,b)=>{const k='_c'+c;if(e[k]!==b){e[k]=b;e.classList.toggle(c,b);}};
@@ -72,7 +71,7 @@ export function createHUD(G,root){
       const co=home?null:G.run?.companion,al=co?.ally;if(aly.hidden===!!co)aly.hidden=!co;if(co){const fell=co.fell||(al&&al.hp<=0);set(alN,fell?`${co.student.name} caiu`:co.student.name);cls(aly,'fell',!!fell);bar(alF,al?al.hp/(al.maxHp||1):co.hp??1);}
       const h=p.hp/p.maxHp;hpLag=hpLag>h?Math.max(h,hpLag-dt*.45):h;bar(hpF,h);bar(hpL,hpLag);bar(stF,(p.stamina??1)/(p.maxStamina||1));bar(poF,(p.posture||0)/(p.maxPosture||1));cls(po,'on',(p.posture||0)>1);cls(hpB,'low',h<.3);cls(stB,'low',(p.stamina??1)/(p.maxStamina||1)<.18);set(hpN,`${Math.max(0,Math.ceil(p.hp))} / ${Math.round(p.maxHp)}`);
       set(fl,String(p.flasks??0));set(ar,String(p.arrows??0));cls(heal,'off',!p.flasks);cls(bow,'off',!p.arrows);if(this.touch)this.touch.sync(p,set,cls);
-      const dv=G.input.device;if(dv!==dev){dev=dv;const i=dv==='pad'?1:0;for(const k in sk)sk[k].k.textContent=KEY[k][i];pk.textContent=dv==='touch'?'Toque':KEY.interact[i];}
+      const dv=G.input.device,gl=G.input.pad.label();if(gl!==dev){dev=gl;for(const k in sk)G.input.pad.key(k,sk[k].k);if(dv==='touch'){delete pk.dataset.g;pk.textContent='Toque';}else G.input.pad.key('interact',pk);}
       for(const[k,a]of[['light','light'],['heavy','heavy'],['guard','guard'],['bow','bow'],['dodge','dodge'],['heal','heal']])cls(sk[k].d,'act',G.input.held(a));
       const m=G.mission,mm=m?.markers;let obj=m?m.objective||m.title||'':boss?'Liberte '+(boss.name||'o chefe'):'';set(oT,obj);const ty=m?m.type:'boss';if(ty!==lastObj){lastObj=ty;tl.querySelector('.ob-i').replaceChildren(icon(ty));}
       let bd=1e9;if(mm)for(const q of mm){if(q.quiet)continue;const d=Math.hypot(q.x-p.pos.x,q.z-p.pos.z);if(d<bd)bd=d;}else if(boss)bd=Math.hypot(boss.pos.x-p.pos.x,boss.pos.z-p.pos.z);const tm=m&&m.timer!=null?` · ${fmtTime(m.timer)}`:'';set(oD,bd<1e9?fmtDist(bd)+tm:tm.slice(3));

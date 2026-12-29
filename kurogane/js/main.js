@@ -97,7 +97,7 @@ G.snapCamera=()=>{const p=G.player;if(p){G.cam.yaw=p.yaw;G.cam.pitch=.14;G.cam.t
 let fail=0;
 function guard(name,f){try{f();}catch(e){if(fail++<12)console.error(name,e);}}
 function step(raw){
-  raw=Math.min(raw,.05);G.input.poll();
+  raw=Math.min(raw,.05);G.input.poll(raw);
   let dt=raw;if(slowT>0){slowT-=raw;dt*=slowS;}if(stopT>0){stopT-=raw;dt*=.04;}
   G.time+=dt;
   if(G.state==='play'){

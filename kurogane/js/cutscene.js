@@ -407,7 +407,7 @@ export function createCutscene(G){
     },
     update(dt){
       if(!on||dead)return;
-      const I=G.input;if(I.device==='pad'){if(I.pressed('pause'))return abort();if(['dodge','light','heavy','interact'].some(n=>I.pressed(n)))ui.next();}
+      const I=G.input;if(I.device==='pad'){if(['dodge','light','heavy','interact'].some(n=>I.pressed(n)))ui.next();}
       t+=dt;shake=Math.max(0,shake-dt*.7);
       try{
         for(let i=0;i<events.length;i++){const e=events[i];if(e(dt)){const j=events.indexOf(e);if(j>=0){events.splice(j,1);i--;}}}

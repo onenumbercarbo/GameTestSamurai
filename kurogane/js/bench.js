@@ -38,7 +38,7 @@ export function createBench(G,{post,resize,setTier,build,restore,scaleTest}){
     const tb=el('table','width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums');
     const row=(c,head)=>{const tr=el('tr',head?'opacity:.7':'border-top:1px solid #efe8d822');c.forEach((v,i)=>tr.append(el('td',`padding:1px 4px;text-align:${i?'right':'left'}`,v)));tb.append(tr);};
     row(['','qps','ganho','jogo ms','desenho ms'],true);lines.forEach((l,i)=>row([l[0],String(l[1]),i?(l[1]-base>0?'+':'')+(l[1]-base):'',String(l[2]),String(l[3])]));
-    const bar=el('div','display:flex;gap:10px;justify-content:flex-end;margin-top:8px'),mk=t=>el('button','min-height:40px;padding:0 18px;border:0;border-radius:4px;background:#efe6d2;color:#14201f;font:700 15px system-ui,sans-serif',t),copy=mk('Copiar resultado'),close=mk('Fechar');
+    const bar=el('div','display:flex;gap:10px;justify-content:flex-end;margin-top:8px'),mk=t=>el('button','min-height:40px;padding:0 18px;border:0;border-radius:4px;background:#efe6d2;color:#14201f;font:700 15px system-ui,sans-serif',t),copy=mk('Copiar resultado'),close=mk('Fechar');close.dataset.padClose='1';
     bar.append(copy,close);panel.append(tb,bar);box.replaceChildren(panel);
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(text);copy.textContent='Copiado';}catch(e){const a=el('textarea','width:100%;height:90px;margin-top:8px',null);a.value=text;a.readOnly=true;panel.append(a);a.select();copy.textContent='Selecione e copie abaixo';}};
     await new Promise(ok=>{close.onclick=ok;});box.remove();G.state='choice';await restore();

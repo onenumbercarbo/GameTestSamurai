@@ -16,14 +16,16 @@ export function textures(){
 }
 // Navegação por foco: setas/direcional escolhem o vizinho mais próximo; vale para teclado, gamepad e mouse.
 export function createMenus(G){const stack=[];let bound=false;const sfx=n=>G.audio?.sfx?.(n);
-  const items=r=>[...r.querySelectorAll('button:not([disabled]),[data-foc]')].filter(e=>e.offsetParent!==null&&!e.closest('[inert]'));
+  const items=r=>[...r.querySelectorAll('button:not([disabled]),[data-foc]')].filter(e=>e.offsetParent!==null&&e.getAttribute('aria-hidden')!=='true'&&!e.closest('[inert]'));
   const focus=(e,quiet)=>{if(!e)return;const T=stack[stack.length-1];if(T&&T.cur&&T.cur!==e)T.cur.classList.remove('foc');if(T)T.cur=e;e.classList.add('foc');e.focus({preventScroll:true});e.scrollIntoView?.({block:'nearest',inline:'nearest'});if(!quiet)sfx('ui_move');};
   function move(d){const T=stack[stack.length-1];if(!T)return;const L=items(T.root);if(!L.length)return;let c=T.cur&&L.includes(T.cur)?T.cur:null;if(!c){focus(L[0]);return;}
     if((d==='left'||d==='right')&&c.adjust){c.adjust(d==='left'?-1:1);sfx('ui_move');return;}
     const a=c.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;const h=d==='left'||d==='right',s=d==='left'||d==='up'?-1:1;
     for(const e of L){if(e===c)continue;const b=e.getBoundingClientRect(),dx=b.left+b.width/2-ax,dy=b.top+b.height/2-ay;const m=(h?dx:dy)*s;if(m<4)continue;const over=h?Math.max(0,Math.max(a.top,b.top)-Math.min(a.bottom,b.bottom)):Math.max(0,Math.max(a.left,b.left)-Math.min(a.right,b.right));const q=m+Math.abs(h?dy:dx)*.35+over*(h?3:1.1);if(q<bs){bs=q;best=e;}}
     if(!best&&!h){const i=L.indexOf(c)+s;best=L[(i+L.length)%L.length];}if(best)focus(best);}
-  function on(k){const T=stack[stack.length-1];if(!T)return;if(T.any){T.any(k);return;}if(k==='ok'){const c=T.cur&&T.root.contains(T.cur)?T.cur:items(T.root)[0];if(c)c.click();}else if(k==='back'){if(T.back){sfx('ui_back');T.back();}}else move(k);}
+  function on(k){const T=stack[stack.length-1];if(!T)return;if(T.any){T.any(k);return;}if(k==='prev'||k==='next'){const L=[...T.root.querySelectorAll('.seg>.sg')].filter(e=>e.offsetParent!==null);if(L.length){const i=L.findIndex(e=>e.classList.contains('sel')),n=L[(i+(k==='next'?1:-1)+L.length)%L.length];n.click();if(T.root.contains(n)&&!T.root.querySelector('.foc'))focus(n,true);}return;}
+    if(k==='ok'&&G.input.device==='pad'&&!(T.cur&&T.root.contains(T.cur))){focus(items(T.root)[0]);return;}
+    if(k==='ok'){const c=T.cur&&T.root.contains(T.cur)?T.cur:items(T.root)[0];if(c)c.click();}else if(k==='back'){if(T.back){sfx('ui_back');T.back();}}else move(k);}
   return{sfx,focus,
     open(root,o={}){const T={root,back:o.back,any:o.any,cur:null};if(!bound){bound=true;G.input.menu(on);}stack.push(T);
       root.addEventListener('pointerover',T.hv=e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest?.('button,[data-foc]');if(b&&root.contains(b)&&b!==T.cur&&!b.disabled&&stack[stack.length-1]===T){if(T.cur)T.cur.classList.remove('foc');T.cur=b;b.classList.add('foc');}});

@@ -1,6 +1,7 @@
 // Vistas da parte 2B dentro das estações: oficina, cozinha, horta, pedidos, decoração, combos e expedições.
 import {el,btn,reduced} from './ui_dom.js';
 import {icon} from './icons.js';
+import {glyphHTML} from './pad.js';
 import {art,vista,plot,comboArt} from './ui_art.js';
 import {MATS,MAT} from './home_data.js';
 import {GEAR,CROPS,CROP,MEALS,TRIPS,TRIP,DECOR,DECORS,DECOR_SLOTS,PLOTS,CHARM_SLOTS} from './home_data2.js';
@@ -10,7 +11,8 @@ const FROM={corrida:'correndo',recuando:'recuando',parede:'na parede'};
 const HINT={gato:'Dizem que ele só visita quem ajuda os outros.',mascara_goro:'Fica com quem derruba Gorō.',sino_rachado:'Fica com quem vence na quinta Badalada.'};
 // sequência de entradas: traço claro = leve, bloco vermelho = pesado
 export const seqEl=c=>{const s=el('span','sq');if(c.from)s.append(el('em','',FROM[c.from]||c.from));for(const k of c.seq)s.append(el('i',k==='H'?'h':'l',k==='H'?'P':'L'));s.setAttribute('aria-label',`${c.from?FROM[c.from]+', ':''}${[...c.seq].map(k=>k==='H'?'pesado':'leve').join(', ')}`);return s;};
-export const comboLegend=()=>el('p','leg',el('span','sq',el('i','l','L')),'leve',el('span','sq',el('i','h','P')),'pesado');
+const gk=a=>{const s=el('span','padonly gk');s.dataset.f=a;const f=document.documentElement.dataset.fam||'xbox';s.innerHTML=glyphHTML(a,f);return s;};
+export const comboLegend=()=>el('p','leg',el('span','sq',el('i','l','L')),'leve',gk('light'),el('span','sq',el('i','h','P')),'pesado',gk('heavy'));
 export const comboCards=L=>el('div','grid cbs',...[...L].sort((a,b)=>b.known-a.known).map(c=>{const a=el('article','it cbo'+(c.known?'':' lkd'),el('div','ia ivs',comboArt(c.id)),el('div','ib',el('strong','cn',c.name),seqEl(c),el('p','wd',c.desc),c.known?null:el('p','lock',icon('cadeado'),`Dojo no nível ${c.dojo} ensina`)));a.tabIndex=0;a.dataset.foc='1';a.dataset.k='k'+c.id;return a;}));
 
 export function createViews(x){// x: {G,A,sfx,draw,stamp,buy,cost,missing,face,portraitTae,matIcon,body,rise}

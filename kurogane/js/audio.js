@@ -167,6 +167,6 @@ export function createAudio(G,opts={}){
   on('loot',d=>{const k=LOOT[d.id];if(k)sfx(k,{pos:d.pos,vol:.9});});on('ally:down',d=>sfx('student_down',{pos:d.ally?.pos}));on('home:change',()=>{if(ready)homeLv();});// a música da casa cresce no compasso seguinte
   on('mission:done',()=>{alertOn=false;calmT=clock;});on('player:death',()=>{alertOn=false;if(base){base=want=null;play(null);}});
 
-  return{unlock,update,music,intensity:v=>{ext=clamp(+v||0);if(E&&off)E.level=ext;},ambience,sfx,setVolume,suspend,
+  return{get blocked(){return !ctx||ctx.state!=='running';},unlock,update,music,intensity:v=>{ext=clamp(+v||0);if(E&&off)E.level=ext;},ambience,sfx,setVolume,suspend,
     _pump:pump,_play:play,_tickAmb:tickAmb,get _dbg(){return{base,want,cur:cur?.name,decks:decks.length,live:live.length,level:E?.level,ready,state:ctx?.state,warm:warm.length,amb:Object.keys(amb),gap,time:ctx?.currentTime};}};
 }

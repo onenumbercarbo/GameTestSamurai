@@ -17,7 +17,7 @@ export function createContacts(G,L,group,cut=70){
   return{update(dt){
     scan-=dt;if(scan<=0||G.scene.children.length!==count){scan=.5;count=G.scene.children.length;list=[];for(const o of G.scene.children){if(!o.isGroup||o===group)continue;const mesh=o.children.find(c=>c.isSkinnedMesh);o.traverse(c=>{if(c.isSkinnedMesh&&c.userData.cast0===undefined)c.userData.cast0=c.castShadow;});if(mesh&&mesh.skeleton.bones.length>20){list.push(mesh);lightCharacter(mesh);}}}
     // sombra projetada só perto (a de contato continua); além do corte a névoa já escondeu o personagem
-    const C=G.camera.position;for(const first of list){const o=first.parent;if(!o)continue;const d=Math.hypot(o.position.x-C.x,o.position.z-C.z);
+    const C=G.player?G.player.pos:G.camera.position;for(const first of list){const o=first.parent;if(!o)continue;const d=Math.hypot(o.position.x-C.x,o.position.z-C.z);
       for(const c of o.children){if(d>cut&&c.visible){c.visible=false;c.userData.hid=true;}else if(d<=cut&&c.userData.hid){c.visible=true;c.userData.hid=false;}
         if(!c.isSkinnedMesh)continue;c.castShadow=c.userData.cast0!==false&&d<(G.quality==='baixa'?0:18);// na 'baixa' fica só a sombra de contato
        }}

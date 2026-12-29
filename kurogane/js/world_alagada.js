@@ -56,7 +56,7 @@ export function createAlagadaWorld(G,o){
   // ---- água, céu, juncos, lanternas, chuva
   const area=kind==='arena'?96:160,fundo=(x,z)=>{let h=L.banco(x,z,L.ground(x,z));for(const d of terra){const m=foraDe(d,x,z);if(m<RAMPA){const y=m<=0?DECK:h+(DECK-h)*(1-m/RAMPA);if(y>h)h=y;}}return h;};
   const flut=L.lanternas.filter(l=>!l.fixa),mask=bakeMask(fundo,bases,L.lanternas,area),water=createWater(mask,p,area);water.level=MARE_T.baixo;group.add(water.mesh);
-  const sky=createSky(p);group.add(sky.mesh);
+  const sky=createSky(p);if(G.settings?.cameraMode==='iso30')sky.mesh.visible=false;group.add(sky.mesh);
   const setores=new Map();for(const j of L.juncos){const k=Math.floor((j.x+96)/32)+','+Math.floor((j.z+96)/32);(setores.get(k)||setores.set(k,[]).get(k)).push({...j,y:LEITO-.1});}
   const juncos=createReeds([...setores.values()],p);group.add(...juncos.meshes);
   const lanterns=createLanterns(flut.length?flut:[{x:0,z:0}],p);group.add(...lanterns.objs);lanterns.update(0,water.level);
@@ -101,7 +101,7 @@ export function createAlagadaWorld(G,o){
       sun.target.position.set(f.x,0,f.z);sun.position.set(f.x+d.x*30,Math.max(.45,d.y)*30,f.z+d.z*30);
       cullT-=dt;if(cullT<=0){cullT=.2;for(const k of chunks){const dc=Math.hypot(k.s.center.x-c.x,k.s.center.z-c.z)-k.s.radius,v=dc<Math.min(CUT,k.ate),h=Math.hypot(k.s.center.x-f.x,k.s.center.z-f.z)-k.s.radius;for(const m of k.par){m.visible=v;if(k.sombra)m.castShadow=h<1.5;}}/* sombra só do que está junto de Ren */for(const m of juncos.meshes){const s=m.boundingSphere;m.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius<p.f*.46;}}
       for(const k of chunks)if(k.boia)for(const m of k.par)m.position.y=water.level-.02+Math.sin(U.uT.value*1.1)*.012;},
-    ground(){},setTier(t){const lo=t==='baixa';scene.fog.near=p.n-(lo&&!low?3:0);scene.fog.far=p.f-(lo&&!low?8:0);G.lodFar=Math.min(lo?15:18,p.n+1);sun.castShadow=!lo;for(const l of linhas)l.material.visible=true;},
+    ground(){},setIso(on){sky.mesh.visible=!on;},setTier(t){const lo=t==='baixa';scene.fog.near=p.n-(lo&&!low?3:0);scene.fog.far=p.f-(lo&&!low?8:0);G.lodFar=Math.min(lo?15:18,p.n+1);sun.castShadow=!lo;for(const l of linhas)l.material.visible=true;},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);for(const g of geos)g.dispose();for(const l of linhas){l.userData.geo?.dispose();l.material.dispose();}water.dispose();sky.dispose();juncos.dispose();lanterns.dispose();rain?.dispose();sun.shadow.map?.dispose();group.clear();scene.fog=oldFog;scene.background=oldBg;}};
   w.update(0,new THREE.Vector3(L.spawn.x,0,L.spawn.z));
   return w;

@@ -172,6 +172,7 @@ export function createMontanhaWorld(G,o){
   const tg=terreno(L,low),tm=new THREE.MeshLambertMaterial({vertexColors:true}),chao=new THREE.Mesh(tg,tm);chao.receiveShadow=true;group.add(chao);
   const ceu=createCeu(p),flocos=createNeve(p.neve),rasteira=createRasteira(low?50:110,L.heightAt),flags=createBandeiras(L.bandeiras,L.estandartes),fumo=createFumaca(L.chamines,p.fumaca),
     halos=createHalos(L.luzes,p.halo),pegadas=low?null:createPegadas(80);
+  if(G.settings?.cameraMode==='iso30')ceu.mesh.visible=false;
   group.add(ceu.mesh,flocos.mesh,rasteira.mesh,...flags.objs,fumo.mesh,...halos.objs);if(pegadas)group.add(pegadas.mesh);
   const hemi=new THREE.HemisphereLight(p.hs,p.hg,p.ih),sun=new THREE.DirectionalLight(p.sol,p.isol);sun.castShadow=!low;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:70});group.add(hemi,sun,sun.target);
@@ -233,7 +234,7 @@ export function createMontanhaWorld(G,o){
       const pl=G.player;if(pegadas&&pl?.alive)pegadas.anda(pl.pos.x,pl.pos.z,L.heightAt);
       sun.target.position.set(f.x,f.y||0,f.z);sun.position.set(f.x+d.x*30,(f.y||0)+Math.max(.45,d.y)*30,f.z+d.z*30);
       cullT-=dt;if(cullT<=0){cullT=.2;for(const k2 of chunks){const s=k2.s,dc=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;k2.m.visible=dc<Math.min(CUT,k2.ate);if(k2.sombra)k2.m.castShadow=Math.hypot(s.center.x-f.x,s.center.z-f.z)-s.radius<1.5;}}},
-    ground(){},setTier(t){sun.castShadow=t!=='baixa';if(pegadas)pegadas.mesh.visible=t!=='baixa';},
+    ground(){},setIso(on){ceu.mesh.visible=!on;},setTier(t){sun.castShadow=t!=='baixa';if(pegadas)pegadas.mesh.visible=t!=='baixa';},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);for(const g of geos)g.dispose();tg.dispose();tm.dispose();for(const l of linhas){l.userData.geo?.dispose();l.material.dispose();}
       for(const x of[ceu,flocos,rasteira,flags,fumo,halos,pegadas])x?.dispose();meia.geometry.dispose();meia.material.dispose();meia.dispose();sun.shadow.map?.dispose();group.clear();scene.fog=oldFog;scene.background=oldBg;}};
   w.update(0,new THREE.Vector3(L.spawn.x,L.heightAt(L.spawn.x,L.spawn.z),L.spawn.z));

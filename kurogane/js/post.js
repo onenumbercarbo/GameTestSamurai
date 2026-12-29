@@ -117,7 +117,7 @@ export function createPost(G){
         down.uniforms.t.value=T.texture;pass(down,qa);
         const bp=(a,c,x,y)=>{blur.uniforms.t.value=a.texture;blur.uniforms.d.value.set(x,y);pass(blur,c);};bp(qa,qb,1/qa.width,0);bp(qb,qc,0,1/qa.height);
         rays=0;
-        if(A&&A.rays>0){// sol na tela: raios só quando ele está à frente
+        if(A&&A.rays>0&&!(G.settings?.cameraMode==='iso30'&&G.world?.kind!=='sanctuary')){// sol na tela: raios só quando ele está à frente
           m3.setFromMatrix4(camera.matrixWorldInverse);sv.copy(A.dir).applyMatrix3(m3);
           if(sv.z<-.25){const sx=.5+.5*sv.x/(-sv.z*tanX),sy=.5+.5*sv.y/(-sv.z*tanY);
             if(sx>-.5&&sx<1.5&&sy>-.3&&sy<1.6){rays=A.rays*THREE.MathUtils.smoothstep(-sv.z,.25,.8);su.t.value=qa.texture;su.tD.value=D;su.nf.value.set(camera.near,camera.far);su.sp.value.set(sx,sy);su.asp.value=camera.aspect;pass(deep?shafts:shaftsL,ray);}}}}

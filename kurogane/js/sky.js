@@ -41,52 +41,57 @@ export function createSky(G,L,p,group){
   const q=G.quality,rng=makeRng(L.seed^991),home=L.kind==='home',san=L.kind==='sanctuary'||home;
   // o sol fica quase atrás do portal: a primeira imagem da fase é uma silhueta contra a luz
   const az=san?-.07:L.kind==='arena'?.035:L.spawn.yaw+(rng.chance(.5)?1:-1)*(p.time==='entardecer'?rng.range(.45,.68):rng.range(.16,.34));
-  const rt=bakeClouds(G.renderer,p,L.seed,q),own=[],tN=getTextures(G.renderer).noise,arena=L.kind==='arena',over=arena?0:p.weather==='chuva'?1:p.weather==='nevoa'?.55:0;if(arena){p.el=.23;}
+  const skipSky=G.settings?.cameraMode==='iso30'&&L.kind!=='sanctuary';
+  const own=[],arena=L.kind==='arena',over=arena?0:p.weather==='chuva'?1:p.weather==='nevoa'?.55:0;if(arena){p.el=.23;}
   const dir=new THREE.Vector3(Math.sin(az)*Math.cos(p.el),Math.sin(p.el),Math.cos(az)*Math.cos(p.el)),face0=az;
-  const n=makeNoise(makeRng(L.seed^4242)),peak=face0+(home?-.17:san?.6:rng.range(.3,.55)*(rng.chance(.5)?1:-1)),pagAz=home?.21:san?.36:face0-(peak-face0)*.9,N=2048,sk=new Uint8Array(N*4),EL=.42;
-  {const tri=(x,w)=>Math.max(0,1-Math.abs(x)/w),dang=(a,b)=>((a-b+9.4248)%6.28318)-3.14159;const H=[new Float32Array(N),new Float32Array(N),new Float32Array(N),new Float32Array(N)];
-    for(let i=0;i<N;i++){const a=i/N*6.28318,cx=Math.sin(a),cz=Math.cos(a),f=(fr,o)=>n(cx*fr+o,cz*fr-o);
-      H[0][i]=.075+.11*Math.max(0,1-Math.abs(f(2.6,3))*2.2)+.02*f(9,5)+.008*f(31,1)+.17*Math.pow(tri(dang(a,peak),.55),1.6)*(home?.8:1);
-      H[1][i]=.048+.085*Math.max(0,1-Math.abs(f(4.2,11))*2)+.014*f(16,2)+.006*f(50,7);
-      H[2][i]=.040+.022*f(6,21)+.004*f(40,9);H[3][i]=.018+.016*f(8,31)+.003*f(60,4);}
-    // copas e cedros recortados nas duas camadas de mata
-    const tr=makeRng(L.seed^0x5111);for(const[k,cnt,h0,h1,w0,w1]of[[2,240,.012,.042,.010,.022],[3,130,.02,.07,.016,.038]])for(let t=0;t<cnt;t++){const c=tr.next()*N,h=tr.range(h0,h1),w=tr.range(w0,w1),pine=tr.chance(.6),R=Math.ceil(w/6.28318*N),base=H[k][(c|0)%N];
-      for(let d=-R;d<=R;d++){const x=Math.abs(d)/R,i=((c+d)|0)&(N-1),y=base+h*(pine?(1-x)*(.82+.18*Math.abs(Math.sin(x*14))):Math.sqrt(Math.max(0,1-x*x))*(.8+.2*Math.sin(x*17+t)));if(y>H[k][i])H[k][i]=y;}}
-    // pagode e telhados de aldeia: marcos que aparecem na névoa
-    const put=(k,az,dx,y)=>{const i=((Math.round((az+dx)/6.28318*N))%N+N)%N;if(y>H[k][i])H[k][i]=y;};
-    for(let dx=-.07;dx<=.07;dx+=.001){let y=.05;const x=Math.abs(dx);for(let q=0;q<5;q++){const w=.052-q*.007;if(x<w)y=Math.max(y,.085+q*.026-Math.max(0,x-w*.45)*.45);if(x<w*.45)y=Math.max(y,.098+q*.026);}if(x<.0025)y=.25;put(2,pagAz,dx,y);}
-    for(let t=0;t<5;t++){const az=tr.range(0,6.283),w=tr.range(.03,.055),h=tr.range(.04,.062);for(let dx=-w;dx<=w;dx+=.001)put(3,az,dx,h+.022*Math.max(0,1-Math.abs(dx)/(w*.75)));}
-    for(let i=0;i<N;i++)for(let k=0;k<4;k++)sk[i*4+k]=clamp(H[k][i]/EL,0,1)*255;}
-  const skyline=new THREE.DataTexture(sk,N,1);skyline.wrapS=THREE.RepeatWrapping;skyline.minFilter=skyline.magFilter=THREE.LinearFilter;skyline.needsUpdate=true;own.push(skyline);
-  const su={tS:{value:skyline},mt:{value:p.mt},sunG:{value:new THREE.Vector3(p.sun.r,p.sun.g,p.sun.b).multiplyScalar(p.i)},snow:{value:p.night?.5:1},zen:{value:p.zen},mid:{value:p.mid},hor:{value:p.hor},glow:{value:p.glow},sunD:{value:dir},sunC:{value:p.sun},night:{value:p.night},cl:{value:p.cl},cd:{value:p.cd},tC:{value:rt.texture},uT:U.uT,az0:{value:az},fogc:{value:p.fog},fogk:{value:arena?.3:p.weather==='nevoa'?.86:p.weather==='chuva'?.35:.1},over:{value:over},flash:{value:0},tN:{value:tN},sunR:{value:arena?.115:.052}};
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}',
-    fragmentShader:SKYFN+`varying vec3 vD;uniform vec3 cl,cd,fogc,mt,sunG;uniform float snow;uniform sampler2D tC,tN,tS;uniform float uT,az0,fogk,flash,over,sunR;
-    void main(){vec3 d=normalize(vD);float a0=(atan(d.x,d.z)-az0)/6.28318+.5,el=asin(clamp(d.y,-1.,1.));
-      vec2 bv=vec2(a0*5.+el*.9,el*2.6-a0*1.2);float br=texture2D(tN,bv).g*.65+texture2D(tN,vec2(a0*17.,el*4.6)).b*.35-.5;// pincelada larga
-      vec3 c=skyc(normalize(d+vec3(0.,br*.11,0.)));c*=1.+br*.07;float s=max(dot(d,sunD),0.);
-      if(night>.5&&d.y>.02){vec2 sp=d.xz/(d.y+.35)*20.;vec2 id=floor(sp),f=fract(sp)-.5;float h=fract(sin(dot(id,vec2(127.1,311.7)))*43758.5);vec2 o=vec2(fract(h*37.),fract(h*91.))-.5;c+=step(length(f-o*.7),.045+.05*fract(h*7.))*step(.74,h)*(.35+.6*fract(h*13.))*smoothstep(.02,.3,d.y);}
-      float ds=length(d-sunD);float R=night>.5?.045:sunR;float disc=smoothstep(R+.0035,R,ds+br*.004);c=mix(c,sunC*(night>.5?1.5+br*.6:5.),disc);
-      vec4 k=texture2D(tC,vec2(a0+uT*.00045,sqrt(max(el-.012,0.)/1.45)));
-      float ci=smoothstep(.555,.575,k.b+br*.05)*smoothstep(.04,.2,d.y);c=mix(c,mix(cl,skyc(d),.35),ci*.42*(1.-night*.45));
-      float f=k.r+br*.045,e=max(fwidth(f),.004);float al=smoothstep(.56-e,.56+e,f)*smoothstep(.0,.05,d.y);float l=k.g+br*.16;
-      vec3 cc=mix(cd,mix(cd,cl,.55),smoothstep(.36,.39,l));cc=mix(cc,cl*1.1,smoothstep(.56,.59,l));cc=mix(cc,skyc(d),.12+.4*smoothstep(.24,.03,d.y));cc+=sunC*smoothstep(.75,.98,s)*(.12+.5*smoothstep(.62,.57,f))*(1.-night*.7);
-      c=mix(c,cc,al*(1.-over));if(over>0.){vec3 oc=mix(cd,mix(cd,cl,.6),smoothstep(-.02,.02,br+(k.b-.5)*.6));c=mix(c,oc,over*.9);}
-      c=mix(c,fogc*(1.03+br*.06)+glow*pow(s,5.)*.22,fogk*smoothstep(1.3,.1,d.y));
-      vec3 fg=fogc+sunG*(.022*s*s*s+.05*pow(s,14.));c=mix(c,fg,(1.-smoothstep(.0,.16,el))*.85);
-      float u_a=atan(d.x,d.z)/6.28318;vec4 sk=texture2D(tS,vec2(u_a,.5))*.42;float eh=el+br*.006,aa=max(fwidth(el),.0012);
-      float nb=texture2D(tN,vec2(u_a*3.+uT*.0016,el*2.4)).r,nb2=texture2D(tN,vec2(u_a*7.-uT*.0022,el*5.+.3)).g;
-      // cada camada: tinta mais escura na crista, dissolvendo em névoa na base
-      #define LAYER(h,dens,base,soft) {float m=smoothstep((h)+soft+aa,(h)-soft-aa,eh);float k=dens*smoothstep(base,(h),eh)*(.75+.5*nb)*(1.-fogk*.75);vec3 ink=mix(fg,mt,clamp(k,0.,1.));if(m>0.)c=mix(c,ink,m);}
-      LAYER(sk.r,.40,.0,.002)
-      if(eh>sk.r-.07&&eh<sk.r)c=mix(c,mix(fg,vec3(.9),.5),smoothstep(.20,.26,sk.r)*smoothstep(sk.r-.07,sk.r-.02,eh+(nb2-.5)*.06)*.6*snow);
-      LAYER(sk.g,.52,-.01,.002)
-      LAYER(sk.b,.56,-.015,.0025)
-      LAYER(sk.a,.50,-.02,.004)
-      // bancos de névoa que passam devagar
-      c=mix(c,fg,smoothstep(.40,.78,nb*.6+nb2*.4)*smoothstep(.11,.01,el)*.85);
-      c=mix(c,fg,smoothstep(.012,-.03,el));c+=flash*vec3(.6,.7,.75)*(al*.6+.35);gl_FragColor=vec4(c,1.);}`}));
-  dome.frustumCulled=false;dome.renderOrder=10;// depois dos opacos: o céu só é calculado onde aparece
- group.add(dome);own.push(dome.geometry,dome.material);
+  let su=null,dome=null;
+  if(!skipSky){
+    const rt=bakeClouds(G.renderer,p,L.seed,q),tN=getTextures(G.renderer).noise;
+    const n=makeNoise(makeRng(L.seed^4242)),peak=face0+(home?-.17:san?.6:rng.range(.3,.55)*(rng.chance(.5)?1:-1)),pagAz=home?.21:san?.36:face0-(peak-face0)*.9,N=2048,sk=new Uint8Array(N*4),EL=.42;
+    {const tri=(x,w)=>Math.max(0,1-Math.abs(x)/w),dang=(a,b)=>((a-b+9.4248)%6.28318)-3.14159;const H=[new Float32Array(N),new Float32Array(N),new Float32Array(N),new Float32Array(N)];
+      for(let i=0;i<N;i++){const a=i/N*6.28318,cx=Math.sin(a),cz=Math.cos(a),f=(fr,o)=>n(cx*fr+o,cz*fr-o);
+        H[0][i]=.075+.11*Math.max(0,1-Math.abs(f(2.6,3))*2.2)+.02*f(9,5)+.008*f(31,1)+.17*Math.pow(tri(dang(a,peak),.55),1.6)*(home?.8:1);
+        H[1][i]=.048+.085*Math.max(0,1-Math.abs(f(4.2,11))*2.2)+.014*f(16,2)+.006*f(50,7);
+        H[2][i]=.040+.022*f(6,21)+.004*f(40,9);H[3][i]=.018+.016*f(8,31)+.003*f(60,4);}
+      // copas e cedros recortados nas duas camadas de mata
+      const tr=makeRng(L.seed^0x5111);for(const[k,cnt,h0,h1,w0,w1]of[[2,240,.012,.042,.010,.022],[3,130,.02,.07,.016,.038]])for(let t=0;t<cnt;t++){const c=tr.next()*N,h=tr.range(h0,h1),w=tr.range(w0,w1),pine=tr.chance(.6),R=Math.ceil(w/6.28318*N),base=H[k][(c|0)%N];
+        for(let d=-R;d<=R;d++){const x=Math.abs(d)/R,i=((c+d)|0)&(N-1),y=base+h*(pine?(1-x)*(.82+.18*Math.abs(Math.sin(x*14))):Math.sqrt(Math.max(0,1-x*x))*(.8+.2*Math.sin(x*17+t)));if(y>H[k][i])H[k][i]=y;}}
+      // pagode e telhados de aldeia: marcos que aparecem na névoa
+      const put=(k,az,dx,y)=>{const i=((Math.round((az+dx)/6.28318*N))%N+N)%N;if(y>H[k][i])H[k][i]=y;};
+      for(let dx=-.07;dx<=.07;dx+=.001){let y=.05;const x=Math.abs(dx);for(let q=0;q<5;q++){const w=.052-q*.007;if(x<w)y=Math.max(y,.085+q*.026-Math.max(0,x-w*.45)*.45);if(x<w*.45)y=Math.max(y,.098+q*.026);}if(x<.0025)y=.25;put(2,pagAz,dx,y);}
+      for(let t=0;t<5;t++){const az=tr.range(0,6.283),w=tr.range(.03,.055),h=tr.range(.04,.062);for(let dx=-w;dx<=w;dx+=.001)put(3,az,dx,h+.022*Math.max(0,1-Math.abs(dx)/(w*.75)));}
+      for(let i=0;i<N;i++)for(let k=0;k<4;k++)sk[i*4+k]=clamp(H[k][i]/EL,0,1)*255;}
+    const skyline=new THREE.DataTexture(sk,N,1);skyline.wrapS=THREE.RepeatWrapping;skyline.minFilter=skyline.magFilter=THREE.LinearFilter;skyline.needsUpdate=true;own.push(skyline);
+    su={tS:{value:skyline},mt:{value:p.mt},sunG:{value:new THREE.Vector3(p.sun.r,p.sun.g,p.sun.b).multiplyScalar(p.i)},snow:{value:p.night?.5:1},zen:{value:p.zen},mid:{value:p.mid},hor:{value:p.hor},glow:{value:p.glow},sunD:{value:dir},sunC:{value:p.sun},night:{value:p.night},cl:{value:p.cl},cd:{value:p.cd},tC:{value:rt.texture},uT:U.uT,az0:{value:az},fogc:{value:p.fog},fogk:{value:arena?.3:p.weather==='nevoa'?.86:p.weather==='chuva'?.35:.1},over:{value:over},flash:{value:0},tN:{value:tN},sunR:{value:arena?.115:.052}};
+    dome=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:su,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}',
+      fragmentShader:SKYFN+`varying vec3 vD;uniform vec3 cl,cd,fogc,mt,sunG;uniform float snow;uniform sampler2D tC,tN,tS;uniform float uT,az0,fogk,flash,over,sunR;
+      void main(){vec3 d=normalize(vD);float a0=(atan(d.x,d.z)-az0)/6.28318+.5,el=asin(clamp(d.y,-1.,1.));
+        vec2 bv=vec2(a0*5.+el*.9,el*2.6-a0*1.2);float br=texture2D(tN,bv).g*.65+texture2D(tN,vec2(a0*17.,el*4.6)).b*.35-.5;// pincelada larga
+        vec3 c=skyc(normalize(d+vec3(0.,br*.11,0.)));c*=1.+br*.07;float s=max(dot(d,sunD),0.);
+        if(night>.5&&d.y>.02){vec2 sp=d.xz/(d.y+.35)*20.;vec2 id=floor(sp),f=fract(sp)-.5;float h=fract(sin(dot(id,vec2(127.1,311.7)))*43758.5);vec2 o=vec2(fract(h*37.),fract(h*91.))-.5;c+=step(length(f-o*.7),.045+.05*fract(h*7.))*step(.74,h)*(.35+.6*fract(h*13.))*smoothstep(.02,.3,d.y);}
+        float ds=length(d-sunD);float R=night>.5?.045:sunR;float disc=smoothstep(R+.0035,R,ds+br*.004);c=mix(c,sunC*(night>.5?1.5+br*.6:5.),disc);
+        vec4 k=texture2D(tC,vec2(a0+uT*.00045,sqrt(max(el-.012,0.)/1.45)));
+        float ci=smoothstep(.555,.575,k.b+br*.05)*smoothstep(.04,.2,d.y);c=mix(c,mix(cl,skyc(d),.35),ci*.42*(1.-night*.45));
+        float f=k.r+br*.045,e=max(fwidth(f),.004);float al=smoothstep(.56-e,.56+e,f)*smoothstep(.0,.05,d.y);float l=k.g+br*.16;
+        vec3 cc=mix(cd,mix(cd,cl,.55),smoothstep(.36,.39,l));cc=mix(cc,cl*1.1,smoothstep(.56,.59,l));cc=mix(cc,skyc(d),.12+.4*smoothstep(.24,.03,d.y));cc+=sunC*smoothstep(.75,.98,s)*(.12+.5*smoothstep(.62,.57,f))*(1.-night*.7);
+        c=mix(c,cc,al*(1.-over));if(over>0.){vec3 oc=mix(cd,mix(cd,cl,.6),smoothstep(-.02,.02,br+(k.b-.5)*.6));c=mix(c,oc,over*.9);}
+        c=mix(c,fogc*(1.03+br*.06)+glow*pow(s,5.)*.22,fogk*smoothstep(1.3,.1,d.y));
+        vec3 fg=fogc+sunG*(.022*s*s*s+.05*pow(s,14.));c=mix(c,fg,(1.-smoothstep(.0,.16,el))*.85);
+        float u_a=atan(d.x,d.z)/6.28318;vec4 sk=texture2D(tS,vec2(u_a,.5))*.42;float eh=el+br*.006,aa=max(fwidth(el),.0012);
+        float nb=texture2D(tN,vec2(u_a*3.+uT*.0016,el*2.4)).r,nb2=texture2D(tN,vec2(u_a*7.-uT*.0022,el*5.+.3)).g;
+        // cada camada: tinta mais escura na crista, dissolvendo em névoa na base
+        #define LAYER(h,dens,base,soft) {float m=smoothstep((h)+soft+aa,(h)-soft-aa,eh);float k=dens*smoothstep(base,(h),eh)*(.75+.5*nb)*(1.-fogk*.75);vec3 ink=mix(fg,mt,clamp(k,0.,1.));if(m>0.)c=mix(c,ink,m);}
+        LAYER(sk.r,.40,.0,.002)
+        if(eh>sk.r-.07&&eh<sk.r)c=mix(c,mix(fg,vec3(.9),.5),smoothstep(.20,.26,sk.r)*smoothstep(sk.r-.07,sk.r-.02,eh+(nb2-.5)*.06)*.6*snow);
+        LAYER(sk.g,.52,-.01,.002)
+        LAYER(sk.b,.56,-.015,.0025)
+        LAYER(sk.a,.50,-.02,.004)
+        // bancos de névoa que passam devagar
+        c=mix(c,fg,smoothstep(.40,.78,nb*.6+nb2*.4)*smoothstep(.11,.01,el)*.85);
+        c=mix(c,fg,smoothstep(.012,-.03,el));c+=flash*vec3(.6,.7,.75)*(al*.6+.35);gl_FragColor=vec4(c,1.);}`}));
+    dome.frustumCulled=false;dome.renderOrder=10;// depois dos opacos: o céu só é calculado onde aparece
+    group.add(dome);own.push(dome.geometry,dome.material);
+  }
   // ---- luzes: sun guarda a sombra do cenário (redesenhada só quando o foco anda); duel é a mesma luz, sem intensidade, só com os lutadores
   const sun=new THREE.DirectionalLight(p.sun,p.i),duel=new THREE.DirectionalLight(p.sun,0),hemi=new THREE.HemisphereLight(p.hs,p.hg,p.hi);
   const E={baixa:22,media:27,alta:36}[q],S={baixa:1024,media:1024,alta:2048}[q],E2=q==='alta'?20:q==='media'?12:15,S2=q==='baixa'?512:q==='media'?768:1024;
@@ -95,13 +100,15 @@ export function createSky(G,L,p,group){
   U.uSky.value.copy(p.hor).lerp(p.zen,.35);U.uRim.value.copy(p.sun).multiplyScalar(p.i*.22).add(p.hs.clone().multiplyScalar(p.hi*.25));U.uWet.value=p.wet;U.uWind.value.set(Math.sin(az+1.9),Math.cos(az+1.9),p.wind);
   G.scene.background=p.fog.clone();G.scene.fog=new THREE.Fog(p.fog.clone(),p.n,p.f);
   // atmosfera lida pelo pós: névoa por altura, raios, brilho e foco do fundo
-  const atmo=G.atmo={haze:new THREE.Vector3(p.haze.r,p.haze.g,p.haze.b),sun:new THREE.Vector3(p.sun.r,p.sun.g,p.sun.b).multiplyScalar(p.night?.35:p.wet?.6:arena?.72:1.0),dir,density:0,base:0,falloff:p.ry>.3?.16:.22,max:.85,dof:.75,bloom:p.night?1.1:.75,rays:p.wet?0:(p.night?.12:p.time==='dia'?(home?.08:.2):p.time==='entardecer'?(arena?.3:.5):.75)*(p.weather==='nevoa'?.5:1)};
+  const baseRays=p.wet?0:(p.night?.12:p.time==='dia'?(home?.08:.2):p.time==='entardecer'?(arena?.3:.5):.75)*(p.weather==='nevoa'?.5:1);
+  const atmo=G.atmo={haze:new THREE.Vector3(p.haze.r,p.haze.g,p.haze.b),sun:new THREE.Vector3(p.sun.r,p.sun.g,p.sun.b).multiplyScalar(p.night?.35:p.wet?.6:arena?.72:1.0),dir,density:0,base:0,falloff:p.ry>.3?.16:.22,max:.85,dof:.75,bloom:p.night?1.1:.75,rays:skipSky?0:baseRays};
   // base estável para encaixar a sombra nos texels
   const z=dir.clone(),x=new THREE.Vector3(0,1,0).cross(z).normalize(),y=new THREE.Vector3().crossVectors(z,x),ctr=new THREE.Vector3(),last=new THREE.Vector3(1e6,0,0),wide=new THREE.Vector3();
   const snap=(l,ax,ay,az_,t)=>{const u=Math.round((ax*x.x+ay*x.y+az_*x.z)/t)*t,v=Math.round((ax*y.x+ay*y.y+az_*y.z)/t)*t,w=ax*z.x+ay*z.y+az_*z.z;ctr.set(0,0,0).addScaledVector(x,u).addScaledVector(y,v).addScaledVector(z,w);l.target.position.copy(ctr);l.position.copy(ctr).addScaledVector(z,75);};
   const shScene=new THREE.Scene(),shCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,1),shRT=new THREE.WebGLRenderTarget(4,4);shCam.position.set(0,-9000,0);shCam.rotation.x=-Math.PI/2;shCam.updateMatrixWorld();shScene.children=[group];const vis=[];
   let fl=0,next=rng.range(5,12),dirty=true;
   return{dir,az,sun,preset:p,strike:0,touch(){dirty=true;},
+    setIso(on){if(dome)dome.visible=!on;atmo.rays=on?0:baseRays;},
     // troca de qualidade sem refazer o mapa: na 'baixa' o mapa dos lutadores é limpo uma vez e deixa de ser redesenhado
     setTier(low){duel.shadow.autoUpdate=!low;duel.shadow.needsUpdate=true;},
     // redesenha o mapa dos objetos parados: só os lançadores entram, em um passe à parte que não toca na tela
@@ -111,6 +118,6 @@ export function createSky(G,L,p,group){
         group.children.forEach((o,i)=>{o.visible=vis[i];if(!o.isLight)o.castShadow=false;});}},
     update(dt,f,cam,flora){atmo.base+=(f.y-1-atmo.base)*Math.min(1,dt*.8||1);const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,ux=e[8]/l,uz=e[10]/l;
       snap(duel,f.x-ux*E2*.3,f.y,f.z-uz*E2*.3,2*E2/S2);wide.set(f.x-ux*E*.3,f.y,f.z-uz*E*.3);if(dirty||wide.distanceToSquared(last)>49)this.statics(flora);
-      if(p.wet){next-=dt;if(next<0){fl=1;next=rng.range(9,22);this.strike=rng.range(.5,1.8);}fl=Math.max(0,fl-dt*2.4);const k=fl*fl*(.6+.4*Math.sin(fl*40));su.flash.value=k;hemi.intensity=p.hi*(1+k*1.6);if(this.strike>0){this.strike-=dt;if(this.strike<=0)G.audio?.sfx?.('thunder',{vol:.7});}}
+      if(p.wet){next-=dt;if(next<0){fl=1;next=rng.range(9,22);this.strike=rng.range(.5,1.8);}fl=Math.max(0,fl-dt*2.4);const k=fl*fl*(.6+.4*Math.sin(fl*40));if(su)su.flash.value=k;hemi.intensity=p.hi*(1+k*1.6);if(this.strike>0){this.strike-=dt;if(this.strike<=0)G.audio?.sfx?.('thunder',{vol:.7});}}
     },dispose(){if(G.atmo===atmo)G.atmo=null;shScene.children=[];shRT.dispose();for(const o of own)o.dispose();for(const l of[sun,duel]){l.shadow.map?.dispose();l.dispose();}hemi.dispose();}};
 }

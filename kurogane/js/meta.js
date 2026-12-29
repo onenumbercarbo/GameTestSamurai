@@ -15,7 +15,7 @@ export const UPGRADES=[
   U('incenso','Incenso dos Ausentes','eco','+10% de ecos recolhidos por nível.',[40,80,130,190]),
   U('sino','Segunda Badalada','sino','Uma vez por partida, você se levanta no lugar onde caiu.',[350])
 ];
-const defSettings=()=>({master:.9,music:.7,sfx:.9,sens:1,invertY:false,quality:'auto',shake:true,padSens:1,padInvert:false,vibra:true,glyphs:'auto',padMap:''});
+const defSettings=()=>({master:.9,music:.7,sfx:.9,sens:1,invertY:false,quality:'auto',cameraMode:'tp',shake:true,padSens:1,padInvert:false,vibra:true,glyphs:'auto',padMap:''});
 const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[],freed:0,saved:0,alagadaRuns:0,shizukuSeen:0,shizukuWins:0,alagadaSaved:0,montanhaRuns:0,gemeosSeen:0,gemeosWins:0,montanhaSaved:0});
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const num=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
@@ -32,7 +32,7 @@ export function createMeta(G){
   function sanitize(raw){
     const r=obj(raw),s=obj(r.settings),t=obj(r.stats),D=defSettings(),out={v:VER,rev:Math.floor(num(r.rev,0,0,1e12)),savedAt:num(r.savedAt,0,0,1e15),echoes:Math.floor(num(r.echoes,0,0,1e7)),levels:{},flags:flagsOf(r.flags),said:flagsOf(r.said)};
     for(const u of UPGRADES)out.levels[u.id]=Math.floor(num(obj(r.levels)[u.id],0,0,u.max));
-    out.settings={master:num(s.master,D.master,0,1),music:num(s.music,D.music,0,1),sfx:num(s.sfx,D.sfx,0,1),sens:num(s.sens,D.sens,.2,4),invertY:s.invertY===true,quality:['auto','baixa','media','alta'].includes(s.quality)?s.quality:'auto',shake:s.shake!==false,padSens:num(s.padSens,D.padSens,.4,2.4),padInvert:s.padInvert===true,vibra:s.vibra!==false,glyphs:['auto','ps','xbox'].includes(s.glyphs)?s.glyphs:'auto',padMap:typeof s.padMap==='string'&&s.padMap.length<6000?s.padMap:''};
+    out.settings={master:num(s.master,D.master,0,1),music:num(s.music,D.music,0,1),sfx:num(s.sfx,D.sfx,0,1),sens:num(s.sens,D.sens,.2,4),invertY:s.invertY===true,quality:['auto','baixa','media','alta'].includes(s.quality)?s.quality:'auto',cameraMode:['tp','iso30'].includes(s.cameraMode)?s.cameraMode:'tp',shake:s.shake!==false,padSens:num(s.padSens,D.padSens,.4,2.4),padInvert:s.padInvert===true,vibra:s.vibra!==false,glyphs:['auto','ps','xbox'].includes(s.glyphs)?s.glyphs:'auto',padMap:typeof s.padMap==='string'&&s.padMap.length<6000?s.padMap:''};
     for(const k of Object.keys(s))if(!(k in out.settings)&&k!=='__proto__'&&['number','boolean','string'].includes(typeof s[k]))out.settings[k]=s[k];// opções novas da interface sobrevivem
     const st=out.stats=defStats();for(const k in st)if(typeof st[k]==='number')st[k]=num(t[k],0,0,1e9);else if(typeof st[k]==='boolean')st[k]=t[k]===true;st.bless=strs(t.bless,200);keepExtra(st,t);
     // etapa 3: quem já jogava libertou, sem saber, cada inimigo que derrubou

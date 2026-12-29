@@ -52,6 +52,7 @@ export function createWorld(G,o){
       sky.update(dt,kind==='sanctuary'?SF:f,G.camera,flora);flora.update(G.camera);cullT-=dt;if(cullT<=0&&(kind==='mission'||kind==='home')){cullT=.25;const c=G.camera.position;for(const m of chunks){const s=m.geometry.boundingSphere,d=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;m.visible=d<pv;if(m.userData.caster){const w=d<.5?nearM:baseM;if(m.material!==w)m.material=w;}const e=m.userData.early;if(e){const far=q!=='alta'&&d>{baixa:kind==='home'?-1e9:9,media:14}[q];if(far!==m.userData.far){m.userData.far=far;m.geometry.setDrawRange(0,far?e:Infinity);}}}}grass.update(G.camera);amb.update(dt,kind==='sanctuary'?SF:f);if(brk)brk.update(dt,G.camera);if(ren)ren.update(dt);if(home)home.crit.update(dt,w);contacts.update(dt);},
     // troca de qualidade com o mapa já montado: névoa mais densa, menos capim e folhagem, chão simples e só a sombra de contato
     ground(q){terrain.setTier(q);},
+    setIso(on){sky.setIso?.(on);},
     setTier(t){const low=t==='baixa',[n,f]=range(low),F=f*1.12+2;if(G.scene.fog){G.scene.fog.near=n;G.scene.fog.far=f;}pv=Math.min(F,CUT);G.viewCut=kind==='arena'?1e4:pv;G.lodFar=Math.min(low?20:28,n);
       terrain.setTier(t);grass.setTier(low);flora.setTier(low);sky.setTier(low);cullT=0;},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);if(ren){scene.remove(ren.root);ren.dispose();}flora.dispose();marks.dispose();contacts.dispose();brk?.dispose();home?.dispose();terrain.dispose();sky.dispose();amb.dispose();

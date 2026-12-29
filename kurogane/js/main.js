@@ -43,18 +43,22 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 G.scene=new THREE.Scene();G.camera=new THREE.PerspectiveCamera(58,1,.1,900);
 // no celular a cena sai em menos pontos que a tela (a interface em HTML segue nítida); só a 'alta' muda de tamanho ao ajustar
+const ISO_PITCH=Math.PI/6,ISO_DIST=16;
+const isoOn=()=>G.settings?.cameraMode==='iso30'&&!!G.world&&G.world.kind!=='sanctuary';
+const syncIso=()=>{const on=isoOn(),hideOut=on&&G.quality!=='alta';G.world?.setIso?.(on);G.scene.traverse(m=>{if(m.isMesh&&m.userData.outline)m.layers.set(hideOut?31:0);});};
 let post,testScale=1;
 function resize(){
   const cap={baixa:G.isTouch?1.3:1.5,media:G.isTouch?1.5:2,alta:2}[G.quality],dpr=TEST&&!TEST.dpr?1:Math.min(devicePixelRatio||1,cap);
   renderer.setPixelRatio(dpr*(G.quality==='alta'?(G.renderScale||1)*testScale:1));
   renderer.setSize(innerWidth,innerHeight,false);
-  G.camera.aspect=innerWidth/innerHeight;G.camera.fov=innerWidth<innerHeight?72:58;G.camera.updateProjectionMatrix();post?.rebuild();
+  G.camera.aspect=innerWidth/innerHeight;G.camera.fov=isoOn()?(innerWidth<innerHeight?42:32):(innerWidth<innerHeight?72:58);G.camera.updateProjectionMatrix();post?.rebuild();
 }
 resize();post=createPost(G);addEventListener('resize',resize);
 // troca de qualidade sem refazer o mapa
-const setTier=q=>{G.quality=q;resize();G.world?.setTier(q);};
+const setTier=q=>{G.quality=q;resize();G.world?.setTier(q);syncIso();};
 const pace=createPace(G,{quality:q=>{setTier(q);pace.reset();},rescale:()=>{if(G.quality==='alta')resize();},auto:()=>(G.settings.quality||'auto')==='auto'});
 G.setQuality=q=>{G.settings.quality=q;pace.reset();setTier(q==='auto'?auto():q);G.meta.save();};
+G.setCameraMode=m=>{G.settings.cameraMode=m==='iso30'?'iso30':'tp';G.meta.save();if(G.world?.kind!=='sanctuary'){const on=isoOn();G.cam.pitch=on?ISO_PITCH:.14;camD=on?ISO_DIST:G.cam.dist;resize();syncIso();}};
 
 let stopT=0,slowT=0,slowS=1,hurt=0,shake=0,kick=0;
 G.hitstop=s=>{stopT=Math.max(stopT,Math.min(s,.18));};
@@ -70,32 +74,33 @@ function camera(dt){
   if(G.state==='cut'&&G.cutscene.camera(c))return;
   if(!p||G.state==='title'||G.state==='sanctuary'){
     const a=G.world?.camAnchor;if(a){menuT+=dt;c.position.set(a.pos[0]+Math.sin(menuT*.13)*.7,a.pos[1]+Math.sin(menuT*.21)*.14,a.pos[2]);c.lookAt(a.look[0],a.look[1],a.look[2]);}return;}
-  const inp=G.input,s=.0026*(G.settings.sens||1);
+  const inp=G.input,s=.0026*(G.settings.sens||1),iso=isoOn();
   if(G.state==='play'){
     const live=inp.look.x||inp.look.y;
     if(k.target&&(!k.target.alive))k.target=null;
     if(k.target){const t=k.target.pos;const d=Math.hypot(t.x-p.pos.x,t.z-p.pos.z);
-      k.yaw=dampAngle(k.yaw,Math.atan2(t.x-p.pos.x,t.z-p.pos.z),7,dt);k.pitch=damp(k.pitch,clamp(.34-d*.018,.1,.34),4,dt);}
-    else{k.yaw-=inp.look.x*s;k.pitch=clamp(k.pitch+inp.look.y*s*(G.settings.invertY?-1:1),-.5,1.15);
-      if(!live&&G.isTouch&&inp.move.y>.3&&!p.aiming)k.yaw+=angleDelta(k.yaw,k.yaw-inp.move.x*.9)*dt;}
+      k.yaw=dampAngle(k.yaw,Math.atan2(t.x-p.pos.x,t.z-p.pos.z),7,dt);if(!iso)k.pitch=damp(k.pitch,clamp(.34-d*.018,.1,.34),4,dt);}
+    else{k.yaw-=inp.look.x*s;if(!iso)k.pitch=clamp(k.pitch+inp.look.y*s*(G.settings.invertY?-1:1),-.5,1.15);
+      if(!live&&G.isTouch&&inp.move.y>.3&&!p.aiming&&!iso)k.yaw+=angleDelta(k.yaw,k.yaw-inp.move.x*.9)*dt;}
   }
-  const aim=p.aiming?1:0,want=aim?2.5:k.dist*(k.target?.kind==='boss'?1.42:1);
+  if(iso)k.pitch=ISO_PITCH;
+  const aim=!iso&&p.aiming?1:0,want=iso?ISO_DIST*(k.target?.kind==='boss'?1.25:1):(aim?2.5:k.dist*(k.target?.kind==='boss'?1.42:1));
   camD=damp(camD,want,8,dt);
-  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=aim?.55:k.target?.type==='shizuku'?1.15:.32;// a dama é alta: Ren sai da frente
-  const tx=p.pos.x-fz*side,tz=p.pos.z+fx*side,ty=p.pos.y+(p.height||1.8)*.88;
+  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=iso?0:(aim?.55:k.target?.type==='shizuku'?1.15:.32);// a dama é alta: Ren sai da frente
+  const tx=p.pos.x-fz*side,tz=p.pos.z+fx*side,ty=p.pos.y+(p.height||1.8)*(iso?.52:.88);
   const f=dt?1-Math.exp(-18*dt):1;head.x+=(tx-head.x)*f;head.y+=(ty-head.y)*(dt?1-Math.exp(-10*dt):1);head.z+=(tz-head.z)*f;
   if(head.distanceToSquared(look.set(tx,ty,tz))>36)head.set(tx,ty,tz);
   eye.set(head.x-fx*cp*camD,head.y+Math.sin(k.pitch)*camD,head.z-fz*cp*camD);
-  const w=G.world;if(w){const fr=w.cameraClamp?w.cameraClamp(head,eye):1;if(fr<1)eye.lerpVectors(head,eye,Math.max(.18,fr));eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+.35);}
-  c.position.copy(eye);look.set(head.x+fx*8*cp,head.y-Math.sin(k.pitch)*8,head.z+fz*8*cp);c.lookAt(look);
+  const w=G.world;if(w){if(iso)eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+1.5);else{const fr=w.cameraClamp?w.cameraClamp(head,eye):1;if(fr<1)eye.lerpVectors(head,eye,Math.max(.18,fr));eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+.35);}}
+  c.position.copy(eye);if(iso)c.lookAt(head);else{look.set(head.x+fx*8*cp,head.y-Math.sin(k.pitch)*8,head.z+fz*8*cp);c.lookAt(look);}
   // enquadramento especial pedido pelo combate: G.cam.shot={x,y,z,lx,ly,lz,w}
   const sh=k.shot;shotW=damp(shotW,sh?sh.w:0,sh?9:6,dt||.016);if(sh){shotP.set(sh.x,sh.y,sh.z);shotL.set(sh.lx,sh.ly,sh.lz);if(w){const fr=w.cameraClamp?w.cameraClamp(shotL,shotP):1;if(fr<1)shotP.lerpVectors(shotL,shotP,Math.max(.3,fr));shotP.y=Math.max(shotP.y,w.heightAt(shotP.x,shotP.z)+.3);}}
   if(shotW>.002){const e=shotW*shotW*(3-2*shotW);c.position.lerp(shotP,e);look.lerp(shotL,e);c.lookAt(look);}
   shake=Math.max(0,shake-dt*2.6);kick=damp(kick,0,9,dt);
   if(shake>0){const q=shake*shake*.22;c.position.x+=(Math.random()-.5)*q;c.position.y+=(Math.random()-.5)*q;c.rotation.z+=(Math.random()-.5)*q*.12;}
-  const fov=(innerWidth<innerHeight?72:58)-(aim?10:0)+kick*6;if(Math.abs(c.fov-fov)>.05){c.fov=damp(c.fov,fov,10,dt||.016);c.updateProjectionMatrix();}
+  const fov=(iso?(innerWidth<innerHeight?42:32):(innerWidth<innerHeight?72:58))-(aim?10:0)+kick*(iso?3:6);if(Math.abs(c.fov-fov)>.05){c.fov=damp(c.fov,fov,10,dt||.016);c.updateProjectionMatrix();}
 }
-G.snapCamera=()=>{const p=G.player;if(p){G.cam.yaw=p.yaw;G.cam.pitch=.14;G.cam.target=null;head.set(1e4,0,0);camera(0);}};
+G.snapCamera=()=>{const p=G.player;if(p){const on=isoOn();G.cam.yaw=p.yaw;G.cam.pitch=on?ISO_PITCH:.14;camD=on?ISO_DIST:G.cam.dist;G.cam.target=null;head.set(1e4,0,0);syncIso();camera(0);}};
 
 let fail=0;
 function guard(name,f){try{f();}catch(e){if(fail++<12)console.error(name,e);}}

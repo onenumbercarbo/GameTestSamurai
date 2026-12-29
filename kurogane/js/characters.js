@@ -50,7 +50,7 @@ export function createCharacter(G,kind,opt={}){
   const bones=[],inv=[];for(let i=0;i<nb;i++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(-J[i][0],-J[i][1],-J[i][2]));}
   const skel=new THREE.Skeleton(bones,inv),mesh=new THREE.SkinnedMesh(M.geo,mat);mesh.bindMode='detached';mesh.boundingSphere=new THREE.Sphere(new V(0,.95,0),2.3);mesh.bind(skel,IDM);mesh.scale.setScalar(S);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
   // contorno do estilo anime: filho da malha, mesmo esqueleto (os ossos são calculados uma vez só)
-  let line=null;if(M.anime){U.uLineMap={value:null};const lm=outlineMaterial(U,yk);line=new THREE.SkinnedMesh(M.low,lm);line.bindMode='detached';line.bind(skel,IDM);line.boundingSphere=mesh.boundingSphere;line.userData.cast0=false;mesh.add(line);}
+  let line=null;if(M.anime){U.uLineMap={value:null};const lm=outlineMaterial(U,yk);line=new THREE.SkinnedMesh(M.low,lm);line.bindMode='detached';line.bind(skel,IDM);line.boundingSphere=mesh.boundingSphere;line.userData.cast0=false;line.userData.outline=true;if(G.settings?.cameraMode==='iso30'&&G.quality!=='alta'&&G.world&&G.world.kind!=='sanctuary')line.layers.set(31);mesh.add(line);}
   const face=M.anime?faceControl(mat):null;
   // passagem: liga a transparência (e o passe de profundidade) só enquanto o yokai se desfaz ou surge
   let rel=0,app=1,ghosting=false,pre=null;

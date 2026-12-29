@@ -102,7 +102,7 @@ export function createPost(G){
     foc+=((G.focus||0)-foc)*.14;U.focus.value=foc;// G.focus 0..1: instante de finalização, cor recua e a cena fecha
     soft+=(Math.max(G.focus||0,G.state==='cut'||G.state==='dialog'?1:0)-soft)*.12;// fundo desfocado só em cutscene, diálogo e finalização
     if(this.bypass){R.setRenderTarget(null);R.render(scene,camera);return;}
-    const A=G.atmo,deep=hi||(!low&&soft>.02&&(A?.dof||0)>0);if(deep&&!hi&&!rtD)rtD=scene_(rt.width,rt.height,true,false);
+    const A=G.atmo,deep=hi||(!low&&soft>.02&&(A?.dof||0)>0&&(!!rtD||G.state==='cut'||G.state==='dialog'));if(deep&&!hi&&!rtD)rtD=scene_(rt.width,rt.height,true,false);
     const T=deep&&!hi?rtD:rt,s=hi?1:Math.min(1,Math.max(.5,G.renderScale||1)),vw=Math.round(T.width*s),vh=Math.round(T.height*s);T.viewport.set(0,0,vw,vh);
     U.sc.value.set(vw/T.width,vh/T.height);down.uniforms.sc.value.copy(U.sc.value);su.sc.value.copy(U.sc.value);U.sharp.value=.5+(1-s)*1.1;
     const tm=R.toneMapping;R.toneMapping=THREE.NoToneMapping;R.setRenderTarget(T);R.clear();R.render(scene,camera);

@@ -117,7 +117,7 @@ export function createSky(G,L,p,group){
       const rt=R.getRenderTarget(),ar=R.info.autoReset;shScene.fog=G.scene.fog;sun.shadow.needsUpdate=true;const da=duel.shadow.autoUpdate,dn=duel.shadow.needsUpdate;duel.shadow.autoUpdate=duel.shadow.needsUpdate=false;R.info.autoReset=false;R.setRenderTarget(shRT);try{R.render(shScene,shCam);}finally{R.setRenderTarget(rt);R.info.autoReset=ar;duel.shadow.autoUpdate=da;duel.shadow.needsUpdate=dn;
         group.children.forEach((o,i)=>{o.visible=vis[i];if(!o.isLight)o.castShadow=false;});}},
     update(dt,f,cam,flora){atmo.base+=(f.y-1-atmo.base)*Math.min(1,dt*.8||1);const e=cam.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,ux=e[8]/l,uz=e[10]/l;
-      snap(duel,f.x-ux*E2*.3,f.y,f.z-uz*E2*.3,2*E2/S2);wide.set(f.x-ux*E*.3,f.y,f.z-uz*E*.3);if(dirty||wide.distanceToSquared(last)>49)this.statics(flora);
+      snap(duel,f.x-ux*E2*.3,f.y,f.z-uz*E2*.3,2*E2/S2);wide.set(f.x-ux*E*.3,f.y,f.z-uz*E*.3);if(dirty||wide.distanceToSquared(last)>100)this.statics(flora);
       if(p.wet){next-=dt;if(next<0){fl=1;next=rng.range(9,22);this.strike=rng.range(.5,1.8);}fl=Math.max(0,fl-dt*2.4);const k=fl*fl*(.6+.4*Math.sin(fl*40));if(su)su.flash.value=k;hemi.intensity=p.hi*(1+k*1.6);if(this.strike>0){this.strike-=dt;if(this.strike<=0)G.audio?.sfx?.('thunder',{vol:.7});}}
     },dispose(){if(G.atmo===atmo)G.atmo=null;shScene.children=[];shRT.dispose();for(const o of own)o.dispose();for(const l of[sun,duel]){l.shadow.map?.dispose();l.dispose();}hemi.dispose();}};
 }

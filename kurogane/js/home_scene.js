@@ -128,8 +128,8 @@ export function createHomeScene(G,{world:W}){
       stepPlan(W,n,dt,env);n.mode=st?.go?'walk':'act';place(n);
       // Ren passando: vira o rosto; acena quem está de mãos livres
       if(p&&n.job.talk==='tae')passos(n,dt,p);
-      else if(p){const d=Math.hypot(p.x-n.pos.x,p.z-n.pos.z);if(d<3.6&&!n.chat&&!st?.clip){r.setLook?.(LOOKP.set(p.x,p.y+1.5,p.z));
-          if(!n.cool&&!(n.cool>0)||n.cool<=0){n.cool=rng.range(22,40);if(n.job.talk==='cand'&&!n.greet){n.greet=1;r.play('bow_greet',{dur:1.6});}else if(!st?.sit&&!st?.carry&&(!st?.act||st.act==='pesar'||st.act==='olhar'))r.gesto('aceno',1.8);}}}}
+      else if(p){const d=Math.hypot(p.x-n.pos.x,p.z-n.pos.z);if(d<3.6&&!n.chat&&!st?.clip){n.lookedRen=true;r.setLook?.(LOOKP.set(p.x,p.y+1.5,p.z));
+          if(!n.cool&&!(n.cool>0)||n.cool<=0){n.cool=rng.range(22,40);if(n.job.talk==='cand'&&!n.greet){n.greet=1;r.play('bow_greet',{dur:1.6});}else if(!st?.sit&&!st?.carry&&(!st?.act||st.act==='pesar'||st.act==='olhar'))r.gesto('aceno',1.8);}}else if(n.lookedRen){n.lookedRen=false;if(!n.chat)r.setLook?.(null);}}}
     if(!p||(p.x-n.pos.x)**2+(p.z-n.pos.z)**2<1600)r.update(dt);}
   const LOOKP=new THREE.Vector3();
   function idle(dt){time+=dt;chats(dt);duo(dt);for(const n of npcs.values())stepNpc(n,dt);}

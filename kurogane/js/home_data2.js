@@ -1,4 +1,5 @@
 import {PEDIDOS_ALAGADA} from './story_alagada.js';
+import {PEDIDOS_MONTANHA} from './story_montanha.js';
 // Dados da parte 2B: oficina, cozinha, horta, expedições, pedidos, decoração, Badaladas e combos.
 export const BUILDINGS2={
   oficina:{id:'oficina',name:'Oficina',icon:'oficina',desc:'Couro, laca e linha encerada.',levels:[
@@ -33,6 +34,7 @@ export const MEALS=[
 export const MEAL=Object.fromEntries(MEALS.map(m=>[m.id,m]));
 export const GEAR=[
   {id:'tinteiro',name:'Tinteiro do Registro',slot:'amuleto',tier:2,desc:'+20 de fôlego e +4% de chance de crítico.',cost:{seda:16,erva:10,tinta:2},echo:140,eff:{stamina:20,crit:.04}},
+  {id:'capa_corvo',name:'Capa de Penas',slot:'armadura',tier:3,desc:'Você sofre 12% menos dano, esquivar gasta 25% menos fôlego e há +5% de crítico.',cost:{seda:34,erva:24,pena:4},echo:320,eff:{armor:.88,dodgeCost:.75,crit:.05},look:{body:0x1c1a28,trim:0x8a7ac0}},
   {id:'couro',name:'Couro de Javali',slot:'armadura',tier:1,desc:'Você sofre 8% menos dano.',cost:{seda:8,ferro:6,erva:4},echo:40,eff:{armor:.92},look:{body:0x5a3a26,trim:0x2a1c14}},
   {id:'manto_nevoa',name:'Manto da Névoa',slot:'armadura',tier:2,desc:'Esquivar gasta 25% menos fôlego, e os yokais demoram 30% mais para notar você.',cost:{seda:28,erva:20},echo:150,eff:{dodgeCost:.75,stealth:1.3},look:{body:0x4a5a66,trim:0xb9c4c6}},
   {id:'lamelar',name:'Lamelar de Pinho',slot:'armadura',tier:2,desc:'Você sofre 15% menos dano, e bloquear gasta 15% menos fôlego.',cost:{madeira:26,ferro:32,seda:18},echo:160,eff:{armor:.85,blockCost:.85},look:{body:0x7a2a22,trim:0x2b2d33}},
@@ -105,3 +107,4 @@ export const COMBOS=[
 
 // pedidos da Vila Alagada: só aparecem para quem já pode ir até lá
 for(const {falas,...d} of PEDIDOS_ALAGADA){void falas;REQUESTS.push({...d,region:'alagada'});}
+for(const {falas,...d} of PEDIDOS_MONTANHA){void falas;REQUESTS.push({...d,region:'montanha'});}

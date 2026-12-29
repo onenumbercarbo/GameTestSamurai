@@ -1,4 +1,5 @@
 import {CRONICAS_ALAGADA,SHIZUKU,REGISTRO} from './story_alagada.js';
+import {CRONICAS_MONTANHA,GEMEOS,LIVRO_DE_SINAIS} from './story_montanha.js';
 // História de Névoa de Kurogane. Uma linha é {who,text}; linhas condicionais levam também when(s,G), p (prioridade), once e id.
 // s = números acumulados do jogador (G.meta.data.stats).
 import {goroIntro,goroOutro,CHRON2} from './story_2b.js';
@@ -187,3 +188,7 @@ export * from './story_home.js';
 for(const c of CRONICAS_ALAGADA)CHRONICLES.push(C(c.id,c.title,c.text,c.hint,c.need));
 Object.defineProperty(BOSS_INTRO,'shizuku',{enumerable:true,get:()=>(globalThis.__G?.meta?.data?.stats?.shizukuWins?SHIZUKU.revanche:SHIZUKU.antes)});
 Object.defineProperty(BOSS_OUTRO,'shizuku',{enumerable:true,get:()=>[...SHIZUKU.libertacao,...REGISTRO.linhas.map((t,i)=>({who:REGISTRO.titulo,text:i===REGISTRO.linhas.length-1?t+' ______':t})),REGISTRO.nota]});
+// ---- Montanha Nevada (textos em story_montanha.js): a libertação toca dentro do chefe; depois vem o livro de sinais
+for(const c of CRONICAS_MONTANHA)CHRONICLES.push(C(c.id,c.title,c.text,c.hint,c.need));
+Object.defineProperty(BOSS_INTRO,'gemeos',{enumerable:true,get:()=>{const V=GEMEOS.revanche;return globalThis.__G?.meta?.data?.stats?.gemeosWins?V[Math.random()*V.length|0]:GEMEOS.antes;}});
+Object.defineProperty(BOSS_OUTRO,'gemeos',{enumerable:true,get:()=>[...LIVRO_DE_SINAIS.linhas.map((t,i)=>({who:LIVRO_DE_SINAIS.titulo,text:i===LIVRO_DE_SINAIS.linhas.length-1?t+' ______':t})),LIVRO_DE_SINAIS.nota]});

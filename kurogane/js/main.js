@@ -26,6 +26,9 @@ import {createPace,storedAuto} from './pace.js';
 import {createBench} from './bench.js';
 import {openRegion,hearthLevel,isOpen} from './regions.js';
 import {CHEGADA,SHIZUKU,YOKAIS_ALAGADA,DICAS_ALAGADA} from './story_alagada.js';
+import './enemies_montanha.js';
+import {spawnGemeos} from './boss_gemeos.js';
+import {CHEGADA as CHEGADA_MO,DICAS_MONTANHA,GEMEOS,YOKAIS_MONTANHA} from './story_montanha.js';
 import {MISSOES} from './story_regioes.js';
 
 const TEST=window.__TEST||null;
@@ -181,13 +184,14 @@ async function pauseGame(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||TEST)return;pauseGame();if(perf.n>300)guard('perf',()=>{G.meta.data.perf=G.perfInfo();G.meta.save();G.cloud.push(true);});});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!G.isTouch&&!TEST&&G.state==='play'&&G.input.device==='kbm')pauseGame();});
 G.bus.on('enemy:death',()=>{if(G.run)G.run.kills++;});
-G.bus.on('foe:freed',d=>{if(G.run)G.run.freed++;const y=YOKAIS_ALAGADA[d?.foe?.type];if(y&&Math.random()<.5)G.ui?.whisper?.(y.liberta[Math.random()*y.liberta.length|0]);});
-G.bus.on('mission:start',()=>setTimeout(()=>{for(const e of G.enemies){const y=YOKAIS_ALAGADA[e.type];if(y&&!G.meta.flags['yk_'+e.type]){G.meta.flags['yk_'+e.type]=1;G.meta.save();G.ui.whisper?.(y.sussurro);break;}}},2500));G.bus.on('villager:saved',()=>{if(G.run)G.run.saved++;});
+G.bus.on('foe:freed',d=>{if(G.run)G.run.freed++;const y=YOKAIS_ALAGADA[d?.foe?.type]||YOKAIS_MONTANHA[d?.foe?.type];if(y&&Math.random()<.5)G.ui?.whisper?.(y.liberta[Math.random()*y.liberta.length|0]);});
+G.bus.on('mission:start',()=>setTimeout(()=>{for(const e of G.enemies){const y=YOKAIS_ALAGADA[e.type]||YOKAIS_MONTANHA[e.type];if(y&&!G.meta.flags['yk_'+e.type]){G.meta.flags['yk_'+e.type]=1;G.meta.save();G.ui.whisper?.(y.sussurro);break;}}},2500));G.bus.on('villager:saved',()=>{if(G.run)G.run.saved++;});
 const summary=(boss,text)=>({kills:G.run.kills,time:G.run.time,echoes:G.run.echoes,stage:G.run.stage,blessings:G.run.blessings.slice(),boss,text});
 
 async function playRun(){
   G.state='choice';G.quit=false;G.atHome=false;newRun();
   if(isOpen('alagada',G.meta.data)&&!STORY.LOADING_TIPS.includes(DICAS_ALAGADA[0]))STORY.LOADING_TIPS.push(...DICAS_ALAGADA);
+  if(isOpen('montanha',G.meta.data)&&!STORY.LOADING_TIPS.includes(DICAS_MONTANHA[0]))STORY.LOADING_TIPS.push(...DICAS_MONTANHA);
   const R=openRegion(isOpen(G.region,G.meta.data)?G.region:'pinheiros');G.run.region=R.id;G.meta.data.region=R.id;
   G.home.startRun();{const b=G.run.bell,n=R.nivel;if(b)G.run.bell={...b,enemyHp:b.enemyHp*n.hp,enemyDmg:b.enemyDmg*n.dmg,echo:b.echo*n.echo};}const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
   for(let stage=1;stage<=4;stage++){
@@ -201,6 +205,7 @@ async function playRun(){
     buildStage(o);G.ui.loading(1);await tick();G.ui.loading(null);
     G.ui.hud(true);await G.ui.fade(false,.7);
     if(R.id==='alagada'&&!G.meta.flags.al_chegada){G.meta.flags.al_chegada=1;G.meta.save();G.state='play';await talk(CHEGADA);}
+    if(R.id==='montanha'&&!G.meta.flags.mo_chegada){G.meta.flags.mo_chegada=1;G.meta.save();G.state='play';await talk(CHEGADA_MO);}
     if(stage<4){
       G.state='play';G.audio.music('exploracao');G.ui.banner(o.name,G.mission.title,3.2);G.mission.start();
       if(!G.meta.flags['m_'+o.type]){G.meta.flags['m_'+o.type]=1;G.meta.save();await talk(STORY.MISSION_LINES[o.type]||MISSOES[o.type]?.intro);}
@@ -214,14 +219,14 @@ async function playRun(){
       const id=await G.ui.chooseBlessing(rollBlessings(G.run.rng.fork('b'+stage),G.run,3));
       applyBlessing(G,id);G.bus.emit('blessing',{id});
     }else{
-      const boss=spawnBoss(G,{id:R.chefe,x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});
+      const at={x:G.world.boss?.x??0,z:G.world.boss?.z??0},boss=R.chefe==='gemeos'?spawnGemeos(G,at):spawnBoss(G,{id:R.chefe,...at,level:1});
       G.state='play';await talk(STORY.BOSS_INTRO[R.chefe]);
       G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner(R.chefeNome,R.arena.sub||'O Portão de Ferro',3);G.input.lockPointer();
       await until(()=>G.quit||!G.player.alive||!boss.alive);
       if(G.quit||!G.player.alive)return endRun(false);
       G.ui.boss(null);G.audio.music(null);
       // a despedida do chefe: espera o tempo dele (boss.outroMs) e a cena terminar (boss.cena); G.cam.shot aproxima a câmera nesse meio
-      {const t0=performance.now(),ms=boss.outroMs??G.bossOutroMs??2600;await until(()=>G.quit||(performance.now()-t0>=ms&&(!boss.cena||performance.now()-t0>30000)));boss.endScene?.();G.cam.shot=null;}
+      {const t0=performance.now(),ms=boss.outroMs??G.bossOutroMs??2600;await until(()=>G.quit||(performance.now()-t0>=ms&&(!boss.cena||performance.now()-t0>40000)));boss.endScene?.();G.cam.shot=null;}
       G.input.unlockPointer();G.bus.emit('region:cleared',{id:R.id});await talk(STORY.BOSS_OUTRO[R.chefe]);return endRun(true);
     }
   }
@@ -229,8 +234,8 @@ async function playRun(){
 async function endRun(win){
   G.state=win?'victory':'dead';G.input.unlockPointer();G.audio.music(win?'vitoria':'morte');
   if(!win&&!G.quit)await new Promise(r=>setTimeout(r,1800));
-  if(win){G.run.echoes+=60;G.loot(G.run.region==='alagada'?'tinta':'portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));}
-  const gain=Math.round(G.run.echoes);const s=summary(win?openRegion(G.run.region).chefe:null,STORY.pickLine(G,win?STORY.VICTORY_LINES:G.run.region==='alagada'&&G.run.stage>=4?SHIZUKU.renVencido:STORY.DEATH_LINES));s.echoes=gain;s.region=G.run.region;s.freed=Math.max(G.run.freed,G.run.kills);s.saved=G.run.saved;
+  if(win){G.run.echoes+=60;G.loot({alagada:'tinta',montanha:'pena'}[G.run.region]||'portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));}
+  const gain=Math.round(G.run.echoes);const s=summary(win?openRegion(G.run.region).chefe:null,STORY.pickLine(G,win?STORY.VICTORY_LINES:(G.run.stage>=4&&{alagada:SHIZUKU.renVencido,montanha:GEMEOS.renVencido}[G.run.region])||STORY.DEATH_LINES));s.echoes=gain;s.region=G.run.region;s.freed=Math.max(G.run.freed,G.run.kills);s.saved=G.run.saved;
   s.home=G.home.endRun({win,mats:G.run.mats,stage:G.run.stage,kills:G.run.kills,companion:G.run.companion});s.newCand=G.run.newCand||null;s.perf=G.perfInfo();G.meta.data.perf=s.perf;G.lastReport=s.home;
   G.meta.add(gain);G.meta.recordRun(s);
   // as lareiras acesas mandam um pouco do que têm a cada volta: nunca seca
@@ -265,7 +270,7 @@ window.__step=(dt=1/60,n=1)=>{for(let i=0;i<n;i++)step(dt);};window.__render=ren
 window.__home=async()=>{await enterHome();G.ui.loading(null);G.state='play';G.ui.hud(true);G.mission.start();return true;};
 window.__start=(o={})=>{G.atHome=false;newRun(o.seed??1234);if(o.bell!=null)G.home.data.bell={max:10,cur:o.bell};G.home.startRun();G.run.stage=o.stage||1;if(o.student)G.run.companion={student:o.student,id:o.student.id,kills:0,fell:false,hp:null,ally:null};G.ui.loading(null);
   const q=Object.assign({kind:'mission',type:'caca',time:'dia',weather:'limpo',seed:o.seed??1234,modifier:null},o);G.run.region=openRegion(o.region).id;buildStage(q);
-  if(q.kind==='arena'){const b=spawnBoss(G,{id:openRegion(o.region).chefe,x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1});G.ui.boss(b);G.bus.emit('boss:start',{boss:b});}
+  if(q.kind==='arena'){const at={x:G.world.boss?.x??0,z:G.world.boss?.z??0},id=openRegion(o.region).chefe,b=id==='gemeos'?spawnGemeos(G,at):spawnBoss(G,{id,...at,level:1});G.ui.boss(b);G.bus.emit('boss:start',{boss:b});}
   G.state='play';G.ui.hud(true);G.mission?.start();return true;};
 if(TEST?.manual){G.ui.loading(null);window.__ready=true;}
 else{if(TEST?.fast)setInterval(()=>{for(let i=0;i<TEST.fast;i++){TEST.bot?.(G);step(1/60);}},4);else requestAnimationFrame(t=>{last=t;loop(t);});if(!TEST||TEST.flow!==false)main();window.__ready=true;}

@@ -14,7 +14,12 @@ export const REGIONS=[
     troca:{bruto:['barqueiro',.8,2],lanceiro:['afogada',.45,3],bandido:['afogada',.12,3]},
     horas:{1:['entardecer','dia','entardecer','dia'],2:['entardecer','noite','dia','noite']},climas:{1:['limpo','chuva','limpo','chuva'],2:['chuva','limpo','chuva','limpo']},
     recursos:['erva','seda','madeira','pedra','ferro'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
-  R('montanha',{bioma:'neve',desbloqueio:{chefe:'shizuku',parte:3},pos:[.28,.32],chefe:'gemeos',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','pedra'],missoes:[],nivel:{hp:1.5,dmg:1.3,echo:1.5}}),
+  R('montanha',{aberta:true,bioma:'neve',desbloqueio:{chefe:'shizuku',regiao:'alagada',parte:3},pos:[.28,.32],chefe:'gemeos',nivel:{hp:1.55,dmg:1.65,echo:1.5},
+    arena:{nome:'Torre de Vigia',sub:'O turno que não acabou',time:'noite',weather:'limpo',salt:0x70CE},
+    elenco:{1:['bandido','monge','lanceiro','arqueiro'],2:['monge','arqueiro','tengu','lanceiro','bandido'],3:['bruto','tengu','monge','arqueiro','lanceiro','tengu']},
+    troca:{bruto:['monge',.4,2],bandido:['tengu',.12,2]},
+    horas:{1:['aurora','dia','aurora','noite'],2:['noite','aurora','noite','dia']},climas:{1:['limpo','limpo','nevasca','limpo'],2:['nevasca','limpo','nevasca','limpo']},
+    recursos:['ferro','pedra','seda','erva','madeira'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
   R('castelo',{bioma:'cinzas',desbloqueio:{chefe:'gemeos',parte:4},pos:[.70,.17],chefe:'general',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','seda'],missoes:[],nivel:{hp:1.8,dmg:1.45,echo:1.8}})];
 export const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 export const ALIAS={vila:'alagada'};// salvamentos antigos

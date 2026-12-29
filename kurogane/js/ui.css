@@ -89,7 +89,7 @@
 .touch .prompt::before{content:'';position:absolute;inset:-12px -16px}
 
 /* ---------- Casa do Sino ---------- */
-.m-madeira{color:#d6a468}.m-pedra{color:#b4bdc2}.m-ferro{color:#9fbcd2}.m-seda{color:#f0e4c8}.m-erva{color:#93d199}.m-portao{color:#ff8f52}.m-tinta{color:#8fa6f0}.m-eco{color:var(--mist)}
+.m-madeira{color:#d6a468}.m-pedra{color:#b4bdc2}.m-ferro{color:#9fbcd2}.m-seda{color:#f0e4c8}.m-erva{color:#93d199}.m-portao{color:#ff8f52}.m-tinta{color:#8fa6f0}.m-pena{color:#b9a8e8}.m-eco{color:var(--mist)}
 #ui .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ui .sm{font-size:14px;color:var(--dim)}#ui em{font-style:normal}
 .mt{position:relative;display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}.mt .ic{width:20px!important;height:20px!important}.mats{display:flex;flex-wrap:wrap;gap:6px 16px}.mats.lg{font-size:17px;margin-bottom:4px}
 .stn{background:linear-gradient(90deg,#08100fa6,#08100f66);display:grid;place-items:center;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}.sp{position:relative!important;width:min(1000px,100%);height:100%;max-height:680px;display:flex;flex-direction:column;border-radius:3px 7px 4px 8px;animation:pin .26s ease-out;overflow:hidden}
@@ -267,3 +267,6 @@
 @media (orientation:landscape) and (max-height:460px){#ui .toasts{width:min(40vw,440px)}}
 @media (orientation:landscape) and (max-height:460px){#ui:not(:has(.hud-tl.boss)) .toasts{top:calc(118px + var(--st));bottom:auto}}
 @media (orientation:portrait) and (max-width:700px){#ui:not(.is-touch):not(:has(.hud-tl.boss)) .toasts{top:calc(236px + var(--st));bottom:auto}}
+/* Gêmeos: a legenda dos irmãos fica no alto; o aviso desce */
+#ui:has(.gm-sub p).is-touch .toasts,#ui:has(.gm-sub p) .toasts{top:150px;bottom:auto}
+@media (orientation:portrait) and (max-width:700px){#ui:has(.gm-sub p).is-touch .toasts,#ui:has(.gm-sub p) .toasts{top:calc(300px + var(--st));bottom:auto}}

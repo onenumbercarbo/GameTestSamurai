@@ -1,4 +1,5 @@
 import {PEDIDOS_ALAGADA} from './story_alagada.js';
+import {PEDIDOS_MONTANHA} from './story_montanha.js';
 // Textos da parte 2B: pedidos, cozinha, horta, expedições, decoração, gato e Badaladas. Tudo devolve [{who,text}] ou texto simples.
 const L=(who,...t)=>t.map(x=>x.startsWith('R:')?{who:'Ren',text:x.slice(2)}:x.startsWith('T:')?{who:'Tae',text:x.slice(2)}:{who,text:x});
 const mem=new Map(),pick=(k,a)=>{let i=(Math.random()*a.length)|0;if(a.length>1&&i===mem.get(k))i=(i+1)%a.length;mem.set(k,i);return a[i];};
@@ -145,4 +146,4 @@ export const CHRON2=[
   ['partido','O Sino Partido','A rachadura começa do lado de dentro. O bronze guardou a voz enquanto pôde. Quem encosta o ouvido escuta um moço respirar fundo e, em seguida, decidir.','Libere a 10ª Badalada.',{badalada:10}]
 ];
 
-for(const p of PEDIDOS_ALAGADA)REQ_TEXT[p.id]=p.falas;
+for(const p of[...PEDIDOS_ALAGADA,...PEDIDOS_MONTANHA])REQ_TEXT[p.id]=p.falas;

@@ -27,13 +27,15 @@ const A={
   caca:['Trilha','Encosta','Garganta','Vereda','Curva','Ladeira'],resgate:['Vale','Ravina','Estrada','Bosque','Passo','Baixada'],defesa:['Altar','Degraus','Clareira','Chama','Colina','Pátio']};
 // nomes de trilha da Vila Alagada
 const AGUA={caca:['Cais','Mercado','Ponte','Canal'],resgate:['Telhado','Sótão','Beiral','Varanda'],defesa:['Santuário','Altar','Degraus','Praça'],purificar:['Poço','Tanque','Canal','Remanso'],escoltar:['Travessia','Passarela','Ponte','Cais'],selo:['Comporta','Dique','Pilar','Eclusa']};
+// nomes de trilha da neve
+const NEVE={caca:['Trilha','Encosta','Crista'],resgate:['Cabana','Abrigo','Gruta'],defesa:['Templo','Degraus','Torre']};
 const OF=['do Corvo Adormecido','da Agulha Partida','dos Sinos Mudos','da Lanterna Fria','do Pinheiro que Escuta','das Sete Pegadas','da Raposa Cega','do Último Chá','da Chuva Antiga','do Portão sem Dono','da Folha Vermelha','dos Nomes Apagados','da Lua Rasgada','do Rio que Volta','da Espada Enterrada','do Vento Emprestado','das Garças de Cinza','do Poço Perdido'];
 export function rollPaths(rng,stage,n,region='pinheiros'){
   const R=openRegion(region),types=rng.shuffle(R.missoes),of=rng.shuffle(OF),times=rng.shuffle(R.horas[stage===1?1:2]),
     ws=rng.shuffle(R.climas[stage===1?1:2]),mods=rng.shuffle(MODIFIERS),out=[];
   const Y={caca:['ferro','seda','pedra'],resgate:['madeira','erva','pedra'],defesa:['madeira','ferro','pedra'],purificar:['erva','seda','pedra'],escoltar:['madeira','seda','erva'],selo:['ferro','pedra','madeira']};
   for(let i=0;i<n;i++){const type=types[i%types.length],yields=rng.shuffle(Y[type]).slice(0,2),m=stage>1&&rng.chance(stage===2?.6:.9)?mods[i%mods.length]:null;
-    out.push({type,time:times[i%4],weather:ws[i%4],modifier:m?{...m}:null,name:rng.pick((R.id==='alagada'&&AGUA[type])||A[type]||MISSOES[type].trilhas)+' '+of[i%of.length],seed:rng.int(1,1e9),yields});}
+    out.push({type,time:times[i%4],weather:ws[i%4],modifier:m?{...m}:null,name:rng.pick((R.id==='alagada'&&AGUA[type])||(R.id==='montanha'&&NEVE[type])||A[type]||MISSOES[type].trilhas)+' '+of[i%of.length],seed:rng.int(1,1e9),yields});}
   return out;}
 
 const spark={g:null,m:null};

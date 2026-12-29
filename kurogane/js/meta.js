@@ -16,7 +16,7 @@ export const UPGRADES=[
   U('sino','Segunda Badalada','sino','Uma vez por partida, você se levanta no lugar onde caiu.',[350])
 ];
 const defSettings=()=>({master:.9,music:.7,sfx:.9,sens:1,invertY:false,quality:'auto',shake:true,padSens:1,padInvert:false,vibra:true,glyphs:'auto',padMap:''});
-const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[],freed:0,saved:0,alagadaRuns:0,shizukuSeen:0,shizukuWins:0,alagadaSaved:0});
+const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[],freed:0,saved:0,alagadaRuns:0,shizukuSeen:0,shizukuWins:0,alagadaSaved:0,montanhaRuns:0,gemeosSeen:0,gemeosWins:0,montanhaSaved:0});
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const num=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
 const strs=(v,n)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<60))].slice(0,n):[];
@@ -64,6 +64,7 @@ export function createMeta(G){
       if(boss)s.bossSeen++;if(boss&&!win&&!quit)s.bossDeaths++;s.bestStage=Math.max(s.bestStage,win?5:r.stage|0);s.bestKills=Math.max(s.bestKills,r.kills|0);if(win&&r.time>0)s.bestTime=s.bestTime?Math.min(s.bestTime,r.time):r.time;
       s.lastStage=r.stage|0;s.lastWin=win;s.lastQuit=quit;s.lastDeath=!win&&!quit;s.lastBoss=boss&&!win&&!quit;s.bless=strs([...s.bless,...(r.blessings||[])],200);
       if(r.region==='alagada'){s.alagadaRuns++;s.alagadaSaved+=Math.floor(num(r.saved,0,0,1e4));if((r.stage|0)>=4){s.shizukuSeen++;if(win)s.shizukuWins++;}}
+      if(r.region==='montanha'){s.montanhaRuns++;s.montanhaSaved+=Math.floor(num(r.saved,0,0,1e4));if((r.stage|0)>=4){s.gemeosSeen++;if(win)s.gemeosWins++;}}
       const h0=hearths(data);s.freed+=Math.floor(num(r.freed,0,0,1e5));s.saved+=Math.floor(num(r.saved,0,0,1e4));
       const rg=data.regions[r.region||'pinheiros']||(data.regions[r.region||'pinheiros']={best:0,wins:0,runs:0});rg.runs++;rg.wins+=win?1:0;rg.best=Math.max(rg.best,win?4:r.stage|0);
       const h1=hearths(data);r.hearths=h1;r.newHearths=h1-h0;if(h1>h0)G?.bus?.emit?.('hearth',{n:h1});

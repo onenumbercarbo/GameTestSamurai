@@ -7,7 +7,8 @@ export const MATS=[
   {id:'seda',name:'Seda',icon:'seda',color:0xe8dcc0,desc:'Fardos levados na noite do cerco.'},
   {id:'erva',name:'Ervas',icon:'erva',color:0x86c08a,desc:'Erva do luar, colhida com orvalho.'},
   {id:'portao',name:'Lasca do Portão',icon:'portao',color:0xff8a4c,desc:'Ferro ainda quente da armadura de Gorō.',boss:'goro'},
-  {id:'tinta',name:'Tinta do Registro',icon:'tinta',color:0x8fa6f0,desc:'A tinta que a Dama Shizuku usava para anotar os nomes.',boss:'shizuku'},SEED];
+  {id:'tinta',name:'Tinta do Registro',icon:'tinta',color:0x8fa6f0,desc:'A tinta que a Dama Shizuku usava para anotar os nomes.',boss:'shizuku'},
+  {id:'pena',name:'Pena de Corvo',icon:'pena',color:0xb9a8e8,desc:'Pena das máscaras dos Gêmeos. Pesa mais do que parece.',boss:'gemeos'},SEED];
 export const MAT=Object.fromEntries(MATS.map(m=>[m.id,m]));
 // levels[i] = o que se paga e o que se ganha para chegar ao nível i+1. days: jornadas até a obra terminar (0 = na hora).
 export const BUILDINGS={
@@ -36,6 +37,7 @@ export const WEAPONS=[
   {id:'agulha',name:'Agulha de Chuva',slot:'lanca',tier:2,desc:'Alcance +50%, +10% de crítico. O terceiro golpe atravessa todos em linha com dano dobrado.',cost:{madeira:22,ferro:20,seda:10},echo:110,stats:{range:1.5,crit:.1},special:{pierce3:2},look:{steel:0xd4e6f0,wrap:0x2f5168,brass:0xc8d4d8}},
   {id:'haste',name:'Haste do Guardião',slot:'lanca',tier:3,desc:'Alcance +50%, +25% de dano. Cada varrida que acerta cura 3 de vida.',cost:{madeira:34,ferro:30,erva:16,portao:4},echo:260,stats:{range:1.5,dmg:1.25,posture:1.2},special:{sweepHeal:3},look:{steel:0x9a8a5a,wrap:0x5a1c1c,brass:0xe0b050,glow:0xffc060}},
   {id:'arco_simples',name:'Arco de Caça',slot:'arco',tier:0,start:true,desc:'Faz o que se pede dele.',cost:{},echo:0,stats:{},look:{wood:0x3a2519,wrap:0x7c1f1c}},
+  {id:'arco_corvo',name:'Arco da Vigia',slot:'arco',tier:3,desc:'+35% de dano, arma 20% mais rápido e leva 3 flechas a mais.',cost:{madeira:30,seda:22,pena:4},echo:240,stats:{dmg:1.35,speed:1.2,arrows:3},look:{wood:0x14121c,wrap:0x6a5a9a,glow:0xb9a8e8}},
   {id:'teixo',name:'Arco de Teixo',slot:'arco',tier:1,desc:'Arma 35% mais rápido e leva 4 flechas a mais.',cost:{madeira:16,seda:6},echo:35,stats:{speed:1.35,arrows:4},look:{wood:0x7a4a2a,wrap:0xd9d2b8}},
   {id:'corda_sino',name:'Corda do Sino',slot:'arco',tier:2,desc:'+30% de dano. Flechas carregadas ecoam e abalam a postura em 3 m.',cost:{madeira:28,seda:16,ferro:10},echo:120,stats:{dmg:1.3},special:{bell:30},look:{wood:0x1f2430,wrap:0xe0b050,glow:0xffe0a0}}];
 export const WEAPON=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));

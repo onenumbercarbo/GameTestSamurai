@@ -56,7 +56,43 @@ export function createScreens(G,root,menus){
     const next=()=>{if(n<txt.length){n=txt.length;clearInterval(t);tx.textContent=txt;return;}sfx('ui_move');if(++i>=lines.length)end();else show();};e.addEventListener('click',next);const M=menus.open(e,{any:k=>{if(k==='ok'||k==='right'||k==='down')next();else if(k==='back')end();}});show();});}
   // ------- escolhas
   const head=(k,h,s)=>el('header','chh',el('p','sk',k),el('h2','',h),s?el('p','ss',s):null);
-  function pick(cls,label,hd,cards,get){return new Promise(res=>{const e=layer('pick '+cls,{label});const row=el('div','cards');e.append(hd,row);let done=false;cards.forEach((c,i)=>{c.addEventListener('click',()=>{if(done)return;done=true;sfx(cls==='bl'?'blessing':'ui_ok');c.classList.add('chosen');M.close();setTimeout(()=>{leave(e);res(get(i));},reduced()||window.__TEST?.manual?0:360);});c.style.setProperty('--i',i);row.append(c);});const M=menus.open(e,{first:()=>cards[0]});});}
+  function pick(cls,label,hd,cards,get,firstIdx=0){return new Promise(res=>{const e=layer('pick '+cls,{label});const row=el('div','cards');e.append(hd,row);let done=false;cards.forEach((c,i)=>{c.addEventListener('click',()=>{if(done)return;done=true;sfx(cls==='bl'?'blessing':'ui_ok');c.classList.add('chosen');M.close();setTimeout(()=>{leave(e);res(get(i));},reduced()||window.__TEST?.manual?0:360);});c.style.setProperty('--i',i);row.append(c);});const M=menus.open(e,{first:()=>cards[firstIdx]||cards[0]});});}
+  // ------- escolha de câmera ao iniciar
+  function camArt(mode){const NS='http://www.w3.org/2000/svg',sv=(t,a,...k)=>{const n=document.createElementNS(NS,t);for(const x in a)n.setAttribute(x,a[x]);for(const c of k)if(c)n.append(c);return n;};
+    if(mode==='iso30')return sv('svg',{viewBox:'0 0 240 132',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true'},
+      sv('defs',{},sv('linearGradient',{id:'cgI',x1:'0',y1:'0',x2:'0',y2:'1'},sv('stop',{offset:'0%','stop-color':'#223532'}),sv('stop',{offset:'100%','stop-color':'#0f1a19'}))),
+      sv('rect',{width:'240',height:'132',fill:'url(#cgI)'}),
+      sv('polygon',{points:'120,44 214,82 120,120 26,82',fill:'#1c2c29',stroke:'#f2e8d0',opacity:'.72','stroke-width':'1.2','stroke-opacity':'.38'}),
+      sv('path',{d:'M73,63 L167,101 M167,63 L73,101',stroke:'#f2e8d0','stroke-opacity':'.18','stroke-width':'1'}),
+      sv('path',{d:'M92,70 C106,62 134,62 148,70',fill:'none',stroke:'#d6bd86','stroke-opacity':'.35','stroke-dasharray':'3 4'}),
+      sv('circle',{cx:'80',cy:'84',r:'5.5',fill:'#c63a29',opacity:'.85'}),
+      sv('circle',{cx:'160',cy:'76',r:'5.5',fill:'#c63a29',opacity:'.85'}),
+      sv('circle',{cx:'142',cy:'98',r:'4.5',fill:'#c63a29',opacity:'.65'}),
+      sv('g',{transform:'translate(120,82)'},sv('ellipse',{cx:'0',cy:'5',rx:'10',ry:'4.5',fill:'#000',opacity:'.45'}),sv('path',{d:'M-6,4 L-4,-8 L4,-8 L6,4 Z',fill:'#f2e8d0'}),sv('path',{d:'M-11,-9 L0,-17 L11,-9 Z',fill:'#d6bd86'})),
+      sv('g',{transform:'translate(174,24)'},sv('rect',{x:'-9',y:'-6',width:'18',height:'12',rx:'2',fill:'#f2e8d0'}),sv('polygon',{points:'-9,0 -16,-4 -16,4',fill:'#f2e8d0'})),
+      sv('path',{d:'M156,28 L127,71',stroke:'#d6bd86','stroke-width':'1.4','stroke-dasharray':'4 3','stroke-opacity':'.75'}),
+      sv('text',{x:'174',y:'44','text-anchor':'middle',fill:'#d6bd86','font-size':'11','font-weight':'700','font-family':'sans-serif'},'38°'));
+    return sv('svg',{viewBox:'0 0 240 132',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true'},
+      sv('defs',{},sv('linearGradient',{id:'cgT',x1:'0',y1:'0',x2:'0',y2:'1'},sv('stop',{offset:'0%','stop-color':'#2a3a3d'}),sv('stop',{offset:'58%','stop-color':'#1b2a29'}),sv('stop',{offset:'100%','stop-color':'#0f1918'}))),
+      sv('rect',{width:'240',height:'132',fill:'url(#cgT)'}),
+      sv('path',{d:'M0,74 Q48,46 96,68 T194,58 T240,68 L240,132 L0,132 Z',fill:'#142120'}),
+      sv('circle',{cx:'174',cy:'38',r:'13',fill:'#d6bd86',opacity:'.22'}),
+      sv('g',{transform:'translate(120,66)',stroke:'#c63a29','stroke-width':'3',fill:'none'},sv('path',{d:'M-15,-12 L15,-12 M-12,-7 L12,-7 M-9,-12 L-9,8 M9,-12 L9,8'})),
+      sv('polygon',{points:'112,74 128,74 196,132 44,132',fill:'#1e2f2c',opacity:'.92'}),
+      sv('path',{d:'M120,74 L120,132',stroke:'#f2e8d0','stroke-opacity':'.16','stroke-dasharray':'4 5'}),
+      sv('g',{transform:'translate(120,104)'},sv('ellipse',{cx:'0',cy:'20',rx:'18',ry:'5',fill:'#000',opacity:'.45'}),sv('path',{d:'M-14,19 L-10,-8 L10,-8 L14,19 Z',fill:'#f2e8d0'}),sv('path',{d:'M-20,-10 L0,-24 L20,-10 Z',fill:'#d6bd86'}),sv('path',{d:'M10,2 L24,-14',stroke:'#f2e8d0','stroke-width':'2.2','stroke-linecap':'round'})),
+      sv('g',{transform:'translate(72,96)'},sv('rect',{x:'-8',y:'-5',width:'16',height:'10',rx:'2',fill:'#f2e8d0'}),sv('polygon',{points:'8,0 15,-4 15,4',fill:'#f2e8d0'})),
+      sv('path',{d:'M89,96 L104,95',stroke:'#d6bd86','stroke-width':'1.4','stroke-dasharray':'4 3','stroke-opacity':'.75'}));}
+  function chooseCamera(){const cur=S().cameraMode==='iso30'?'iso30':'tp';
+    const opts=[
+      {id:'tp',name:'Terceira pessoa',tag:'Imersão',desc:'Câmera próxima às costas de Ren. Foco nos duelos e no horizonte.'},
+      {id:'iso30',name:'Isométrica (38°)',tag:'Visão ampla · mais leve',desc:'Câmera alta e afastada. Melhor leitura da arena e menor uso gráfico.'}
+    ];
+    const cards=opts.map(o=>btn('card camc'+(o.id===cur?' cur':''),null,
+      el('span','cam-art',camArt(o.id),o.id===cur?el('em','cam-cur','Atual'):null),
+      el('span','cb',el('span','cam-tg',o.tag),el('strong','cn',o.name),el('span','cd',o.desc))));
+    const defIdx=Math.max(0,opts.findIndex(o=>o.id===cur));
+    return pick('cam','Escolha a câmera',head('Antes de partir','Como deseja enxergar a jornada?','Você pode trocar depois em Pausa → Opções.'),cards,i=>opts[i].id,defIdx);}
   function choosePath(ps){const st=G.run?.stage||1;const cards=ps.map(p=>{const T=MISSION_TYPES[p.type]||{name:p.type},m=p.modifier,ec=m&&m.echo&&m.echo!==1?Math.round((m.echo-1)*100):0;const pt=paintPath(p);
       return btn('card path',null,el('span','pw',pt,el('span','cond',el('span','',icon(p.time),TIME[p.time]||''),el('span','',icon(p.weather),WEA[p.weather]||''))),el('span','cb',el('strong','cn',p.name),el('span','ct',seal(p.type),el('span','',el('b','',T.name),el('span','cd',T.desc||EM[p.type]||''))),m?el('span','cm',el('b','',m.name),el('span','',m.desc)):el('span','cm z',el('b','','Sem presságio'),el('span','','Um caminho comum, na medida em que algo aqui é comum.')),p.yields?.length?el('span','yl',el('span','','Rende mais'),...p.yields.filter(i=>MAT[i]).map(i=>el('span','mt',matIcon(i),el('b','',MAT[i].name)))):null,el('span','cr2',icon('eco'),el('span','',ec?`Uma bênção e +${ec}% de ecos`:'Uma bênção'))));});
     return pick('pa','Escolha a trilha',head(`Fase ${st} de 4`,'Por onde a névoa abre?','A outra trilha some quando você entrar.'),cards,i=>i);}
@@ -80,5 +116,5 @@ export function createScreens(G,root,menus){
   // ------- resultados
   function result(win,r){return new Promise(res=>{r=r||{};const e=layer('res '+(win?'win':'dead'),{label:win?'Vitória':'Derrota'});const bl=blList(r.blessings);const st=(ic,n,v)=>el('div','stt',icon(ic),el('b','',v),el('span','',n));const nc=r.newChronicles||[];
     const a=btn('go',()=>{ok();M.close();leave(e);res();},el('span','','Voltar para casa'));e.append(el('div','rb',el('div','t-seal',icon(win?'mon':'sino')),el('h1','rt',win?'O portão caiu':'A névoa levou você'),el('i','rule'),r.text?el('p','rx',r.text):null,el('div','stats',st('espada','libertos',String(r.kills??0)),st('seta',win?'fases vencidas':'fase alcançada',`${r.stage??1} de 4`),st('noite','tempo',fmtTime(r.time)),st('eco','ecos guardados',`+${Math.round(r.echoes||0)}`)),bl.length?el('ul','bls',...bl):null,r.newCand?el('p','nc',icon('aluno'),el('span','',`${r.newCand.name} quer treinar com você`)):null,nc.length?el('p','nc',icon('cronica'),el('span','',(nc.length>1?'Novas crônicas: ':'Nova crônica: ')+nc.map(c=>c.title).join(', '))):null,a));const M=menus.open(e,{first:()=>a});});}
-  return{upgrades,chronicles,title,sanctuary,dialog,ask,choosePath,chooseBlessing,pause,death:r=>result(false,r),victory:r=>result(true,r)};
+  return{upgrades,chronicles,title,sanctuary,dialog,ask,chooseCamera,choosePath,chooseBlessing,pause,death:r=>result(false,r),victory:r=>result(true,r)};
 }

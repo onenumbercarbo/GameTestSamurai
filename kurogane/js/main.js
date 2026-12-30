@@ -252,6 +252,7 @@ async function main(){
   const cloud=G.cloud.sync().catch(()=>false);
   await G.ui.title();G.audio.unlock();G.audio.music('titulo');
   await Promise.race([cloud,new Promise(r=>setTimeout(r,TEST?0:4000))]);
+  {const m=await G.ui.chooseCamera();G.setCameraMode(m);}
   // abertura: uma vez para cada save (também para quem já joga); a conversa ao acordar, só para quem começa agora
   let wake=false;
   if(!G.meta.flags.abertura){wake=!G.meta.data.stats.runs;G.meta.flags.abertura=1;G.meta.flags.intro=1;G.meta.save();await G.cutscene.play({first:true});}

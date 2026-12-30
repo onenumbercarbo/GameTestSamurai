@@ -15,6 +15,7 @@ const BASE='assets/intro/';
 const FRAMES={
   paz:BASE+'01_paz.webp',
   sinos:BASE+'02_sinos.webp',
+  origem:BASE+'02b_origem.webp',
   nevoa:BASE+'03_nevoa.webp',
   familias:BASE+'04_familias.webp',
   voz:BASE+'05_voz.webp',
@@ -176,7 +177,7 @@ export function createCutscene(G){
     ctx.globalAlpha=1;
   }
 
-  // ---- os 11 momentos da abertura (mesmas falas exatas de story_lore.js)
+  // ---- os 12 momentos da abertura (mesmas falas exatas de story_lore.js)
   async function paz(){
     shotId='paz';await preload('paz');preloadAll();
     setMood('folhas',.85);music('casa');amb({time:'entardecer',weather:'limpo',kind:'home'});
@@ -199,6 +200,18 @@ export function createCutscene(G){
     const l=say(LINE.sinos[0]);l.catch(()=>{});
     await wait(4.4);await l;
     await fade(1,.6);hush();
+  }
+  async function origem(){
+    shotId='origem';await preload('origem');
+    setMood('nevoa',.72);amb({time:'entardecer',weather:'nevoa',kind:'arena'});
+    showFrame('origem',{from:[1.06,0.4,1.6],to:[1.15,-0.8,-1.1],dur:13.5},
+      {tint:'linear-gradient(to top, rgba(64,28,16,.28), rgba(14,26,48,.16) 55%, rgba(8,14,26,.22))'});
+    sfx('bell',{pitch:.62,vol:.38});
+    at(2.8,()=>{shake=.1;});
+    await fade(0,.7);
+    await say(LINE.origem[0]);
+    await say(LINE.origem[1]);
+    await fade(1,.55);hush();
   }
   async function nevoa(){
     shotId='nevoa';await preload('nevoa');
@@ -307,7 +320,7 @@ export function createCutscene(G){
     title.remove();
   }
 
-  const SHOTS=[paz,sinos,nevoa,familias,voz,portao,escada,jaulas,sino,olhos,tae];
+  const SHOTS=[paz,sinos,origem,nevoa,familias,voz,portao,escada,jaulas,sino,olhos,tae];
 
   // ---- tela
   function mount(){

@@ -28,6 +28,25 @@ export function createUI(G){
     update(dt){hud.update(dt);wsp.update(dt);if(touch){touch.show(hud.shown&&G.state==='play');touch.home(!!G.atHome);}if(banT>0){if(!ban.classList.contains('cpt')&&fight())compact(true);banT-=dt;if(banT<=0){root.classList.remove('ban-up');ban.classList.remove('on');later(()=>{if(banT<=0)ban.hidden=true;},.6);}}},
     loading(p,txt){document.getElementById('boot')?.remove();if(p==null){if(!ld.hidden){ld.classList.add('out');later(()=>{if(ld.classList.contains('out'))ld.hidden=true;},.35);}return;}
       if(ld.hidden||ld.classList.contains('out')){ld.hidden=false;ld.classList.remove('out');const T=G.STORY?.LOADING_TIPS||[];tip.textContent=T.length?T[Math.random()*T.length|0]:'';}if(txt)lt.textContent=txt;lf.style.transform=`scaleX(${Math.max(.02,Math.min(1,p))})`;},
+    // apresentação inicial: "Trutagames apresenta" -> "Névoa de Kurogane", sem dicas enquanto o cenário carrega
+    async splash(work){
+      const sp=el('div','splash',
+        el('div','sp-card sp-brand on',el('b','','Trutagames'),el('span','','apresenta'),el('i')),
+        el('div','sp-card sp-title',el('div','t-seal',icon('mon')),el('small','','Névoa de'),el('b','','Kurogane'),el('i')));
+      sp.setAttribute('role','presentation');root.append(sp);document.getElementById('boot')?.remove();
+      const brand=sp.children[0],title=sp.children[1];
+      let skip=false;const onSkip=()=>{skip=true;};
+      sp.addEventListener('pointerdown',onSkip);const onKey=e=>{if(!e.repeat&&e.code!=='Tab')skip=true;};addEventListener('keydown',onKey,true);
+      const pause=ms=>new Promise(r=>{if(window.__TEST)return r();const t0=performance.now();const iv=()=>{if(skip||performance.now()-t0>=ms)return r();requestAnimationFrame(iv);};requestAnimationFrame(iv);});
+      const job=Promise.resolve().then(()=>work?.()).catch(e=>{console.error('splash',e);});
+      await pause(reduced()?1100:1850);
+      brand.classList.remove('on');
+      if(!window.__TEST&&!skip)await pause(420);
+      title.classList.add('on');
+      await Promise.all([job,pause(reduced()?1000:1750)]);
+      removeEventListener('keydown',onKey,true);sp.removeEventListener('pointerdown',onSkip);
+      sp.classList.add('out');later(()=>sp.remove(),reduced()?.05:.8);
+    },
     ...S,
     whisper(t){wsp.say(t);},
     hud(b){hud.show(b);if(!b)wsp.clear();if(b&&G.isTouch&&!G.atHome&&!hint&&innerHeight>innerWidth&&!virou()){hint=true;// uma vez por sessão, na partida, nunca no meio da luta

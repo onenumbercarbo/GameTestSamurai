@@ -248,8 +248,7 @@ async function endRun(win){
   if(!G.quit||win)await(win?G.ui.victory(s):G.ui.death(s));
 }
 async function main(){
-  G.ui.loading(.2,'Acendendo as lanternas…');await tick();
-  await sanctuaryScene();G.ui.loading(1);G.state='title';step(.016);render();G.ui.loading(null);
+  await G.ui.splash(async()=>{await tick();await sanctuaryScene();G.state='title';step(.016);render();});
   const cloud=G.cloud.sync().catch(()=>false);
   await G.ui.title();G.audio.unlock();G.audio.music('titulo');
   await Promise.race([cloud,new Promise(r=>setTimeout(r,TEST?0:4000))]);

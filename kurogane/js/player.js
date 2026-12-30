@@ -72,7 +72,7 @@ export function createPlayer(G,o){
     mul=1;if(windT>0&&m().dodgeBuff){mul+=m().dodgeBuff;windT=0;}if(riposteT>0&&m().parryBuff){mul+=m().parryBuff;riposteT=0;}
     if(respT>0){mul+=.8;respT=0;}if(a.saida)mul+=.6;
     if(mul>1){rig.tip(V);G.fx.burst(V,0xc8f0ff,8);}
-    spend(a.cost);playAlt(rig,a.anim,a.alt,{dur:p.dur,hit:a.hit,fade:.05});rig.trail(true);if(a.heavy)sfx('cloth',{vol:.4});
+    if(a.cost>0)spend(a.cost);playAlt(rig,a.anim,a.alt,{dur:p.dur,hit:a.hit,fade:.05});rig.trail(true);if(a.heavy)sfx('cloth',{vol:.4});
   }
   const yawOf=e=>Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);
   // deslocamento do golpe: antecipa parado, explode junto com o corte e assenta; devolve a posição (m) no tempo t
@@ -249,7 +249,7 @@ export function createPlayer(G,o){
     else{
       const K=wpn.slot==='lanca'?'lanca':'lamina';
       if(p.state!=='bow'){const e=findExec();if(e){startExec(e);return true;}}
-      if(p.stamina<4)return false;const my=moveYaw();
+      const my=moveYaw();
       if(saidaT>0&&knows('corte_saida')){startAttack(SAIDA[K]);saidaT=0;p.seq='L';comboT=p.dur+.45;return true;}
       if(ripT>0){ripT=0;startAttack(RIPOSTE[K]);p.seq='L';comboT=p.dur+.45;return true;}
       if(sprinting&&p.state==='move'&&kc('arranque')){sprinting=false;startAttack(DASH[K]);p.seq='L';comboT=p.dur+.45;return true;}

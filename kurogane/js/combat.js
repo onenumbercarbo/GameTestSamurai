@@ -64,10 +64,88 @@ function merge(parts){
     for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));col.push(c.r,c.g,c.b);}if(g!==g0)g.dispose();g0.dispose();}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
 }
-function arrowGeo(){
-  const sh=new THREE.CylinderGeometry(.013,.013,.84,5).rotateX(Math.PI/2).translate(0,0,-.42),hd=new THREE.ConeGeometry(.034,.13,4).rotateX(Math.PI/2).translate(0,0,.05);
-  const f=a=>new THREE.BoxGeometry(.004,.1,.2).translate(0,.05,-.74).rotateZ(a);
-  return merge([[sh,0x7a5a36],[hd,0xb8c0c8],[f(0),0xe8e0d0],[f(2.09),0xa02a22],[f(4.18),0xe8e0d0]]);
+function arrowGeos(){
+  // haste de bambu afinada (8 lados) com leve nó escuro, amarras de seda e encaixe traseiro (hazu)
+  const sh=new THREE.CylinderGeometry(.0092,.0070,.84,8,1).rotateX(Math.PI/2).translate(0,0,-.42);
+  const wFront=new THREE.CylinderGeometry(.0096,.0092,.034,8).rotateX(Math.PI/2).translate(0,0,-.612);
+  const wBack=new THREE.CylinderGeometry(.0082,.0078,.032,8).rotateX(Math.PI/2).translate(0,0,-.805);
+  const nock=new THREE.CylinderGeometry(.0076,.0052,.030,8).rotateX(Math.PI/2).translate(0,0,-.848);
+  const bodyParts=[[sh,0x9a7848],[wFront,0x2a1f19],[wBack,0x7c241d],[nock,0xe2dac6]];
+  // nós sutis de bambu
+  for(const z of[-.22,-.44]){bodyParts.push([new THREE.CylinderGeometry(.0093,.0091,.014,8).rotateX(Math.PI/2).translate(0,0,z),0x6f532f]);}
+  // penas curvas japonesas (perfil afilado, duas faces para iluminação natural)
+  const fPos=[],fNor=[],fCol=[],c0=new THREE.Color(),c1=new THREE.Color();
+  const pushTri=(ax,ay,az,bx,by,bz,cx,cy,cz,colA,colB,colC)=>{
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    fPos.push(ax,ay,az,bx,by,bz,cx,cy,cz);
+    fNor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);
+    fCol.push(colA.r,colA.g,colA.b,colB.r,colB.g,colB.b,colC.r,colC.g,colC.b);
+  };
+  const segs=7,z0=-.625,z1=-.792,hMax=.026;
+  for(let k=0;k<3;k++){
+    const ang=k*2.0944,ca=Math.cos(ang),sa=Math.sin(ang);
+    const accent=k===1;
+    c0.set(accent?0x9c352a:0xe7e0cf);c1.set(accent?0x4c1914:0x4b3f35);
+    const cm=new THREE.Color(),cb=new THREE.Color();
+    for(let s=0;s<segs;s++){
+      const t0=s/segs,t1=(s+1)/segs;
+      const prof=t=>hMax*Math.pow(Math.sin(Math.min(1,t)*Math.PI),.72)*(t>.78?1-(t-.78)/.22*.25:1);
+      const za=z0+(z1-z0)*t0,zb=z0+(z1-z0)*t1,ha=.0068+prof(t0),hb=.0068+prof(t1),rb=.0068;
+      cm.copy(c0).lerp(c1,t0*.85);cb.copy(c0).lerp(c1,t1*.85);
+      const ct0=c0.clone().lerp(c1,Math.min(1,t0*.9+.18)),ct1=c0.clone().lerp(c1,Math.min(1,t1*.9+.18));
+      const p0x=sa*rb,p0y=ca*rb,p1x=sa*ha,p1y=ca*ha,p2x=sa*hb,p2y=ca*hb;
+      // pequena espessura para não sumir de quina
+      const ox=ca*.0012,oy=-sa*.0012;
+      pushTri(p0x+ox,p0y+oy,za,p1x+ox,p1y+oy,za,p2x+ox,p2y+oy,zb,cm,ct0,ct1);
+      pushTri(p0x+ox,p0y+oy,za,p2x+ox,p2y+oy,zb,p0x+ox,p0y+oy,zb,cm,ct1,cb);
+      pushTri(p0x-ox,p0y-oy,za,p2x-ox,p2y-oy,zb,p1x-ox,p1y-oy,za,cm,ct1,ct0);
+      pushTri(p0x-ox,p0y-oy,za,p0x-ox,p0y-oy,zb,p2x-ox,p2y-oy,zb,cm,cb,ct1);
+    }
+  }
+  const fGeo=new THREE.BufferGeometry();
+  fGeo.setAttribute('position',new THREE.Float32BufferAttribute(fPos,3));
+  fGeo.setAttribute('normal',new THREE.Float32BufferAttribute(fNor,3));
+  fGeo.setAttribute('color',new THREE.Float32BufferAttribute(fCol,3));
+  // junta corpo + penas
+  const bPos=[],bNor=[],bCol=[],cc=new THREE.Color();
+  for(const [g0,hex] of bodyParts){const g=g0.index?g0.toNonIndexed():g0;cc.set(hex);const a=g.attributes.position,n=g.attributes.normal;
+    for(let i=0;i<a.count;i++){bPos.push(a.getX(i),a.getY(i),a.getZ(i));bNor.push(n.getX(i),n.getY(i),n.getZ(i));bCol.push(cc.r,cc.g,cc.b);}if(g!==g0)g.dispose();g0.dispose();}
+  for(let i=0;i<fPos.length;i++){bPos.push(fPos[i]);bNor.push(fNor[i]);bCol.push(fCol[i]);}fGeo.dispose();
+  const body=new THREE.BufferGeometry();
+  body.setAttribute('position',new THREE.Float32BufferAttribute(bPos,3));
+  body.setAttribute('normal',new THREE.Float32BufferAttribute(bNor,3));
+  body.setAttribute('color',new THREE.Float32BufferAttribute(bCol,3));
+  // metal: colarinho de latão (fukurin) + ponta folha de salgueiro (yanagiba) com nervura central
+  const col=new THREE.CylinderGeometry(.0098,.0108,.042,8).rotateX(Math.PI/2).translate(0,0,.008);
+  const hPos=[],hNor=[],hCol=[],cE=new THREE.Color(0xdde6ed),cR=new THREE.Color(0x6d7984);
+  const pTri=(ax,ay,az,bx,by,bz,cx,cy,cz,ca,cb,cc2)=>{
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    hPos.push(ax,ay,az,bx,by,bz,cx,cy,cz);hNor.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);
+    hCol.push(ca.r,ca.g,ca.b,cb.r,cb.g,cb.b,cc2.r,cc2.g,cc2.b);
+  };
+  const zB=.020,zW=.056,zT=.136,wx=.023,ry=.0088;
+  // 4 faces dianteiras (ombro → ponta) + 4 faces traseiras (colarinho → ombro)
+  const addQ=(s,sx)=>{
+    pTri(0,s*ry,zB,sx*wx,0,zW,0,s*ry*.78,zW,cR,cE,cR);
+    pTri(0,s*ry*.78,zW,sx*wx,0,zW,0,0,zT,cR,cE,cE);
+  };
+  for(const s of[1,-1])for(const sx of[1,-1]){
+    if(s*sx>0)addQ(s,sx);
+    else{
+      pTri(0,s*ry,zB,0,s*ry*.78,zW,sx*wx,0,zW,cR,cR,cE);
+      pTri(0,s*ry*.78,zW,0,0,zT,sx*wx,0,zW,cR,cE,cE);
+    }
+  }
+  const cG=col.index?col.toNonIndexed():col,cB=new THREE.Color(0xae8946),ca2=cG.attributes.position,cn2=cG.attributes.normal;
+  for(let i=0;i<ca2.count;i++){hPos.push(ca2.getX(i),ca2.getY(i),ca2.getZ(i));hNor.push(cn2.getX(i),cn2.getY(i),cn2.getZ(i));hCol.push(cB.r,cB.g,cB.b);}
+  if(cG!==col)cG.dispose();col.dispose();
+  const metal=new THREE.BufferGeometry();
+  metal.setAttribute('position',new THREE.Float32BufferAttribute(hPos,3));
+  metal.setAttribute('normal',new THREE.Float32BufferAttribute(hNor,3));
+  metal.setAttribute('color',new THREE.Float32BufferAttribute(hCol,3));
+  return[body,metal];
 }
 // brasa: núcleo claro e cauda que apaga (degradê por vértice, soma de luz)
 function emberGeo(){
@@ -79,7 +157,9 @@ const YUP=new THREE.Vector3(0,1,0);
 export function createProjectiles(G){
   combatState(G);
   const inst=(g,m,n)=>{const i=new THREE.InstancedMesh(g,m,n);i.frustumCulled=false;i.visible=false;for(let k=0;k<n;k++)i.setMatrixAt(k,ZERO);G.scene.add(i);return i;};
-  const mArrow=inst(arrowGeo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),NA);
+  const [arBody,arMetal]=arrowGeos();
+  const mArrow=inst(arBody,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.04}),NA);
+  const mArrowM=inst(arMetal,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.88}),NA);
   const mEmber=inst(emberGeo(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),NE);
   const mShard=inst(new THREE.ConeGeometry(.24,1.15,4).translate(0,.35,0),new THREE.MeshStandardMaterial({color:0x7a6a58,roughness:.95,flatShading:true,emissive:0x2a0e04,emissiveIntensity:.8}),NW*NS);
   const bladeG=new THREE.RingGeometry(1.0,1.5,20,1,Math.PI*.12,Math.PI*.76).translate(0,-1.1,0).rotateX(-Math.PI/2).rotateY(Math.PI);
@@ -132,8 +212,8 @@ export function createProjectiles(G){
     active(){return arrows.some(a=>a.on&&!a.stuck)||embers.some(a=>a.on)||waves.some(a=>a.on);},
     update(dt){
       const w=G.world,pl=G.player;if(!w||!pl)return;let any=false;
-      for(let i=0;i<NA;i++){const a=arrows[i];if(!a.on){mArrow.setMatrixAt(i,ZERO);continue;}any=true;
-        if(a.stuck>0){a.stuck-=dt;if(a.stuck<=0){kill(a);mArrow.setMatrixAt(i,ZERO);}continue;}
+      for(let i=0;i<NA;i++){const a=arrows[i];if(!a.on){mArrow.setMatrixAt(i,ZERO);mArrowM.setMatrixAt(i,ZERO);continue;}any=true;
+        if(a.stuck>0){a.stuck-=dt;if(a.stuck<=0){kill(a);mArrow.setMatrixAt(i,ZERO);mArrowM.setMatrixAt(i,ZERO);}continue;}
         const ax=a.p.x,ay=a.p.y,az=a.p.z;a.v.y-=GRAV*dt;a.p.addScaledVector(a.v,dt);a.life-=dt;
         const bx=a.p.x,by=a.p.y,bz=a.p.z;let gone=false;
         if(a.friendly){if(hitFriendly(a,ax,ay,az,bx,by,bz)){kill(a);gone=true;}}
@@ -149,16 +229,16 @@ export function createProjectiles(G){
           }else if(t&&t.kind!=='ally'&&t.takeHit&&t.alive!==false&&near(t,ax,ay,az,bx,by,bz,(t.radius||1),(t.height||2.5))){
             t.takeHit({dmg:a.dmg,posture:0,from:a.owner,dir:{x:0,z:0},kind:'arrow'});G.audio.sfx('arrow_hit',{pos:a.p,vol:.7});kill(a);gone=true;}
         }
-        if(gone){mArrow.setMatrixAt(i,ZERO);continue;}
+        if(gone){mArrow.setMatrixAt(i,ZERO);mArrowM.setMatrixAt(i,ZERO);continue;}
         if(by<=w.heightAt(bx,bz)+.03||w.segmentBlocked(ax,az,bx,bz,by)){
           if(a.bell)bell(ax,ay,az,a.bell);
           if(a.fire&&a.friendly)P.blast({x:ax,y:ay,z:az,r:2.5,dmg:a.dmg*.5*a.mul,burn:6});
           if(by<=w.heightAt(bx,bz)+.03)a.p.y=w.heightAt(bx,bz)+.03;else a.p.set(ax,ay,az);
-          V.copy(a.v).normalize();S.set(1,1,1);Q.setFromUnitVectors(UP,V);mArrow.setMatrixAt(i,M.compose(a.p,Q,S));stick(a);G.audio.sfx('arrow_hit',{pos:a.p,vol:.35});continue;}
-        if(a.life<=0){kill(a);mArrow.setMatrixAt(i,ZERO);continue;}
-        V.copy(a.v).normalize();S.set(1.25,1.25,1.25);Q.setFromUnitVectors(UP,V);mArrow.setMatrixAt(i,M.compose(a.p,Q,S));
+          V.copy(a.v).normalize();S.set(1,1,1);Q.setFromUnitVectors(UP,V);M.compose(a.p,Q,S);mArrow.setMatrixAt(i,M);mArrowM.setMatrixAt(i,M);stick(a);G.audio.sfx('arrow_hit',{pos:a.p,vol:.35});continue;}
+        if(a.life<=0){kill(a);mArrow.setMatrixAt(i,ZERO);mArrowM.setMatrixAt(i,ZERO);continue;}
+        V.copy(a.v).normalize();S.set(1.06,1.06,1.06);Q.setFromUnitVectors(UP,V);M.compose(a.p,Q,S);mArrow.setMatrixAt(i,M);mArrowM.setMatrixAt(i,M);
       }
-      if(any||shown&1){mArrow.visible=any;mArrow.instanceMatrix.needsUpdate=true;}
+      if(any||shown&1){mArrow.visible=mArrowM.visible=any;mArrow.instanceMatrix.needsUpdate=mArrowM.instanceMatrix.needsUpdate=true;}
       const a0=any?1:0;
       for(const b of blades){if(!b.on)continue;const s=22*dt,ox=b.x,oz=b.z;b.x+=Math.sin(b.yaw)*s;b.z+=Math.cos(b.yaw)*s;b.left-=s;
         for(const e of G.enemies){if(!e.alive||e._blade===b.id||Math.hypot(e.pos.x-b.x,e.pos.z-b.z)>1.35+e.radius)continue;e._blade=b.id;

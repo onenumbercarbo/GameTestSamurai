@@ -116,10 +116,10 @@ ${FIELD}`+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNor
     float big=keep*edge*${far?`smoothstep(${grassU.near.toFixed(1)}*.30,${grassU.near.toFixed(1)}*.44,cd)`:'mix(smoothstep(.5,1.6,cd),smoothstep(1.4,3.8,cd),tall)'};
     vec3 transformed;if(big<=0.02){transformed=vec3(gp.x,-90.,gp.y);vCol=vec3(0.);vTip=0.;}else{
     float hy=texture2D(uH,(gu*160.+.5)/161.).r,ao=texture2D(uD,gu).r;float hh=mix(mix(.17,.40,aR.y)*(.6+dens*.6),mix(.34,.64,aR.y),tall)*big*(.72+.56*fract(aR.z*7.31));
-    {vec2 ab=uPl.xz-cameraPosition.xz,qs=gp-cameraPosition.xz;float ts=clamp(dot(qs,ab)/max(dot(ab,ab),.01),0.,1.1);hh*=mix(.38,1.,smoothstep(.5,1.8,length(qs-ab*ts)));}// não tapa o herói
+    {vec2 ab=uPl.xz-cameraPosition.xz,qs=gp-cameraPosition.xz;float ts=clamp(dot(qs,ab)/max(dot(ab,ab),.01),0.,1.1);hh*=mix(.88,1.,smoothstep(.5,1.8,length(qs-ab*ts)));}// mantém a grama visível, só abre caminho
     float t=position.y,id=position.z,a2=aR.x*6.283+id*2.4;vec2 bd=vec2(sin(a2),cos(a2)),sd=vec2(bd.y,-bd.x);
     float ph=uT*(1.5+uWind.z*.7)+dot(gp,uWind.xy)*-.42;float gust=smoothstep(.35,.95,.5+.5*sin(uT*.55-dot(gp,uWind.xy)*.13));
-    vec2 bend=uWind.xy*(.2+.42*gust+.14*sin(ph+aR.w*3.))*uWind.z+bd*(.28+.75*fract(id*.61+aR.w));vec2 pd=gp-uPl.xz;float pl=length(pd);bend+=pd/max(pl,.1)*(1.-smoothstep(.25,1.15,pl))*1.1;
+    vec2 bend=uWind.xy*(.2+.42*gust+.14*sin(ph+aR.w*3.))*uWind.z+bd*(.28+.75*fract(id*.61+aR.w));vec2 pd=gp-uPl.xz;float pl=length(pd),pk=1.-smoothstep(.20,1.35,pl);bend+=pd/max(pl,.1)*(pk*1.45+sin(uT*7.+dot(gp,vec2(2.3,1.7)))*.18*pk);
     float w=${far?'.034':'.021'}*(1.+tall*.1)*uWm*(.8+.4*fract(id*.29+aR.y));hh*=.62+.66*fract(id*.73+aR.z);float r0=${far?'.3':'.17'}*(1.+tall*.6);
     bend*=1.+tall*.9+.35*fract(aR.w*5.7);float bl=length(bend);bend*=min(1.,1.15/max(bl,.01));bl=min(bl,1.15);float tt=t*t;w*=1.-.45*t*t;
     float off=r0*sqrt(fract(id*.37+aR.x));

@@ -5,6 +5,7 @@ import {createInput} from './input.js';
 import {lookFor} from './style.js';
 import {createPost} from './post.js';
 import {createWorld} from './world.js';
+import {U} from './world_mat.js';
 import {createMission,rollPaths} from './missions.js';
 import {createPlayer} from './player.js';
 import {updateEnemies} from './enemies.js';
@@ -45,7 +46,7 @@ G.scene=new THREE.Scene();G.camera=new THREE.PerspectiveCamera(58,1,.1,900);
 // no celular a cena sai em menos pontos que a tela (a interface em HTML segue nítida); só a 'alta' muda de tamanho ao ajustar
 const ISO_PITCH=38*Math.PI/180,ISO_DIST=16;
 const isoOn=()=>G.settings?.cameraMode==='iso30'&&!!G.world&&G.world.kind!=='sanctuary';
-const syncIso=()=>{const on=isoOn(),hideOut=on&&G.quality!=='alta';G.world?.setIso?.(on);G.scene.traverse(m=>{if(m.isMesh&&m.userData.outline)m.layers.set(hideOut?31:0);});};
+const syncIso=()=>{const on=isoOn(),hideOut=on&&G.quality!=='alta';U.uIso.value=on?1:0;G.world?.setIso?.(on);G.scene.traverse(m=>{if(m.isMesh&&m.userData.outline)m.layers.set(hideOut?31:0);});};
 let post,testScale=1;
 function resize(){
   const cap={baixa:G.isTouch?1.3:1.5,media:G.isTouch?1.5:2,alta:2}[G.quality],dpr=TEST&&!TEST.dpr?1:Math.min(devicePixelRatio||1,cap);

@@ -5,7 +5,7 @@ import {foliageInto,groundData} from './world_assets.js';
 import {makeRng,clamp,lerp,smooth} from './util.js';
 const S=256,SB=512;
 // Uniformes globais do mundo (mesmos objetos em todos os materiais).
-export const U={uT:{value:0},uWind:{value:new THREE.Vector3(.8,.6,1)},uMist:{value:new THREE.Vector4(0,0,0,0)},uPl:{value:new THREE.Vector3(0,-99,0)},
+export const U={uT:{value:0},uWind:{value:new THREE.Vector3(.8,.6,1)},uMist:{value:new THREE.Vector4(0,0,0,0)},uPl:{value:new THREE.Vector3(0,-99,0)},uIso:{value:0},
   uSky:{value:new THREE.Color()},uRim:{value:new THREE.Color()},uWet:{value:0},uH:{value:null},uC:{value:null},uD:{value:null},uL:{value:null},uFire:{value:0},tSolid:{value:null},tFlora:{value:null},tGA:{value:null},tGN:{value:null},tNz:{value:null}};
 
 // Névoa com espalhamento da luz do sol (vale também para personagens) e neblina baixa nos materiais do mundo.
@@ -207,18 +207,28 @@ sw=vec2(dot(sw,normalize(instanceMatrix[0].xz)),dot(sw,normalize(instanceMatrix[
 #endif
 transformed.xz+=sw*ex.y*.24;transformed+=vec3(fl,fl*.8,-fl)*min(ex.y,1.6);}
 `;
+// no modo isométrico, reduz suavemente o raio da copa das árvores sem mexer no tronco (ex.y == 0)
+const ISO_CANOPY=`
+#ifdef USE_INSTANCING
+if(uIso>.001&&ex.x>.5&&ex.y>.05){transformed.xz*=mix(1.,.56,uIso);}
+#endif
+`;
 // opaque: volumes de copa sem recorte (a maior parte da tela); recorte só nas cartas de borda
 export function floraMaterial(opaque=false,near=false){return memo('flora'+opaque+near,()=>patch(new THREE.MeshLambertMaterial({vertexColors:true,side:opaque?THREE.FrontSide:THREE.DoubleSide,alphaToCoverage:!opaque||near===true}),'kf'+opaque+near,s=>{
-  s.vertexShader='attribute vec4 ex;varying vec4 vEx;varying vec2 vU;varying float vF;uniform float uT,uFire;uniform vec3 uWind;uniform sampler2D uL;varying vec3 vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEx=ex;vU=uv;'+SWAY).replace('#include <project_vertex>',WPOS+'vF=texture2D(uL,vWP.xz/200.+.5).r*uFire;\n#include <project_vertex>');
+  s.vertexShader='attribute vec4 ex;varying vec4 vEx;varying vec2 vU;varying float vF;uniform float uT,uFire,uIso;uniform vec3 uWind;uniform sampler2D uL;varying vec3 vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEx=ex;vU=uv;'+(near==='planta'?'':ISO_CANOPY)+SWAY).replace('#include <project_vertex>',WPOS+'vF=texture2D(uL,vWP.xz/200.+.5).r*uFire;\n#include <project_vertex>');
   if(near==='planta')s.vertexShader='uniform vec3 uPl;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
-{vec2 o_=instanceMatrix[3].xz,ab_=uPl.xz-cameraPosition.xz,q_=o_-cameraPosition.xz;float t_=clamp(dot(q_,ab_)/max(dot(ab_,ab_),.01),0.,1.15);transformed*=.12+.88*smoothstep(.7,2.1,length(q_-ab_*t_));}
+{vec2 o_=instanceMatrix[3].xz,d_=o_-uPl.xz;float dl_=length(d_),push_=1.-smoothstep(.22,1.35,dl_);
+if(push_>.001){vec2 dir_=dl_>.02?d_/dl_:vec2(1.,0.);
+vec2 ldir_=vec2(dot(dir_,normalize(instanceMatrix[0].xz)),dot(dir_,normalize(instanceMatrix[2].xz)));
+float h_=clamp(transformed.y,0.,1.2),wig_=sin(uT*6.5+dot(o_,vec2(1.9,2.7)))*.12*push_;
+transformed.xz+=ldir_*((push_*.58+wig_)*h_);transformed.y*=1.-push_*.16*smoothstep(.05,.65,h_);}}
 #endif
 #include <project_vertex>`);
   else if(near)s.vertexShader='uniform vec3 uPl;varying float vTF;\n'+s.vertexShader.replace('#include <project_vertex>',`{vec2 o_=instanceMatrix[3].xz,ab_=uPl.xz-cameraPosition.xz,q_=o_-cameraPosition.xz;float t_=clamp(dot(q_,ab_)/max(dot(ab_,ab_),.01),0.,.85);vTF=smoothstep(1.05,1.2,length(q_-ab_*t_));}\n#include <project_vertex>`);
   s.fragmentShader=COMMON+'uniform vec3 uRim;varying float vF;\n#define RIMK .55\n'+(opaque?'uniform sampler2DArray tFlora;varying vec4 vEx;varying vec2 vU;\n'+(near===true?TFADE:''):FALPHA+FADE)+s.fragmentShader.replace('#include <map_fragment>',(opaque?(near===true?'diffuseColor.a=ktree();':'')+'vec4 kt=texture(tFlora,vec3(vU,floor(vEx.x+.5)));':'float kf_=kfade(vWP,vViewPosition.z);vec4 kt=kfl();diffuseColor.a=kt.a*kf_;')+'kBrush=clamp((kt.g-.62)*2.6,-1.,1.);diffuseColor.rgb*=kt.rgb*1.5;').replace('#include <normal_fragment_begin>',FLATN).replace('#include <normal_fragment_maps>','').replace('#include <opaque_fragment>',TRANS+RIM+'outgoingLight+=diffuseColor.rgb*vec3(1.,.46,.16)*vF*1.2;\n#include <opaque_fragment>'+(opaque?'':'\ngl_FragColor.a=diffuseColor.a;'));
 }));}
 // sumiço de quem fica entre a câmera e o herói: cobertura do MSAA (sem o pontilhado em grade)
-export const FADE=`uniform vec3 uPl;float kfade(vec3 w,float dep){vec3 ab=uPl+vec3(0.,1.3,0.)-cameraPosition,q=w-cameraPosition;float t=clamp(dot(q,ab)/max(dot(ab,ab),.01),0.,.82);float f=min(smoothstep(.48,.62,length(q-ab*t)),smoothstep(1.5,1.75,dep));if(f<.04)discard;return f;}\n`;
+export const FADE=`uniform vec3 uPl;uniform float uIso;float kfade(vec3 w,float dep){vec3 ab=uPl+vec3(0.,1.3,0.)-cameraPosition,q=w-cameraPosition;float t=clamp(dot(q,ab)/max(dot(ab,ab),.01),0.,.82);float r0=mix(.48,.38,uIso),r1=mix(.62,1.18,uIso);float f=min(smoothstep(r0,r1,length(q-ab*t)),smoothstep(1.5,1.75,dep));if(f<.04)discard;return f;}\n`;
 export const TFADE=`varying float vTF;float ktree(){if(vTF<.04)discard;return min(vTF,1.);}\n`;
 export const FALPHA=`uniform sampler2DArray tFlora;varying vec4 vEx;varying vec2 vU;
 vec4 kfl(){vec4 t=texture(tFlora,vec3(vU,floor(vEx.x+.5)),-.6);vec2 dx=dFdx(vU*256.),dy=dFdy(vU*256.);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));float al=t.a*(1.+lod*.22);float a=(al-.42)/max(fwidth(al),.08)+.5;if(a<.1)discard;return vec4(t.rgb,clamp(a,0.,1.));}\n`;
@@ -229,6 +239,6 @@ export const TRANS=`
 #endif
 `;
 export function floraDepth(){return memo('floraD',()=>{const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});return patch(m,'kfd',s=>{
-  s.vertexShader='attribute vec4 ex;varying vec4 vEx;varying vec2 vU;uniform float uT;uniform vec3 uWind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEx=ex;vU=uv;'+SWAY);
+  s.vertexShader='attribute vec4 ex;varying vec4 vEx;varying vec2 vU;uniform float uT,uIso;uniform vec3 uWind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEx=ex;vU=uv;'+ISO_CANOPY+SWAY);
   s.fragmentShader='uniform sampler2DArray tFlora;varying vec4 vEx;varying vec2 vU;\n'+s.fragmentShader.replace('#include <map_fragment>','float lay_=floor(vEx.x+.5);if(((lay_>.5&&lay_<7.5)||lay_>8.5)&&texture(tFlora,vec3(vU,lay_)).a<.4)discard;');
 });});}

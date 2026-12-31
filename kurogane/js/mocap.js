@@ -31,7 +31,7 @@ function norm(p){for(let k=0;k<NB*4;k+=4){const l=Math.hypot(p[k],p[k+1],p[k+2],
 const RUNG={walk:1.4,walkF:1.3,walkO:.55,walkB:1.2,jog:2.8,run:4.7,sprint:7.2};
 // ---------- estilos ----------
 const BASE={idle:['idle','idle2'],ladder:['walk','jog','run','sprint'],back:'back',left:'sideA',right:'sideB',stance:'stance'};
-const STYLES={ren:{...BASE,idle:['idle']},
+const STYLES={ren:{...BASE,idle:['idle'],ladder:['walk','jog','run']},
   woman:{...BASE,idle:['idleF'],ladder:['walkF','jog','run']},
   old:{...BASE,idle:['idleO'],ladder:['walkO','walk']},
   bandit:{...BASE,idle:['idleB','idle2'],ladder:['walkB','jog','run'],stance:'idleB'},
@@ -79,8 +79,8 @@ export function createMocap(kind,variant,M,J){
     // distância por ciclo e frequência natural da mistura
     let dist=0,fr=0,sum=0;const add=(c,w)=>{if(w<.01)return;dist+=c.spd*LEG*c.dur*w;fr+=w/c.dur;sum+=w;};
     add(A,wf*(1-k));add(C,wf*k);const Bk=getClip(st.back),Lf=getClip(st.left),Rt=getClip(st.right);add(Bk,wb);add(Lf,wl);add(Rt,wr);dist/=sum;fr/=sum;
-    const nat=dist*fr;let freq=fr*Math.pow(clamp(csp/nat,.25,3),.45);freq=clamp(freq,.55,1.75);
-    warp=damp(warp,clamp(csp/(freq*dist),.35,1.55),18,dt);if(sp>.1)phase=(phase+dt*freq)%1;
+    const nat=dist*fr;let freq=fr*Math.pow(clamp(csp/nat,.25,3),.48);freq=clamp(freq,.55,kind==='ren'?2.05:1.75);
+    warp=damp(warp,clamp(csp/(freq*dist),.35,kind==='ren'?1.35:1.55),18,dt);if(sp>.1)phase=(phase+dt*freq)%1;
     // parado
     tIdle+=dt;if((idleNext-=dt)<=0&&st.idle.length>1&&mvw<.05){idleNext=9+Math.random()*9;idleI=(idleI+1)%st.idle.length;swapKey();}
     let first=true;const ic=getClip(act==='preso'?'sentar':act==='olhar'||act==='apoiar'?'pesar':act&&act!=='carregar'?act:armed>.5?st.stance:st.idle[idleI]);let cl=3,cr=3;
@@ -131,10 +131,28 @@ export function createMocap(kind,variant,M,J){
       if(s){const c=getClip(s[0]);if(sw!==c){sw=c;}const h=c.hit??.5;swU=u<1?u*h:h+(u-1)*(1-h);swW=smooth(0,.35,u)*(1-smooth(1.45,2,u));}else swW=damp(swW,0,14,dt);
       if(sw&&swW>.002){const mir=s&&s[1]&&dirOf(sw)!==s[1];sample(sw,swU,delta);sample(sw,0,tmp);
         for(const[i,g]of[[1,.45],[2,.5],[3,-.2]]){getQ(tmp,i,qa).invert();getQ(delta,i,qb);qa.multiply(qb);if(mir){qa.y=-qa.y;qa.z=-qa.z;}const k=Math.abs(g)*swW*(sw.name==='dodge'?.55:1);qc.identity().slerp(qa,k);if(g<0)qc.invert();loc[i].multiply(qc);}}
+      // ajuste natural para o Ren: corrige o idle torto/inclinado para trás e suaviza o sprint
+      if(kind==='ren'&&!act){
+        const idW=(1-mvw)*(1-clamp(armed))*wTor;
+        if(idW>.01){
+          // idle CMU vem inclinado -2.8° para trás e torcido +10.4° para a esquerda
+          E.set(.055*idW,-.09*idW,0,'YXZ');qa.setFromEuler(E);loc[1].multiply(qa);
+          E.set(.045*idW,-.07*idW,0,'YXZ');qa.setFromEuler(E);loc[2].multiply(qa);
+          // relaxa levemente braço direito (que ficava dobrado sobre a barriga) mantendo as mãos livres da capa
+          E.set(.10*idW,0,-.02*idW,'XYZ');qa.setFromEuler(E);loc[10].multiply(qa);
+          E.set(.16*idW,0,0,'XYZ');qa.setFromEuler(E);loc[11].multiply(qa);
+          E.set(.02*idW,0,.02*idW,'XYZ');qa.setFromEuler(E);loc[6].multiply(qa);
+        }
+        const spW=mvw*smooth(4.0,7.0,csp)*wTor;
+        if(spW>.01){
+          // inclinação atlética suave ao acelerar (run 18° -> ~24°, nunca 47°)
+          E.set(.055*spW,0,0,'XYZ');qa.setFromEuler(E);loc[1].premultiply(qa);loc[2].premultiply(qa);
+        }
+      }
       // inclinação: freada/arrancada e curva
-      {const az=clamp(C.az,-28,28),r=-C.ax*.004-clamp(C.turn*sp*.012,-.16,.16),p=act||wPas>.5?0:clamp(az*.012,-.27,.27),w=70,d=15;leanV+=((p-lean)*w-leanV*d)*dt;lean+=leanV*dt;rollV+=((r-roll)*w-rollV*d)*dt;roll+=rollV*dt;
-        const kk=wTor;E.set(lean*.75,0,roll*.6,'XYZ');qa.setFromEuler(E);loc[1].premultiply(qc.identity().slerp(qa,kk*.6));loc[2].premultiply(qc.identity().slerp(qa,kk*.6));loc[0].premultiply(qc.identity().slerp(qa,wLeg*.35));}
-      if(stopT<.75){stopT+=dt;const c=getClip('stop');sample(c,.55+stopT/c.dur,delta);sample(c,1,tmp);const e=Math.sin(PI*clamp(stopT/.75))**2*.6*wTor;
+      {const az=clamp(C.az,-28,28),r=-C.ax*.004-clamp(C.turn*sp*.012,-.16,.16),p=act||wPas>.5?0:clamp(az*(kind==='ren'?.0075:.012),-.22,.22),w=70,d=15;leanV+=((p-lean)*w-leanV*d)*dt;lean+=leanV*dt;rollV+=((r-roll)*w-rollV*d)*dt;roll+=rollV*dt;
+        const kk=wTor*(kind==='ren'?.75:1);E.set(lean*.75,0,roll*.6,'XYZ');qa.setFromEuler(E);loc[1].premultiply(qc.identity().slerp(qa,kk*.6));loc[2].premultiply(qc.identity().slerp(qa,kk*.6));if(kind!=='ren')loc[0].premultiply(qc.identity().slerp(qa,wLeg*.35));}
+      if(stopT<.75&&kind!=='ren'){stopT+=dt;const c=getClip('stop');sample(c,.55+stopT/c.dur,delta);sample(c,1,tmp);const e=Math.sin(PI*clamp(stopT/.75))**2*.6*wTor;
         for(let i=1;i<NB;i++){if(i>=13)break;const k=i<5?e:e*(i<9?wAL:wAR);getQ(tmp,i,qa).invert();getQ(delta,i,qb);qa.multiply(qb);loc[i].multiply(qc.identity().slerp(qa,k));}}
       // olhar (só onde a captura manda)
       if(wHead>.01){E.set(C.pit*wHead,C.look*wHead,0,'YXZ');qa.setFromEuler(E);qb.identity().slerp(qa,.5);loc[3].premultiply(qb);loc[4].premultiply(qb);}

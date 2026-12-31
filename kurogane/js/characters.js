@@ -206,7 +206,7 @@ export function createCharacter(G,kind,opt={}){
     // postura de combate viva: o peso troca de pé e a arma respira
     {const g=(1-mv)*(M.weapon==='none'?0:can?as:guardOn||armT>0?1:.35)*(isRen?.22:1),b=Math.sin(t*3.3);A[I.h]+=Math.sin(t*1.65)*.016*g;A[I.h+1]+=(b*b*.5-.5)*.018*g;A[I.hr+1]+=Math.sin(t*1.65+.5)*.035*g;A[I.s+1]-=Math.sin(t*1.65+.2)*.045*g;A[I.R+1]+=Math.sin(t*3.3-.7)*.007*g;A[I.R+2]+=Math.sin(t*1.65-.4)*.010*g;}
     // respiração
-    const br=Math.sin(t*(isRen?1.25:1.7));A[I.s]+=br*(isRen?.007:.012)*(1-run);A[I.h+1]+=br*(isRen?.0015:.0028)*(1-mv);A[I.h]+=Math.sin(t*.7)*(isRen?.0015:.008)*(1-mv);A[I.R+1]+=br*(isRen?.002:.004);A[I.L+1]+=br*(isRen?.002:.004);
+    const br=Math.sin(t*(isRen?1.15:1.7));A[I.s]+=br*(isRen?.004:.012)*(1-run);A[I.h+1]+=br*(isRen?.0008:.0028)*(1-mv);A[I.h]+=Math.sin(t*.7)*(isRen?.0008:.008)*(1-mv);A[I.R+1]+=br*(isRen?.001:.004);A[I.L+1]+=br*(isRen?.001:.004);
     // repouso: o peso troca de perna de tempos em tempos
     {const k=(1-mv)*(clip?0:1)*(can?1-as:armT>0?0:1)*(isRen?.22:1),sh=arms.shift(dt)*k;A[I.h]+=sh*.022;A[I.hr+2]-=sh*.028;A[I.s+2]+=sh*.022;}
     // balanço dos braços livres
@@ -283,8 +283,8 @@ export function createCharacter(G,kind,opt={}){
     // saque e embainhar
     if(isRen&&M.sheath&&armed<1&&bowW<.5){const h=M.sheath;{const q=h.r||h.p;chestPt(q[0],q[1],q[2],v5);}const reach=needArm?0:Math.sin(PI*clamp(armed*1.05))*.95;tgR.lerp(v5,clamp(reach));}
     arms.update(dt,t,phase,freq,moving0,sp,dir,back,sZ.v,turn,mv,!clip,guard,Math.max(aim,bowW),holdR,holdL,clip);
-    // mão relaxada quando livre; punho só ao segurar algo ou golpear
-    {const busy=!!(clip&&clip.trail)||toolH;const m=(!busy&&holdL<(hm&1?.55:.35)?1:0)|(!busy&&holdR<(hm&2?.55:.35)?2:0);if(m!==hm){hm=m;setGeo();}}
+    // mão relaxada nos moradores; no Ren, dedos naturalmente recolhidos (evita mão aberta rígida)
+    {const busy=!!(clip&&clip.trail)||toolH||(isRen&&!actName);const m=(!busy&&holdL<(hm&1?.55:.35)?1:0)|(!busy&&holdR<(hm&2?.55:.35)?2:0);if(m!==hm){hm=m;setGeo();}}
     stk=clamp(sd(sStk,clip&&clip.trail?1:0,28,dt));
     solveArm(1,p);
     // arma direita segue a mão resolvida

@@ -85,14 +85,14 @@ function camera(dt){
       if(!live&&G.isTouch&&inp.move.y>.3&&!p.aiming&&!iso)k.yaw+=angleDelta(k.yaw,k.yaw-inp.move.x*.9)*dt;}
   }
   if(iso)k.pitch=ISO_PITCH;
-  const aim=!iso&&p.aiming?1:0,want=iso?ISO_DIST*(k.target?.kind==='boss'?1.25:1):(aim?2.5:k.dist*(k.target?.kind==='boss'?1.42:1));
+  const aim=!iso&&p.aiming?1:0,want=iso?ISO_DIST*(k.target?.kind==='boss'?1.25:1):(aim?2.5:k.dist);
   camD=damp(camD,want,8,dt);
   const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=iso?0:(aim?.55:k.target?.type==='shizuku'?1.15:.32);// a dama é alta: Ren sai da frente
   const tx=p.pos.x-fz*side,tz=p.pos.z+fx*side,ty=p.pos.y+(p.height||1.8)*(iso?.52:.88);
   const f=dt?1-Math.exp(-18*dt):1;head.x+=(tx-head.x)*f;head.y+=(ty-head.y)*(dt?1-Math.exp(-10*dt):1);head.z+=(tz-head.z)*f;
   if(head.distanceToSquared(look.set(tx,ty,tz))>36)head.set(tx,ty,tz);
   eye.set(head.x-fx*cp*camD,head.y+Math.sin(k.pitch)*camD,head.z-fz*cp*camD);
-  const w=G.world;if(w){if(iso)eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+1.5);else{const fr=w.cameraClamp?w.cameraClamp(head,eye):1;if(fr<1)eye.lerpVectors(head,eye,Math.max(.18,fr));eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+.35);}}
+  const w=G.world;if(w)eye.y=Math.max(eye.y,w.heightAt(eye.x,eye.z)+(iso?1.5:.45));
   c.position.copy(eye);if(iso)c.lookAt(head);else{look.set(head.x+fx*8*cp,head.y-Math.sin(k.pitch)*8,head.z+fz*8*cp);c.lookAt(look);}
   // enquadramento especial pedido pelo combate: G.cam.shot={x,y,z,lx,ly,lz,w}
   const sh=k.shot;shotW=damp(shotW,sh?sh.w:0,sh?9:6,dt||.016);if(sh){shotP.set(sh.x,sh.y,sh.z);shotL.set(sh.lx,sh.ly,sh.lz);if(w){const fr=w.cameraClamp?w.cameraClamp(shotL,shotP):1;if(fr<1)shotP.lerpVectors(shotL,shotP,Math.max(.3,fr));shotP.y=Math.max(shotP.y,w.heightAt(shotP.x,shotP.z)+.3);}}

@@ -82,12 +82,12 @@ class Scatter{
   dispose(){for(const l of this.lv)for(const s of l.sets.values())for(const m of s.im)m.dispose();}
 }
 export function buildFlora(L,group,q,vis=220){
-  const r=makeRng(L.seed^77),k={baixa:0,media:1,alta:2}[q],op=floraMaterial(true),opn=floraMaterial(true,true),cu=floraMaterial(false),cup=floraMaterial(false,'planta'),rk=solidMaterial(true,q);
+  const r=makeRng(L.seed^77),k={baixa:0,media:1,alta:2}[q],op=floraMaterial(true),opn=floraMaterial(true,true),cu=floraMaterial(false),cup=floraMaterial(false,'planta'),rk=solidMaterial(true,q),rkN=solidMaterial(true,q,true);
   for(const t of L.trees){t.tint=r.range(.8,1.2);t.sy=r.range(.8,1.28);t.h=r.range(-1,1);}for(const t of L.plants){t.tint=r.range(.85,1.15);t.h=r.range(-1,1);}for(const t of L.rocks)t.tint=r.range(.84,1.1);
   const T=(lod,d,map)=>({d,map,geo:v=>treeGeo(v,lod),mat:lod<2?opn:op,mat2:cu,recv:lod<2});
   const rocks=!k&&L.kind==='home'?L.rocks.filter((_,i)=>i%2===0):L.rocks;// casa na 'baixa': metade das pedras
   const S=[new Scatter(group,L.trees,{hue:.12,levels:[T(0,[0,13,26][k],v=>v===3||(!k&&v===2)?0:v),T(1,[18,27,55][k],v=>v===4?4:v===2&&k>1?2:0),{...T(2,vis,v=>v),mat:cu}]}),
-    new Scatter(group,rocks,{levels:[{d:[7,17,40][k],map:v=>v,geo:v=>rockGeo(v,k?0:1),mat:rk,recv:true},{d:Math.min(k<2?40:90,vis),map:()=>1,geo:()=>rockGeo(1,k?1:2),mat:rk,recv:false}]}),
+    new Scatter(group,rocks,{levels:[{d:[7,17,40][k],map:v=>v,geo:v=>rockGeo(v,k?0:1),mat:rkN,recv:true},{d:Math.min(k<2?40:90,vis),map:()=>1,geo:()=>rockGeo(1,k?1:2),mat:rk,recv:false}]}),
     new Scatter(group,k?L.plants:L.plants.filter((_,i)=>i%2),{hue:.08,levels:[{d:[14,22,40][k],map:v=>v,geo:plantGeo,mat:cup,recv:true}]})];
   if(k){const br=makeRng(L.seed^0xBA3B),items=[];
     for(let c=0;c<(L.kind==='mission'?16:9);c++){const a0=br.range(0,6.283),n=br.int(3,6);for(let i=0;i<n;i++){const a=a0+br.range(-.09,.09),d=L.radius(a)+br.range(.4,3.6),x=Math.sin(a)*d,z=Math.cos(a)*d;if(L.watD(x,z)<3)continue;items.push({x,z,y:L.ground(x,z)-.2,yaw:br.range(0,6.283),s:br.range(.8,1.25),v:0,tint:br.range(.85,1.18),h:br.range(-1,1)});}}

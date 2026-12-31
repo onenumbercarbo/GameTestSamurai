@@ -24,7 +24,7 @@ export async function loadCorpos(){
       const bw=map.image.width,bh=n==='ren'?640:map.image.height,hs=n==='ren'?448:320,W=bw+hs,H=Math.max(bh,hs),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
       x.drawImage(map.image,0,0,bw,bh);x.drawImage(head,bw,0,hs,hs);map=new THREE.CanvasTexture(c);
       atlas={body:(u,v)=>[u*bw/W,1-(1-v)*bh/H],head:(u,v)=>[(bw+u*hs)/W,1-v*hs/H],sx:bw/W,sy:bh/H};}
-    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;if(nor){nor.anisotropy=4;nor.colorSpace=THREE.NoColorSpace;}
+    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;if(nor){nor.anisotropy=8;nor.colorSpace=THREE.NoColorSpace;}
     // qualidade baixa: metade da resolução já no carregamento
     if(window.__G?.quality==='baixa')for(const t of nor?[map,nor]:[map]){const i=t.image,c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;c.getContext('2d').drawImage(i,0,0,c.width,c.height);t.image=c;}
     const d=atlas&&m.default.capeRect?{...m.default,capeRect:(([u,v,w,h])=>[...atlas.body(u,v),w*atlas.sx,h*atlas.sy])(m.default.capeRect)}:m.default;

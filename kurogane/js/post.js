@@ -12,7 +12,7 @@ const mat=(fs,uni,def)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader
 const LIN=`uniform sampler2D tD;uniform vec2 nf;float lin(vec2 p){float d=texture2D(tD,p).x;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}\n`;
 export function createPost(G){
   const {renderer:R,scene,camera}=G,v=()=>({value:null}),f=x=>({value:x}),v2=()=>({value:new THREE.Vector2()}),v3=()=>({value:new THREE.Vector3()});
-  let rt=null,rtD=null,qa=null,qb=null,qc=null,ray=null,ao=null,ao2=null;
+  let rt=null,rtD=null,qa=null,qb=null,qc=null,qd=null,qe=null,ray=null,ao=null,ao2=null;
   // 1/4: média de 4 amostras bilineares
   const down=mat(`uniform sampler2D t;uniform vec2 px,sc;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=min(max(texture2D(t,u*sc+o*px).rgb,0.),vec3(8.));}gl_FragColor=vec4(c*.25,1.);}`,{t:v(),px:v2(),sc:{value:new THREE.Vector2(1,1)}});
   const blur=mat(`uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.316;c+=(texture2D(t,u+d*3.231).rgb+texture2D(t,u-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`,{t:v(),d:v2()});
@@ -37,7 +37,7 @@ export function createPost(G){
   const aoBlur=mat(`uniform sampler2D t;uniform vec2 px;void main(){vec2 c=texture2D(t,u).rg;float s=c.r,w=1.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.5:1.5,(i==0||i==2)?-1.5:1.5);vec2 q=texture2D(t,u+o*px).rg;float k=max(0.,1.-abs(q.g-c.g)*60./(c.g*8.+1.));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,0.,1.);}`,{t:v(),px:v2()});
   const FIN=`uniform sampler2D t;uniform vec2 sc;uniform vec2 px;uniform vec3 shade,light,lift;uniform float sat,con,expo,vig,acc,hurt,sharp,focus;
   #ifdef BLOOM
-  uniform sampler2D tB,tS;uniform float bl,rayK;uniform vec3 sunH;
+  uniform sampler2D tB,tB2,tS;uniform float bl,rayK;uniform vec3 sunH;
   #endif
   #ifdef DEPTH
   `+LIN+`uniform sampler2D tAO;uniform vec2 tn;uniform mat3 camR;uniform float camY,dofK,aoK;uniform vec3 hazeC,sunD;uniform vec4 haze;
@@ -48,15 +48,19 @@ export function createPost(G){
     vec2 us=clamp(u*sc,px*.5,sc-px*.5);// parte usada do alvo (resolução interna)
     vec3 h=max(texture2D(t,us).rgb,0.);
     #ifdef SHARP
-    {vec3 n=texture2D(t,us+vec2(0.,px.y)).rgb,s=texture2D(t,us-vec2(0.,px.y)).rgb,e=texture2D(t,us+vec2(px.x,0.)).rgb,w=texture2D(t,us-vec2(px.x,0.)).rgb;vec3 m=(n+s+e+w)*.25;float l=dot(h,vec3(.3,.6,.1)),lm=dot(m,vec3(.3,.6,.1));h*=1.+clamp((l-lm)/(l+lm+.03),-.25,.25)*sharp;}
+    {vec3 n=max(texture2D(t,us+vec2(0.,px.y)).rgb,0.),s=max(texture2D(t,us-vec2(0.,px.y)).rgb,0.),e=max(texture2D(t,us+vec2(px.x,0.)).rgb,0.),w=max(texture2D(t,us-vec2(px.x,0.)).rgb,0.);
+     vec3 mn=min(h,min(min(n,s),min(e,w))),mx=max(h,max(max(n,s),max(e,w)));
+     float lmx=dot(mx,vec3(.3,.6,.1)),lmn=dot(mn,vec3(.3,.6,.1)),amp=clamp(sqrt(clamp(min(lmn,2.-lmx)/max(lmx,1e-4),0.,1.)),0.,1.);
+     float wt=-amp*mix(.065,.115,clamp(sharp,0.,1.5));
+     h=max((h+(n+s+e+w)*wt)/(1.+4.*wt),0.);}
     #endif
     #ifdef BLOOM
-    vec3 B=texture2D(tB,u).rgb;
+    vec3 B=texture2D(tB,u).rgb,B2=texture2D(tB2,u).rgb;
     #endif
     #ifdef DEPTH
     {float z=lin(us),sky=step(.999999,texture2D(tD,us).x);vec3 vr=vec3((u*2.-1.)*tn,-1.);vec3 wd=camR*vr;float dist=z*length(vr);
       // foco suave no fundo: separa lutadores do cenário distante
-      h=mix(h,B,smoothstep(14.,55.,dist)*dofK*(1.-sky*.6));
+      h=mix(h,mix(B,B2,.35),smoothstep(14.,55.,dist)*dofK*(1.-sky*.6));
       #ifdef SSAO
       {vec2 a=texture2D(tAO,u).rg;h*=mix(1.,a.r,aoK*(1.-smoothstep(25.,55.,z)));}
       #endif
@@ -66,33 +70,37 @@ export function createPost(G){
     }
     #endif
     #ifdef BLOOM
-    {// brilho só do que é realmente luz
-      float pk=max(B.r,max(B.g,B.b));h+=B*max(0.,pk-1.1)/(1.+pk)*bl;
+    {// brilho em 2 níveis: núcleo definido (1/4) + halo suave largo (1/8)
+      float pk=max(B.r,max(B.g,B.b)),pk2=max(B2.r,max(B2.g,B2.b));
+      h+=(B*max(0.,pk-1.08)/(1.+pk)*.72+B2*max(0.,pk2-.92)/(1.+pk2)*.52)*bl;
       h+=texture2D(tS,u).r*sunH*rayK;}
     #endif
     vec3 c=pow(tone(h),vec3(1./2.2));
     float l=dot(c,vec3(.2126,.7152,.0722)),hot=smoothstep(.10,.40,c.r-max(c.g*.9,c.b));
-    // sombras frias, luzes quentes, brancos limpos
+    // sombras frias, luzes quentes, brancos limpos e vibrância seletiva
     c*=mix(shade,light,smoothstep(.08,.72,l));
-    l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,mix(sat,max(sat,1.14),hot*acc)*mix(1.,.55,focus));
+    l=dot(c,vec3(.2126,.7152,.0722));
+    float cs=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+    float vib=1.+.16*(1.-cs)*(1.-focus);
+    c=mix(vec3(l),c,mix(sat*vib,max(sat,1.16),hot*acc)*mix(1.,.55,focus));
     c=mix(c,c*c*(3.-2.*c),con);c=c+lift*(1.-c)*(1.-c);
     float d=length((u-.5)*vec2(1.,.92));c*=1.-(vig+focus*.3)*smoothstep(.36,.9,d);c=mix(c,vec3(.42,.03,.03),hurt*smoothstep(.25,.8,d)*.75);
     c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
   const U={t:v(),px:v2(),sc:{value:new THREE.Vector2(1,1)},shade:v3(),light:v3(),lift:v3(),sat:f(1),con:f(.2),expo:f(1),vig:f(.3),acc:f(.6),hurt:f(0),sharp:f(.5),focus:f(0),
-     tD:v(),nf:v2(),tB:v(),tS:v(),tAO:v(),tn:v2(),camR:{value:new THREE.Matrix3()},camY:f(0),bl:f(.6),dofK:f(.7),aoK:f(.9),hazeC:v3(),sunH:v3(),sunD:v3(),haze:{value:new THREE.Vector4(.01,0,.15,1)},rayK:f(0)};
+     tD:v(),nf:v2(),tB:v(),tB2:v(),tS:v(),tAO:v(),tn:v2(),camR:{value:new THREE.Matrix3()},camY:f(0),bl:f(.6),dofK:f(.7),aoK:f(.9),hazeC:v3(),sunH:v3(),sunD:v3(),haze:{value:new THREE.Vector4(.01,0,.15,1)},rayK:f(0)};
   const VAR={baixa:{SHARP:1},media:{SHARP:1,BLOOM:1},foco:{SHARP:1,BLOOM:1,DEPTH:1},alta:{SHARP:1,BLOOM:1,DEPTH:1,SSAO:1}},mats={};
   const fin=k=>mats[k]||(mats[k]=mat(FIN,U,VAR[k]));
   const q=new FullScreenQuad(),pass=(m,to)=>{q.material=m;R.setRenderTarget(to);q.render(R);};
   // no celular o alvo compacto (32 bits) usa metade da banda do HalfFloat; a alta e aparelhos sem a extensão seguem em HalfFloat
   const compact=R.extensions.has('EXT_color_buffer_float');
-  const dispose=()=>{for(const x of[rt,rtD,qa,qb,qc,ray,ao,ao2]){x?.depthTexture?.dispose();x?.dispose();}rt=rtD=qa=qb=qc=ray=ao=ao2=null;};
+  const dispose=()=>{for(const x of[rt,rtD,qa,qb,qc,qd,qe,ray,ao,ao2]){x?.depthTexture?.dispose();x?.dispose();}rt=rtD=qa=qb=qc=qd=qe=ray=ao=ao2=null;};
   const scene_=(w,h,depth,hi)=>{const t=new THREE.WebGLRenderTarget(w,h,hi||!compact?{type:THREE.HalfFloatType,samples:hi?4:2}:{type:THREE.UnsignedInt101111Type,format:THREE.RGBFormat,samples:2});
     if(depth)t.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);else t.resolveDepthBuffer=false;return t;};// sem leitura depois: a profundidade é descartada no fim do passe
   let key='';
   const build=()=>{const s=R.getDrawingBufferSize(new THREE.Vector2()),low=G.quality==='baixa',hi=G.quality==='alta',k=s.x+'x'+s.y+G.quality;if(k===key)return;key=k;dispose();
     rt=scene_(s.x,s.y,hi,hi);
     if(!low){const mk=(d,o)=>new THREE.WebGLRenderTarget(Math.max(1,s.x>>d),Math.max(1,s.y>>d),{type:THREE.HalfFloatType,depthBuffer:false,...o});
-      qa=mk(2);qb=mk(2);qc=mk(2);ray=mk(hi?2:3);if(hi){ao=mk(1,{type:THREE.UnsignedByteType});ao2=mk(1,{type:THREE.UnsignedByteType});}}
+      qa=mk(2);qb=mk(2);qc=mk(2);qd=mk(3);qe=mk(3);ray=mk(hi?2:3);if(hi){ao=mk(1,{type:THREE.UnsignedByteType});ao2=mk(1,{type:THREE.UnsignedByteType});}}
     U.px.value.set(1/s.x,1/s.y);down.uniforms.px.value.set(1/s.x,1/s.y);if(ao){ssao.uniforms.px.value.set(1/(s.x>>1),1/(s.y>>1));aoBlur.uniforms.px.value.set(1/(s.x>>1),1/(s.y>>1));}stale=true;};
   let stale=true,odd=0,rays=0;
   build();let foc=0,soft=0;const sv=new THREE.Vector3(),m3=new THREE.Matrix3(),sz=new THREE.Vector2();
@@ -115,13 +123,13 @@ export function createPost(G){
       // no celular o brilho e os raios são refeitos quadro sim, quadro não
       odd^=1;if(stale||hi||!G.isTouch||odd){stale=false;
         down.uniforms.t.value=T.texture;pass(down,qa);
-        const bp=(a,c,x,y)=>{blur.uniforms.t.value=a.texture;blur.uniforms.d.value.set(x,y);pass(blur,c);};bp(qa,qb,1/qa.width,0);bp(qb,qc,0,1/qa.height);
+        const bp=(a,c,x,y)=>{blur.uniforms.t.value=a.texture;blur.uniforms.d.value.set(x,y);pass(blur,c);};bp(qa,qb,1/qa.width,0);bp(qb,qc,0,1/qa.height);bp(qc,qd,1/qd.width,0);bp(qd,qe,0,1/qd.height);
         rays=0;
         if(A&&A.rays>0&&!(G.settings?.cameraMode==='iso30'&&G.world?.kind!=='sanctuary')){// sol na tela: raios só quando ele está à frente
           m3.setFromMatrix4(camera.matrixWorldInverse);sv.copy(A.dir).applyMatrix3(m3);
           if(sv.z<-.25){const sx=.5+.5*sv.x/(-sv.z*tanX),sy=.5+.5*sv.y/(-sv.z*tanY);
             if(sx>-.5&&sx<1.5&&sy>-.3&&sy<1.6){rays=A.rays*THREE.MathUtils.smoothstep(-sv.z,.25,.8);su.t.value=qa.texture;su.tD.value=D;su.nf.value.set(camera.near,camera.far);su.sp.value.set(sx,sy);su.asp.value=camera.aspect;pass(deep?shafts:shaftsL,ray);}}}}
-      U.tB.value=qc.texture;U.rayK.value=rays;U.tS.value=ray.texture;
+      U.tB.value=qc.texture;U.tB2.value=qe.texture;U.rayK.value=rays;U.tS.value=ray.texture;
       if(ao){const a=ssao.uniforms;a.tD.value=D;a.nf.value.copy(U.nf.value);a.tn.value.set(tanX,tanY);pass(ssao,ao2);aoBlur.uniforms.t.value=ao2.texture;pass(aoBlur,ao);U.tAO.value=ao.texture;}
     }
     pass(fin(hi?'alta':low?'baixa':deep?'foco':'media'),null);R.toneMapping=tm;},dispose};

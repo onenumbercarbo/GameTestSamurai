@@ -94,8 +94,8 @@ export function createSky(G,L,p,group){
   }
   // ---- luzes: sun guarda a sombra do cenário (redesenhada só quando o foco anda); duel é a mesma luz, sem intensidade, só com os lutadores
   const sun=new THREE.DirectionalLight(p.sun,p.i),duel=new THREE.DirectionalLight(p.sun,0),hemi=new THREE.HemisphereLight(p.hs,p.hg,p.hi);
-  const E={baixa:22,media:27,alta:36}[q],S={baixa:1024,media:1024,alta:2048}[q],E2=q==='alta'?20:q==='media'?12:15,S2=q==='baixa'?512:q==='media'?768:1024;
-  for(const[l,e,s,b]of[[sun,E,S,-.0009],[duel,E2,S2,-.0012]]){l.castShadow=true;l.shadow.mapSize.set(s,s);const c=l.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.near=1;c.far=150;l.shadow.bias=b;l.shadow.normalBias=l===sun?.05:.02;l.shadow.radius=q==='baixa'?.9:q==='alta'?1.5:1.25;l.shadow.intensity=p.night?.8:p.time==='entardecer'?.82:.9;group.add(l,l.target);}
+  const E={baixa:22,media:27,alta:36}[q],S={baixa:1024,media:2048,alta:2048}[q],E2=q==='alta'?20:q==='media'?12:15,S2=q==='baixa'?512:q==='media'?768:1024;
+  for(const[l,e,s,b]of[[sun,E,S,-.0009],[duel,E2,S2,-.0012]]){l.castShadow=true;l.shadow.mapSize.set(s,s);const c=l.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.near=1;c.far=150;l.shadow.bias=b;l.shadow.normalBias=l===sun?.05:.02;l.shadow.radius=q==='baixa'?.9:q==='alta'?1.5:1.35;l.shadow.intensity=p.night?.8:p.time==='entardecer'?.82:.9;group.add(l,l.target);}
   sun.shadow.autoUpdate=false;group.add(hemi);
   U.uSky.value.copy(p.hor).lerp(p.zen,.35);U.uRim.value.copy(p.sun).multiplyScalar(p.i*.22).add(p.hs.clone().multiplyScalar(p.hi*.25));U.uWet.value=p.wet;U.uWind.value.set(Math.sin(az+1.9),Math.cos(az+1.9),p.wind);
   G.scene.background=p.fog.clone();G.scene.fog=new THREE.Fog(p.fog.clone(),p.n,p.f);

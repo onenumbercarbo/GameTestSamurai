@@ -103,7 +103,12 @@ for(int i=0;i<NUM_POINT_LIGHTS;i++){getPointLightInfo(pointLights[i],-vViewPosit
 if(!fc){vec3 wn=inverseTransformDirection(N,viewMatrix);float nv=saturate(dot(N,V));
   float rim=smoothstep(.68,.74,1.-nv)*smoothstep(-.25,.15,wn.y)*(.35+.65*lit);
   col+=kRimC*(alb*.55+.018)*rim*uRim*(skin?.35:.75);
-  if(metal){vec3 r=inverseTransformDirection(reflect(-V,N),viewMatrix);float h=smoothstep(.50,.56,r.y)+smoothstep(.05,.10,r.y)*.35;col+=(uSky*.4+uWarm*.6)*alb*h*vM.y*1.4;}}
+  if(metal){vec3 r=inverseTransformDirection(reflect(-V,N),viewMatrix);float h=smoothstep(.50,.56,r.y)+smoothstep(.05,.10,r.y)*.35;float spm=0.;
+#if NUM_DIR_LIGHTS > 0
+    spm=pow(max(0.,dot(N,normalize(V+directionalLights[0].direction))),32.)*lit;
+#endif
+    col+=(uSky*.4+uWarm*.6)*alb*h*vM.y*1.4+(uWarm*.9+.22)*spm*vM.y*1.1;}
+  else if(!skin&&!hair){col+=kRimC*alb*pow(1.-nv,2.6)*(.10+.14*lit);}}
 col+=alb*vM.w*6.*uEmb;
 #ifdef YOKAI
 {float nv=saturate(dot(N,V));

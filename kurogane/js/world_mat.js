@@ -90,7 +90,7 @@ export function getTextures(renderer){
   const gd=groundData(renderer.capabilities.isWebGL2&&matchMedia('(pointer:coarse)').matches);U.tGA.value=arr(gd.a,gd.S,4,renderer);U.tGN.value=arr(gd.n,gd.S,4,renderer);
   cache={solid:arr(paintSolid(rng),SB,9,renderer),flora:arr(floraData(rng),S,13,renderer),noise:noiseTex(n)};U.tSolid.value=cache.solid;U.tFlora.value=cache.flora;U.tNz.value=cache.noise;return cache;
 }
-function arr(D,s,N,r){const t=new THREE.DataArrayTexture(D,s,s,N);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,r?.capabilities.getMaxAnisotropy()||1);t.needsUpdate=true;return t;}
+function arr(D,s,N,r){const t=new THREE.DataArrayTexture(D,s,s,N);t.format=THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,r?.capabilities.getMaxAnisotropy()||1);t.needsUpdate=true;return t;}
 // Pincel chato: feixe de cerdas com carga de tinta que falha no fim. Repete nas bordas do ladrilho.
 function brush(x,R,cx,cy,len,w,a,rgb,al,cur=0){
   const n=Math.max(4,Math.round(w/3.2)),dx=Math.cos(a),dy=Math.sin(a),B=[];for(let i=0;i<n;i++){const e=1-Math.abs(i/(n-1)*2-1);B.push([(i/(n-1)-.5)*w,R(-.09,.05)*len,R(-.26,.04)*len,R(.55,1)*(.45+.55*Math.sqrt(e+.15)),R(-10,10)]);}

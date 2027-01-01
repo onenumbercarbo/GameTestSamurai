@@ -4,6 +4,7 @@ import {CUT} from './story_lore.js';
 import {LIBERTOS,RESGATADOS} from './story_regioes.js';
 import {AFOGADOS} from './story_alagada.js';
 import {GELADOS} from './story_montanha.js';
+import {CINZENTOS} from './story_castelo.js';
 
 const ABORT=Symbol('pular');
 const LINE=Object.fromEntries(CUT.map(c=>[c.id,c.lines]));
@@ -45,7 +46,7 @@ export function createCutscene(G){
   // falas de libertação e resgate, de vez em quando; o primeiro de cada tipo fica para o sussurro que ensina
   const ear=(ev,lines,gap)=>{let last=null,n=0;G.bus?.on(ev,()=>{if(last===null){last=G.time;return;}if(G.time-last<gap)return;last=G.time;G.ui?.whisper?.(lines[n++%lines.length]);});};
   ear('foe:freed',LIBERTOS,40);
-  {let last=null,n=0;G.bus?.on('villager:saved',()=>{const L=G.run?.region==='alagada'?AFOGADOS.map(a=>a.text):G.run?.region==='montanha'?GELADOS.map(a=>a.text):RESGATADOS;if(last===null){last=G.time;return;}if(G.time-last<45)return;last=G.time;G.ui?.whisper?.(L[n++%L.length]);});}
+  {let last=null,n=0;G.bus?.on('villager:saved',()=>{const L=G.run?.region==='alagada'?AFOGADOS.map(a=>a.text):G.run?.region==='montanha'?GELADOS.map(a=>a.text):G.run?.region==='castelo'?CINZENTOS.map(a=>a.text):RESGATADOS;if(last===null){last=G.time;return;}if(G.time-last<45)return;last=G.time;G.ui?.whisper?.(L[n++%L.length]);});}
 
   let on=false,dead=false,ui=null,shotId=null,lineT=0,advance=false,fadeV=1,shake=0,flashV=0,slot=0;
   let mood='folhas',moodAmt=0,ct=0,canvas=null,ctx=null,parts=[],mists=[],cvW=0,cvH=0;

@@ -31,6 +31,11 @@ import './enemies_montanha.js';
 import {spawnGemeos} from './boss_gemeos.js';
 import {CHEGADA as CHEGADA_MO,DICAS_MONTANHA,GEMEOS,YOKAIS_MONTANHA} from './story_montanha.js';
 import {MISSOES} from './story_regioes.js';
+import './enemies_castelo.js';
+import {spawnGeneral} from './boss_general.js';
+import {playFinais} from './finais.js';
+import {CHEGADA as CHEGADA_CA,DICAS_CASTELO,GENERAL,YOKAIS_CASTELO,FINAIS} from './story_castelo.js';
+import {heirOf,heirLines,setFinal,applyFundo,fundoPremio,homeLine,HEIR_BOSS,HEIR_DEATH,HEIR_VICTORY} from './posjogo.js';
 
 const TEST=window.__TEST||null;
 const canvas=document.getElementById('game');
@@ -68,6 +73,9 @@ G.cam={yaw:Math.PI,pitch:.16,dist:4.6,target:null,shake(a){if(G.settings.shake!=
 G.input=createInput(G,canvas);G.fx=createFX(G);G.audio=createAudio(G);G.projectiles=createProjectiles(G);G.ui=createUI(G);
 G.bus.on('player:hit',()=>{hurt=1;});
 G.cutscene=createCutscene(G);
+// depois de 'Descansar' quem fala no lugar de Ren é o aluno
+{const d=G.ui.dialog;G.ui.dialog=l=>d.call(G.ui,heirLines(G,l));}
+G.heir=()=>heirOf(G.meta.data);G.homeLine=job=>homeLine(G,job);
 
 const eye=new THREE.Vector3(),head=new THREE.Vector3(),look=new THREE.Vector3();const shotP=new THREE.Vector3(),shotL=new THREE.Vector3();let camD=4.6,menuT=0,shotW=0;
 function camera(dt){
@@ -87,7 +95,7 @@ function camera(dt){
   if(iso)k.pitch=ISO_PITCH;
   const aim=!iso&&p.aiming?1:0,want=iso?ISO_DIST*(k.target?.kind==='boss'?1.25:1):(aim?2.5:k.dist);
   camD=damp(camD,want,8,dt);
-  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=iso?0:(aim?.55:k.target?.type==='shizuku'?1.15:.32);// a dama é alta: Ren sai da frente
+  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),cp=Math.cos(k.pitch),side=iso?0:(aim?.55:k.target?.kind==='boss'?1.15:.32);// chefe travado: com o recuo fixo, Ren sai da frente dele
   const tx=p.pos.x-fz*side,tz=p.pos.z+fx*side,ty=p.pos.y+(p.height||1.8)*(iso?.52:.88);
   const f=dt?1-Math.exp(-18*dt):1;head.x+=(tx-head.x)*f;head.y+=(ty-head.y)*(dt?1-Math.exp(-10*dt):1);head.z+=(tz-head.z)*f;
   if(head.distanceToSquared(look.set(tx,ty,tz))>36)head.set(tx,ty,tz);
@@ -99,7 +107,8 @@ function camera(dt){
   if(shotW>.002){const e=shotW*shotW*(3-2*shotW);c.position.lerp(shotP,e);look.lerp(shotL,e);c.lookAt(look);}
   shake=Math.max(0,shake-dt*2.6);kick=damp(kick,0,9,dt);
   if(shake>0){const q=shake*shake*.22;c.position.x+=(Math.random()-.5)*q;c.position.y+=(Math.random()-.5)*q;c.rotation.z+=(Math.random()-.5)*q*.12;}
-  const fov=(iso?(innerWidth<innerHeight?42:32):(innerWidth<innerHeight?72:58))-(aim?10:0)+kick*(iso?3:6);if(Math.abs(c.fov-fov)>.05){c.fov=damp(c.fov,fov,10,dt||.016);c.updateProjectionMatrix();}
+  const tpFov=innerWidth<innerHeight?72:58,base=iso?(innerWidth<innerHeight?42:32):tpFov,se=shotW>.002?shotW*shotW*(3-2*shotW):0;// enquadramentos são desenhados para a lente da terceira pessoa
+  const fov=base+(tpFov-base)*se-(aim?10:0)+kick*(iso?3:6);if(Math.abs(c.fov-fov)>.05){c.fov=damp(c.fov,fov,10,dt||.016);c.updateProjectionMatrix();}
 }
 G.snapCamera=()=>{const p=G.player;if(p){const on=isoOn();G.cam.yaw=p.yaw;G.cam.pitch=on?ISO_PITCH:.14;camD=on?ISO_DIST:G.cam.dist;G.cam.target=null;head.set(1e4,0,0);syncIso();camera(0);}};
 
@@ -190,16 +199,18 @@ async function pauseGame(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||TEST)return;pauseGame();if(perf.n>300)guard('perf',()=>{G.meta.data.perf=G.perfInfo();G.meta.save();G.cloud.push(true);});});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!G.isTouch&&!TEST&&G.state==='play'&&G.input.device==='kbm')pauseGame();});
 G.bus.on('enemy:death',()=>{if(G.run)G.run.kills++;});
-G.bus.on('foe:freed',d=>{if(G.run)G.run.freed++;const y=YOKAIS_ALAGADA[d?.foe?.type]||YOKAIS_MONTANHA[d?.foe?.type];if(y&&Math.random()<.5)G.ui?.whisper?.(y.liberta[Math.random()*y.liberta.length|0]);});
-G.bus.on('mission:start',()=>setTimeout(()=>{for(const e of G.enemies){const y=YOKAIS_ALAGADA[e.type]||YOKAIS_MONTANHA[e.type];if(y&&!G.meta.flags['yk_'+e.type]){G.meta.flags['yk_'+e.type]=1;G.meta.save();G.ui.whisper?.(y.sussurro);break;}}},2500));G.bus.on('villager:saved',()=>{if(G.run)G.run.saved++;});
+G.bus.on('foe:freed',d=>{if(G.run)G.run.freed++;const y=YOKAIS_ALAGADA[d?.foe?.type]||YOKAIS_MONTANHA[d?.foe?.type]||YOKAIS_CASTELO[d?.foe?.type];if(y&&Math.random()<.5)G.ui?.whisper?.(y.liberta[Math.random()*y.liberta.length|0]);});
+G.bus.on('mission:start',()=>setTimeout(()=>{for(const e of G.enemies){const y=YOKAIS_ALAGADA[e.type]||YOKAIS_MONTANHA[e.type]||YOKAIS_CASTELO[e.type];if(y&&!G.meta.flags['yk_'+e.type]){G.meta.flags['yk_'+e.type]=1;G.meta.save();G.ui.whisper?.(y.sussurro);break;}}},2500));G.bus.on('villager:saved',()=>{if(G.run)G.run.saved++;});
 const summary=(boss,text)=>({kills:G.run.kills,time:G.run.time,echoes:G.run.echoes,stage:G.run.stage,blessings:G.run.blessings.slice(),boss,text});
 
+function spawnChefe(id){const at={x:G.world.boss?.x??0,z:G.world.boss?.z??0,level:1};return id==='gemeos'?spawnGemeos(G,at):id==='general'?spawnGeneral(G,at):spawnBoss(G,{id,...at});}
 async function playRun(){
   G.state='choice';G.quit=false;G.atHome=false;newRun();
   if(isOpen('alagada',G.meta.data)&&!STORY.LOADING_TIPS.includes(DICAS_ALAGADA[0]))STORY.LOADING_TIPS.push(...DICAS_ALAGADA);
   if(isOpen('montanha',G.meta.data)&&!STORY.LOADING_TIPS.includes(DICAS_MONTANHA[0]))STORY.LOADING_TIPS.push(...DICAS_MONTANHA);
+  if(isOpen('castelo',G.meta.data)&&!STORY.LOADING_TIPS.includes(DICAS_CASTELO[0]))STORY.LOADING_TIPS.push(...DICAS_CASTELO);
   const R=openRegion(isOpen(G.region,G.meta.data)?G.region:'pinheiros');G.run.region=R.id;G.meta.data.region=R.id;
-  G.home.startRun();{const b=G.run.bell,n=R.nivel;if(b)G.run.bell={...b,enemyHp:b.enemyHp*n.hp,enemyDmg:b.enemyDmg*n.dmg,echo:b.echo*n.echo};}const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
+  G.home.startRun();{const b=G.run.bell,n=R.nivel;if(b)G.run.bell={...b,enemyHp:b.enemyHp*n.hp,enemyDmg:b.enemyDmg*n.dmg,echo:b.echo*n.echo};}applyFundo(G);const st0=G.home.companion();if(st0)G.run.companion={student:st0,id:st0.id,kills:0,fell:false,hp:null,ally:null};
   for(let stage=1;stage<=4;stage++){
     G.run.stage=stage;let o;
     if(stage<4){
@@ -212,8 +223,9 @@ async function playRun(){
     G.ui.hud(true);await G.ui.fade(false,.7);
     if(R.id==='alagada'&&!G.meta.flags.al_chegada){G.meta.flags.al_chegada=1;G.meta.save();G.state='play';await talk(CHEGADA);}
     if(R.id==='montanha'&&!G.meta.flags.mo_chegada){G.meta.flags.mo_chegada=1;G.meta.save();G.state='play';await talk(CHEGADA_MO);}
+    if(R.id==='castelo'&&!G.meta.flags.ca_chegada){G.meta.flags.ca_chegada=1;G.meta.save();G.state='play';await talk(CHEGADA_CA);}
     if(stage<4){
-      G.state='play';G.audio.music('exploracao');G.ui.banner(o.name,G.mission.title,3.2);G.mission.start();
+      G.state='play';G.audio.music('exploracao');G.ui.banner(o.name,G.run.fundo?`${G.mission.title} · Névoa funda ${G.run.fundo}`:G.mission.title,3.2);G.mission.start();
       if(!G.meta.flags['m_'+o.type]){G.meta.flags['m_'+o.type]=1;G.meta.save();await talk(STORY.MISSION_LINES[o.type]||MISSOES[o.type]?.intro);}
       G.input.lockPointer();
       await until(()=>G.quit||!G.player.alive||G.mission.status!=='active');
@@ -225,9 +237,9 @@ async function playRun(){
       const id=await G.ui.chooseBlessing(rollBlessings(G.run.rng.fork('b'+stage),G.run,3));
       applyBlessing(G,id);G.bus.emit('blessing',{id});
     }else{
-      const at={x:G.world.boss?.x??0,z:G.world.boss?.z??0},boss=R.chefe==='gemeos'?spawnGemeos(G,at):spawnBoss(G,{id:R.chefe,...at,level:1});
-      G.state='play';await talk(STORY.BOSS_INTRO[R.chefe]);
-      G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner(R.chefeNome,R.arena.sub||'O Portão de Ferro',3);G.input.lockPointer();
+      const boss=spawnChefe(R.chefe);
+      G.state='play';await talk(G.heir()?HEIR_BOSS[R.chefe]:STORY.BOSS_INTRO[R.chefe]);
+      G.bus.emit('boss:start',{boss});G.ui.boss(boss);G.audio.music('boss');G.ui.banner(R.chefeNome,G.run.fundo?`Névoa funda ${G.run.fundo}`:R.arena.sub||'O Portão de Ferro',3);G.input.lockPointer();
       await until(()=>G.quit||!G.player.alive||!boss.alive);
       if(G.quit||!G.player.alive)return endRun(false);
       G.ui.boss(null);G.audio.music(null);
@@ -240,12 +252,16 @@ async function playRun(){
 async function endRun(win){
   G.state=win?'victory':'dead';G.input.unlockPointer();G.audio.music(win?'vitoria':'morte');
   if(!win&&!G.quit)await new Promise(r=>setTimeout(r,1800));
-  if(win){G.run.echoes+=60;G.loot({alagada:'tinta',montanha:'pena'}[G.run.region]||'portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));}
-  const gain=Math.round(G.run.echoes);const s=summary(win?openRegion(G.run.region).chefe:null,STORY.pickLine(G,win?STORY.VICTORY_LINES:(G.run.stage>=4&&{alagada:SHIZUKU.renVencido,montanha:GEMEOS.renVencido}[G.run.region])||STORY.DEATH_LINES));s.echoes=gain;s.region=G.run.region;s.freed=Math.max(G.run.freed,G.run.kills);s.saved=G.run.saved;
-  s.home=G.home.endRun({win,mats:G.run.mats,stage:G.run.stage,kills:G.run.kills,companion:G.run.companion});s.newCand=G.run.newCand||null;s.perf=G.perfInfo();G.meta.data.perf=s.perf;G.lastReport=s.home;
+  if(win){G.run.echoes+=60;G.loot({alagada:'tinta',montanha:'pena'}[G.run.region]||'portao',2+(G.run.bell?.trophy||0)+(G.run.companion&&!G.run.companion.fell?1:0));
+    // névoa funda: prêmio do nível e o próximo se abre
+    const n=G.run.fundo||0,p=fundoPremio(n),fd=G.meta.data.fundo;if(n){G.run.echoes+=p.echo;G.loot({alagada:'tinta',montanha:'pena'}[G.run.region]||'portao',p.boss);if(n>fd.max){fd.max=n;fd.cur=Math.min(99,n+1);}}}
+  const gain=Math.round(G.run.echoes);const s=summary(win?openRegion(G.run.region).chefe:null,STORY.pickLine(G,G.heir()?(win?HEIR_VICTORY:HEIR_DEATH):win?STORY.VICTORY_LINES:(G.run.stage>=4&&{alagada:SHIZUKU.renVencido,montanha:GEMEOS.renVencido,castelo:GENERAL.renVencido}[G.run.region])||STORY.DEATH_LINES));s.echoes=gain;s.region=G.run.region;s.freed=Math.max(G.run.freed,G.run.kills);s.saved=G.run.saved;
+  s.home=G.home.endRun({win,mats:G.run.mats,stage:G.run.stage,kills:G.run.kills,companion:G.run.companion});s.newCand=G.run.newCand||null;if(s.home){s.home.region=G.run.region;s.home.fundo=G.run.fundo||0;}s.perf=G.perfInfo();G.meta.data.perf=s.perf;G.lastReport=s.home;
   G.meta.add(gain);G.meta.recordRun(s);
   // as lareiras acesas mandam um pouco do que têm a cada volta: nunca seca
   {const lv=hearthLevel(G.meta.data),KIND=['madeira','pedra','ferro','seda','erva','semente'],gift={};for(let i=0;i<lv;i++){const id=KIND[(G.meta.data.stats.runs+i)%KIND.length];gift[id]=(gift[id]||0)+1;G.meta.data.home.mats[id]=(G.meta.data.home.mats[id]||0)+1;}if(lv)G.meta.save();if(s.home){s.home.hearths=s.hearths;s.home.newHearths=s.newHearths;s.home.village=gift;}}G.cloud.push(true);G.ui.hud(false);
+  // o Castelo vencido: a escolha e o final (a jornada já está guardada; fechar o jogo aqui não perde a vitória)
+  if(win&&G.run.region==='castelo'&&!G.meta.data.final){U.uIso.value=0;const{final}=await playFinais(G);setFinal(G,final);G.meta.save();G.cloud.push(true);}
   if(!G.quit||win)await(win?G.ui.victory(s):G.ui.death(s));
 }
 async function main(){
@@ -266,6 +282,9 @@ async function main(){
     if(!G.meta.flags.casa){G.meta.flags.casa=1;G.meta.save();await talk(STORY.HOME_INTRO);}
     G.quit=false;G.input.lockPointer();await until(()=>G.leaveHome||G.quit);
     G.input.unlockPointer();
+    // rever o outro final (ou responder ao sino, se a escolha ficou para trás): a cena monta a própria casa
+    if(G.replayFinal){const v=G.replayFinal;G.replayFinal=null;G.quit=false;G.ui.hud(false);await G.ui.fade(true,.4);G.ui.fade(false,.1);
+      U.uIso.value=0;const{final}=await playFinais(G,FINAIS[v]?{final:v}:{});setFinal(G,final);G.meta.save();G.cloud.push(true);continue;}
     if(G.replayIntro){G.replayIntro=false;G.quit=false;await G.ui.fade(true,.4);clearStage();await G.cutscene.play({first:false});continue;}
     if(G.quit){G.quit=false;continue;}
     G.ui.hud(false);
@@ -276,7 +295,7 @@ window.__step=(dt=1/60,n=1)=>{for(let i=0;i<n;i++)step(dt);};window.__render=ren
 window.__home=async()=>{await enterHome();G.ui.loading(null);G.state='play';G.ui.hud(true);G.mission.start();return true;};
 window.__start=(o={})=>{G.atHome=false;newRun(o.seed??1234);if(o.bell!=null)G.home.data.bell={max:10,cur:o.bell};G.home.startRun();G.run.stage=o.stage||1;if(o.student)G.run.companion={student:o.student,id:o.student.id,kills:0,fell:false,hp:null,ally:null};G.ui.loading(null);
   const q=Object.assign({kind:'mission',type:'caca',time:'dia',weather:'limpo',seed:o.seed??1234,modifier:null},o);G.run.region=openRegion(o.region).id;buildStage(q);
-  if(q.kind==='arena'){const at={x:G.world.boss?.x??0,z:G.world.boss?.z??0},id=openRegion(o.region).chefe,b=id==='gemeos'?spawnGemeos(G,at):spawnBoss(G,{id,...at,level:1});G.ui.boss(b);G.bus.emit('boss:start',{boss:b});}
+  if(q.kind==='arena'){const b=spawnChefe(openRegion(o.region).chefe);G.ui.boss(b);G.bus.emit('boss:start',{boss:b});}
   G.state='play';G.ui.hud(true);G.mission?.start();return true;};
 if(TEST?.manual){G.ui.loading(null);window.__ready=true;}
 else{if(TEST?.fast)setInterval(()=>{for(let i=0;i<TEST.fast;i++){TEST.bot?.(G);step(1/60);}},4);else requestAnimationFrame(t=>{last=t;loop(t);});if(!TEST||TEST.flow!==false)main();window.__ready=true;}

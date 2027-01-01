@@ -1,4 +1,5 @@
 import {CRONICAS_ALAGADA,SHIZUKU,REGISTRO} from './story_alagada.js';
+import {GENERAL,CRONICAS_CASTELO} from './story_castelo.js';
 import {CRONICAS_MONTANHA,GEMEOS,LIVRO_DE_SINAIS} from './story_montanha.js';
 // História de Névoa de Kurogane. Uma linha é {who,text}; linhas condicionais levam também when(s,G), p (prioridade), once e id.
 // s = números acumulados do jogador (G.meta.data.stats).
@@ -192,3 +193,7 @@ Object.defineProperty(BOSS_OUTRO,'shizuku',{enumerable:true,get:()=>[...SHIZUKU.
 for(const c of CRONICAS_MONTANHA)CHRONICLES.push(C(c.id,c.title,c.text,c.hint,c.need));
 Object.defineProperty(BOSS_INTRO,'gemeos',{enumerable:true,get:()=>{const V=GEMEOS.revanche;return globalThis.__G?.meta?.data?.stats?.gemeosWins?V[Math.random()*V.length|0]:GEMEOS.antes;}});
 Object.defineProperty(BOSS_OUTRO,'gemeos',{enumerable:true,get:()=>[...LIVRO_DE_SINAIS.linhas.map((t,i)=>({who:LIVRO_DE_SINAIS.titulo,text:i===LIVRO_DE_SINAIS.linhas.length-1?t+' ______':t})),LIVRO_DE_SINAIS.nota]});
+// ---- Castelo em Cinzas (textos em story_castelo.js): a revelação toca dentro do chefe
+for(const c of CRONICAS_CASTELO)CHRONICLES.push(C(c.id,c.title,c.text,c.hint,c.need));
+Object.defineProperty(BOSS_INTRO,'general',{enumerable:true,get:()=>{const V=GENERAL.revanche;return globalThis.__G?.meta?.data?.stats?.generalWins?V[Math.random()*V.length|0]:GENERAL.antes;}});
+BOSS_OUTRO.general=[];

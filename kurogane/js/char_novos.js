@@ -78,6 +78,7 @@ aluno:(v,opt={})=>{const fem=v===1||v===3,wp=opt.main==='yari'?'yari':opt.main==
     }),{b,J}=r;
   
   if(wp==='yari')Object.assign(r,yari(b,B.wpn,{up:1.1,dn:.7,w:.022,L:.22,col:hex(0x8a6a3c),tassel:X}));else if(wp==='bow'){yumi(b,B.bow,B.str,B.arr,{col:hex(0x6a4426),wrap:X});r.tip=1.1;r.base=0;}else Object.assign(r,katana(b,B.wpn,{L:.68,w:.017,wrap:X,steel:hex(0xb4bcc2)}));
+  if(opt.arco&&wp!=='bow')yumi(b,B.bow,B.str,B.arr,{col:hex(0x6a4426),wrap:X});// aluno jogável: arco como o de Ren
   r.J.push([0,0,0]);r.broom=r.J.length-1;broom(b,r.broom);return r;},
 
 monge:()=>{const sk=hex(0xdcb498),W=hex(0xd8d2c2),K=hex(0x3a3644),P=hex(0x7a5270),G=hex(0xd0a44c);

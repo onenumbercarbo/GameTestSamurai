@@ -1,3 +1,4 @@
+import {U,FADE} from './world_mat.js';
 // Água anime barata (um só desenho), céu pintado, chuva, juncos, lanternas boiando e o contorno das peças.
 import * as THREE from 'three';
 const C=h=>new THREE.Color(h),FIM='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -119,7 +120,10 @@ export function outline(geo,cor=0x0c1a1e,fora=[]){
   for(let i=0;i<P.count;i++){const v=map.get(key(i)),l=Math.hypot(...v)||1;H.set([v[0]/l,v[1]/l,v[2]/l],i*3);}
   geo.setAttribute('hn',new THREE.BufferAttribute(H,3));
   const m=new THREE.MeshBasicMaterial({color:cor,side:THREE.BackSide});
-  m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 hn;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=modelViewMatrix*vec4(position+hn*.018,1.);float d=clamp(-q.z,1.,30.);q=modelViewMatrix*vec4(position+hn*(.0028*d+.006),1.);gl_Position=projectionMatrix*q;}');};
+  // o contorno engrossa pela distância e se dissolve junto com o muro que ele desenha
+  m.onBeforeCompile=s=>{s.uniforms.uPl=U.uPl;s.uniforms.uIso=U.uIso;
+    s.vertexShader='attribute vec3 hn;varying vec3 vWo;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWo=(modelMatrix*vec4(position,1.)).xyz;\n{vec4 q=modelViewMatrix*vec4(position+hn*.018,1.);float d=clamp(-q.z,1.,30.);q=modelViewMatrix*vec4(position+hn*(.0028*d+.006),1.);gl_Position=projectionMatrix*q;}');
+    s.fragmentShader='varying vec3 vWo;\n'+FADE+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(kfade(vWo,-(viewMatrix*vec4(vWo,1.)).z)<.5)discard;');};
   m.customProgramCacheKey=()=>'agua-contorno';
   if(!fora.length)return new THREE.Mesh(geo,m);
   const I=geo.index.array,J=[];let de=0;for(const[a,b]of fora){for(let i=de;i<a;i++)J.push(I[i]);de=b;}for(let i=de;i<I.length;i++)J.push(I[i]);

@@ -24,7 +24,7 @@ export function createWhisper(G,root,menus){
     first(id){push(WHISPER[id],id);},
     update(dt){
       // o letreiro grande ocupa o mesmo lugar: o sussurro espera ele sair
-      const ok=G.state==='play'&&!menus.active&&!root.querySelector('.ban.on:not(.cpt)');
+      const ok=G.state==='play'&&!menus.active&&!root.querySelector('.ban.on:not(.cpt),.gn-sub p,.gm-sub p');// a fala do chefe também vem antes
       if(cur){box.hidden=!ok;if(!ok)return;if((scan-=dt)<=0){scan=.3;place();}t-=dt;box.classList.toggle('out',t<.35);if(t<=0){cur=null;box.hidden=true;}return;}
       if(!ok||!Q.length||root.querySelector('.toast'))return;cur=Q.shift();t=DUR;scan=.3;tx.textContent=cur.text;box.classList.remove('out');box.hidden=false;place();
       // só conta como ouvido quando aparece de fato

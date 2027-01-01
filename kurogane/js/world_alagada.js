@@ -4,6 +4,7 @@ import {clamp,makeRng,damp} from './util.js';
 import {collision} from './world.js';
 import {Geo} from './world_geo.js';
 import {getTextures,solidMaterial,U} from './world_mat.js';
+import {isoOn,isoRecuo,focoHeroi,naFrente} from './world_vista.js';
 import {setCharLight} from './world_charlight.js';
 import {layoutAlagada,foraDe,raioIlha,giro,LEITO,DECK,RAMPA,BANCO} from './alagada_mapa.js';
 import * as P from './agua_pecas.js';
@@ -48,7 +49,7 @@ export function createAlagadaWorld(G,o){
   for(const c of L.enfeites)put(c.x,c.z,c.yaw,(g,d)=>{const T=c.type;if(T==='caixotes')P.caixotes(g,rng);else if(T==='cesto')P.cesto(g,d,rng);else if(T==='sinos')P.postesino(g,d,rng);else if(T==='lanterna')P.posteLanterna(g,d,rng);else if(T==='varal')P.varal(g,d,rng);else if(T==='poste')P.posteAgua(g,d,rng);else if(T==='degrau')P.degrau(g,rng);else P.redeLeve(g,d,rng);});
   for(const b of L.bancos)put(b.x,b.z,0,g=>{P.bancoLodo(g,rng,b.r);if(b.tipo==='sino'){g.push(0,BANCO,0);P.sinoFundo(g,rng);g.pop();}});
   for(const c of L.torii)put(c.x,c.z,c.yaw,(g,d)=>P.torii(g,d,rng,null,c.s),false,c.porta?DECK+.7:0);
-  const solid=solidMaterial(false,q),geos=[],chunks=[],linhas=[];
+  const solid=solidMaterial(false,q),perto=solidMaterial(false,q,true),geos=[],chunks=[],linhas=[];
   for(const{g,d,boia,chao}of cells.values())for(const[o2,borda]of[[g,true],[d,false]]){if(!o2.i.length)continue;const geo=o2.build();geo.computeBoundingSphere();geos.push(geo);
     const m=new THREE.Mesh(geo,solid);m.castShadow=borda;m.receiveShadow=true;const par=[m];group.add(m);chunks.push({par,boia,s:geo.boundingSphere,ate:borda?1e4:20,sombra:borda});// detalhe miúdo some antes da névoa
     if(borda){const l=outline(geo,undefined,chao);linhas.push(l);group.add(l);chunks.push({par:[l],boia,s:geo.boundingSphere,ate:10});}}
@@ -94,12 +95,12 @@ export function createAlagadaWorld(G,o){
   const w={kind,seed:o.seed,size:L.size,group,layout:L,spawn:L.spawn,exit:L.exit,pois:L.pois,boss:kind==='arena'?{x:0,z:8,yaw:Math.PI}:null,sunDir:p.solDir,time:o.time||'entardecer',weather:o.weather||'limpo',regiao:'alagada',
     heightAt:L.heightAt,...col,water:maré,breakAt:()=>0,breakables:[],inTallGrass:()=>false,minimap:mapa(L),
     update(dt,focus){U.uT.value+=dt;if(G.camera.far!==FAR){G.camera.far=FAR;G.camera.updateProjectionMatrix();}col.tick(dt);if(G.state==='play'){tide(dt);pernas(dt);}
-      const f=focus||G.camera.position,c=G.camera.position,d=p.solDir;water.level=maré.level;water.update(dt);
+      const f=focus||G.camera.position,c=G.camera.position,d=p.solDir,heroi=focoHeroi(G,f),off=isoRecuo(G),lo_=G.quality==='baixa'&&!low;scene.fog.near=p.n+off-(lo_?3:0);scene.fog.far=p.f+off-(lo_?8:0);water.level=maré.level;water.update(dt);
       // as lanternas avisam: esverdeadas quando a água vai subir ou está alta
       const alvo=maré.state==='baixa'||maré.state==='baixando'?0:1;tom=damp(tom,alvo,3,dt);lanterns.tom(tint.setRGB(1-.65*tom,1,1+.5*tom));
       lanterns.update(dt,water.level);juncos.u.value+=dt;sky.u.uT.value+=dt;if(rain)rain.u.uT.value+=dt;
       sun.target.position.set(f.x,0,f.z);sun.position.set(f.x+d.x*30,Math.max(.45,d.y)*30,f.z+d.z*30);
-      cullT-=dt;if(cullT<=0){cullT=.2;for(const k of chunks){const dc=Math.hypot(k.s.center.x-c.x,k.s.center.z-c.z)-k.s.radius,v=dc<Math.min(CUT,k.ate),h=Math.hypot(k.s.center.x-f.x,k.s.center.z-f.z)-k.s.radius;for(const m of k.par){m.visible=v;if(k.sombra)m.castShadow=h<1.5;}}/* sombra só do que está junto de Ren */for(const m of juncos.meshes){const s=m.boundingSphere;m.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius<p.f*.46;}}
+      cullT-=dt;if(cullT<=0){cullT=.2;for(const k of chunks){const dc=Math.hypot(k.s.center.x-c.x,k.s.center.z-c.z)-k.s.radius,v=dc<Math.min(CUT,k.ate)+off,h=Math.hypot(k.s.center.x-f.x,k.s.center.z-f.z)-k.s.radius;for(const m of k.par){m.visible=v;if(m.material===solid||m.material===perto){const w_=naFrente(k.s,c,heroi)?perto:solid;if(m.material!==w_)m.material=w_;}if(k.sombra)m.castShadow=h<1.5;}}/* sombra só do que está junto de Ren */for(const m of juncos.meshes){const s=m.boundingSphere;m.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius<p.f*.46;}}
       for(const k of chunks)if(k.boia)for(const m of k.par)m.position.y=water.level-.02+Math.sin(U.uT.value*1.1)*.012;},
     ground(){},setIso(on){sky.mesh.visible=!on;},setTier(t){const lo=t==='baixa';scene.fog.near=p.n-(lo&&!low?3:0);scene.fog.far=p.f-(lo&&!low?8:0);G.lodFar=Math.min(lo?15:18,p.n+1);sun.castShadow=!lo;for(const l of linhas)l.material.visible=true;},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);for(const g of geos)g.dispose();for(const l of linhas){l.userData.geo?.dispose();l.material.dispose();}water.dispose();sky.dispose();juncos.dispose();lanterns.dispose();rain?.dispose();sun.shadow.map?.dispose();group.clear();scene.fog=oldFog;scene.background=oldBg;}};

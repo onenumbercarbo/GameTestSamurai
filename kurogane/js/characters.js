@@ -45,7 +45,9 @@ const warmedG=new WeakMap();function warmGhost(G,geo,yk){const w=G.world;if(!w)r
   let n=0;me.onAfterRender=()=>{if(++n===2)queueMicrotask(()=>{G.scene.remove(me);sk.dispose();m.dispose();dm.dispose();lm.dispose();});};G.scene.add(me);}
 export function createCharacter(G,kind,opt={}){
   const isRen=kind==='ren',can=isRen||kind==='aluno';const loadout={main:can?opt.weapon&&opt.weapon!=='none'?opt.weapon:isRen?null:'katana':null,arco:isRen?opt.bow||null:null,armor:isRen?opt.armor||null:null};if(loadout.main?.slot==='arco'){loadout.arco=loadout.main;loadout.main=null;}
-  let M=getModel(kind,opt.variant|0,can?loadout:null);const J=M.J,nb=J.length,S=(M.scale||1)*(opt.scale||1)*(opt.elite?1.07:1);
+  // opt.skin: corpo de outro (o aluno que assume a porta) com o comportamento de Ren; a bainha das costas vem de Ren
+  const model=()=>{const m=getModel(opt.skin||kind,opt.variant|0,can?loadout:null);return opt.skin&&!m.sheath?Object.assign({},m,{sheath:getModel('ren',0,loadout).sheath}):m;};
+  let M=model();const J=M.J,nb=J.length,S=(M.scale||1)*(opt.scale||1)*(opt.elite?1.07:1);
   const root=new THREE.Group();root.name=kind;// yokai: o mesmo modelo com o material de fantasma; opt.alma = o homem libertado (translúcido de luz, sem pele morta)
   const yk=M.anime?M.yokai||(opt.alma?{alma:1,knee:.55,hem:0}:null):null;
   const mat=M.anime?animeMaterial(touchTex,yk):charMaterial(),U=mat.userData.U;
@@ -114,7 +116,7 @@ export function createCharacter(G,kind,opt={}){
     update,dispose(){if(disposed)return;disposed=true;rag.stop();root.remove(mesh);root.parent?.remove(root);mat.dispose();line?.material.dispose();pre?.material.dispose();skel.dispose();trail?.dispose();}};
   const endClip=w=>{clip=null;rig.current=null;trailAuto=false;tr=true;ow=w;};
   let hm=0;const setGeo=()=>{const v=M.hands&&M.hands[hm];mesh.geometry=v?(low?v.low:v.geo):low?M.low:M.geo;if(line)line.geometry=v?v.low:M.low;if(pre)pre.geometry=mesh.geometry;};
-  const swap=()=>{M=getModel(kind,opt.variant|0,loadout);cls=clsOf();SET=pickSet();endClip(11);setGeo();mainGlow();trail?.dispose();trail=null;};const mainGlow=()=>{const g=loadout.main?.look?.glow;tint=g?new THREE.Color(g):null;};
+  const swap=()=>{M=model();cls=clsOf();SET=pickSet();endClip(11);setGeo();mainGlow();trail?.dispose();trail=null;};const mainGlow=()=>{const g=loadout.main?.look?.glow;tint=g?new THREE.Color(g):null;};
   const cc=new THREE.Color();
   function setBone(i){bones[i].matrixWorld.compose(jp[i],jq[i],ONE);}
   // filho rígido: posição do osso i a partir do pai p

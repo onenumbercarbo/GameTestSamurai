@@ -64,8 +64,9 @@ export function createHome(G){
     decline(id){const h=H();h.cands=h.cands.filter(c=>c.id!==id);emit('cand');},
     dismiss(id){const h=H();h.trips=h.trips.filter(t=>t.sid!==id);h.students=h.students.filter(s=>s.id!==id);emit('dismiss');},
     setTrain(id,t){const s=A.student(id);if(!s||!own(TRAINS,t))return false;s.train=t;emit('train',{student:s});return true;},
-    setRole(id,r){const s=A.student(id);if(!s||!own(ROLES,r)||(r==='acompanhar'&&(s.rest>0||A.onTrip(id))))return false;if(r==='acompanhar')for(const o of H().students)if(o.role==='acompanhar')o.role='treinar';s.role=r;emit('role',{student:s});return true;},
-    companion:()=>H().students.find(s=>s.role==='acompanhar'&&s.rest<=0&&!A.onTrip(s.id))||null,
+    guards:id=>G.meta?.data?.final==='descansar'&&G.meta.data.heir?.id===id,
+    setRole(id,r){const s=A.student(id);if(!s||A.guards(id)||!own(ROLES,r)||(r==='acompanhar'&&(s.rest>0||A.onTrip(id))))return false;if(r==='acompanhar')for(const o of H().students)if(o.role==='acompanhar')o.role='treinar';s.role=r;emit('role',{student:s});return true;},
+    companion:()=>H().students.find(s=>!A.guards(s.id)&&s.role==='acompanhar'&&s.rest<=0&&!A.onTrip(s.id))||null,
     studentStats(s){const g=s.train===s.talent?1.15:1,l=s.level-1,b={espada:[90,11],lanca:[95,10],arco:[65,10]}[s.train];return{hp:Math.round((b[0]+l*14)*(s.trait==='cauteloso'?1.18:1)),dmg:+((b[1]+l*2.1)*g*(s.trait==='corajoso'?1.12:1)).toFixed(1)};},
     gainXp(s,n){const a=s.level;if(s.level>=A.cap()){s.xp=0;return 0;}s.xp+=Math.round(n*(s.train===s.talent?1.25:1));while(s.level<A.cap()&&s.xp>=xpFor(s.level)){s.xp-=xpFor(s.level);s.level++;}if(s.level>=A.cap())s.xp=0;return s.level-a;},
     // ---- bônus somados a meta.stats()

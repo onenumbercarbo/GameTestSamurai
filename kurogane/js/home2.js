@@ -45,7 +45,7 @@ export function extendHome(G,A,{H,save,emit,price,has,pay}){
     meal:id=>H().meals[id]||0,chooseMeal(id){H().eat=id&&A.meal(id)?id:null;emit('meal');return true;},
     // ---- expedições
     get trips(){return H().trips;},onTrip:id=>H().trips.find(t=>t.sid===id)||null,
-    canSend(id,t){const s=A.student(id),T=TRIP[t];return!!s&&!!T&&!A.onTrip(id)&&s.rest<=0&&s.level>=T.level&&H().trips.length<Math.max(1,lv('dojo'));},
+    canSend(id,t){const s=A.student(id),T=TRIP[t];return!!s&&!!T&&!A.guards?.(id)&&!A.onTrip(id)&&s.rest<=0&&s.level>=T.level&&H().trips.length<Math.max(1,lv('dojo'));},
     send(id,t){if(!A.canSend(id,t))return false;const s=A.student(id);if(s.role==='acompanhar')s.role='treinar';H().trips.push({sid:id,trip:t,left:TRIP[t].days});emit('trip',{student:s,trip:t});return true;},
     // ---- pedidos
     get reqs(){return H().reqs;},reqDef:q=>REQUESTS.find(d=>d.id===q.id),

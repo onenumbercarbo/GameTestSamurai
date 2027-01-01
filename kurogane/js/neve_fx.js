@@ -1,3 +1,4 @@
+import {U,FADE} from './world_mat.js';
 // Efeitos da Montanha Nevada: céu com aurora, neve caindo, neve rasteira da rajada, bandeirolas, fumaça, halos e pegadas.
 import * as THREE from 'three';
 const C=h=>new THREE.Color(h),FIM='\n#include <colorspace_fragment>\n';
@@ -57,8 +58,13 @@ export function createBandeiras(cordas,estandartes,o={}){
     for(let r=0;r<nv;r++)for(let q=0;q<nu;q++){if(rasgo&&r>3&&(q*7+r*3+j)%11<2)continue;const i=r*(nu+1)+q;quad(id[i],id[i+1],id[i+nu+2],id[i+nu+1]);}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Col,3));g.setAttribute('w',new THREE.Float32BufferAttribute(W,3));g.setIndex(I);g.setAttribute('normal',new THREE.Float32BufferAttribute(V.map((_,i)=>[0,.45,-.89][i%3]),3));// o pano nasce dobrado num fio: a normal é fixa
   const u={uT:{value:0},uW:{value:new THREE.Vector3(1,0,.3)}},m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x16161c});
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='attribute vec3 w;uniform float uT;uniform vec3 uW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float f=min(uW.z,1.),s=sin(uT*(2.+f*9.)+w.z+w.x*5.);transformed.xz+=uW.xy*(w.x*(.55+.45*f)+w.y*.3*f)+vec2(-uW.y,uW.x)*s*w.y*(.012+.11*f);transformed.y+=w.y*.24*f+s*.03*w.y*f;}');
-    s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.55;');};// o pano não vira silhueta contra o sol
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uPl:U.uPl,uIso:U.uIso});s.vertexShader='attribute vec3 w;uniform float uT;uniform vec3 uW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float f=min(uW.z,1.),s=sin(uT*(2.+f*9.)+w.z+w.x*5.);transformed.xz+=uW.xy*(w.x*(.55+.45*f)+w.y*.3*f)+vec2(-uW.y,uW.x)*s*w.y*(.012+.11*f);transformed.y+=w.y*.24*f+s*.03*w.y*f;}');
+    s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.55;');
+    // o.perto: nada a menos disto da câmera é desenhado (corda atravessando a tela na arena)
+    s.vertexShader='varying vec3 vWb;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWb=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader='varying vec3 vWb;\n'+FADE+s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(kfade(vWb,vViewPosition.z)<.5)discard;');
+    if(o.perto)s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`if(length(vViewPosition)<${o.perto.toFixed(1)})discard;\n#include <clipping_planes_fragment>`);};
+  if(o.perto)m.customProgramCacheKey=()=>'perto'+o.perto;// o pano não vira silhueta contra o sol
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;
   return{objs:[mesh],u,dispose(){g.dispose();m.dispose();}};
 }

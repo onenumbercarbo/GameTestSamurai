@@ -1,4 +1,5 @@
 import {PEDIDOS_ALAGADA} from './story_alagada.js';
+import {PEDIDOS_CASTELO} from './story_castelo.js';
 import {PEDIDOS_MONTANHA} from './story_montanha.js';
 // Dados da parte 2B: oficina, cozinha, horta, expedições, pedidos, decoração, Badaladas e combos.
 export const BUILDINGS2={
@@ -108,3 +109,4 @@ export const COMBOS=[
 // pedidos da Vila Alagada: só aparecem para quem já pode ir até lá
 for(const {falas,...d} of PEDIDOS_ALAGADA){void falas;REQUESTS.push({...d,region:'alagada'});}
 for(const {falas,...d} of PEDIDOS_MONTANHA){void falas;REQUESTS.push({...d,region:'montanha'});}
+for(const {falas,...d} of PEDIDOS_CASTELO){void falas;REQUESTS.push({...d,region:'castelo'});}

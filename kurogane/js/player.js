@@ -15,8 +15,8 @@ export function createPlayer(G,o){
   const run=G.run,st=Object.assign({hp:0,stamina:0,dmg:1,flasks:0,arrows:0,echo:1,parry:0},G.meta.stats()),m=()=>run.mods;
   let wpn=G.home?.weapon?.('main')||NOW,bow=G.home?.weapon?.('arco')||NOW;const home=()=>!!G.atHome,knows=id=>!!G.home?.knows?.(id);
   const armorOf=()=>{const g=G.home?.armorItem?.();return g?{id:g.id,...g.look,look:g.look}:null;};
-  const rig=createCharacter(G,'ren',{weapon:wpn,armor:armorOf()});rig.setBow?.(bow);G.scene.add(rig.root);
-  const p={kind:'player',type:'ren',name:'Ren',pos:new THREE.Vector3(o.x,G.world.heightAt(o.x,o.z),o.z),vel:new THREE.Vector3(),yaw:o.yaw||0,radius:.4,height:1.8,
+  const heir=G.heir?.();const rig=createCharacter(G,'ren',{weapon:wpn,armor:armorOf(),...(heir?{skin:'aluno',variant:heir.variant}:{})});rig.setBow?.(bow);G.scene.add(rig.root);
+  const p={kind:'player',type:'ren',name:heir?.name||'Ren',pos:new THREE.Vector3(o.x,G.world.heightAt(o.x,o.z),o.z),vel:new THREE.Vector3(),yaw:o.yaw||0,radius:.4,height:1.8,
     posture:0,maxPosture:100,alive:true,state:'move',t:0,rig,elite:false,level:1,aiming:false,draw:0,lock:null,combo:0,dmg:st.dmg||1,hidden:false,noise:0,busy:false,guarding:false,charge:0,
     hp:0,maxHp:0,stamina:0,maxStamina:0,flasks:0,maxFlasks:0,arrows:0,maxArrows:0,execTarget:null,parries:0};
   let ironSeen=false;

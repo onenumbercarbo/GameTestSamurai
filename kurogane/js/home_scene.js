@@ -1,6 +1,7 @@
 // Cena viva da casa: Tae, alunos, candidatos, conversas e estações. Tem a mesma forma de uma missão.
 import * as THREE from 'three';
 import {hearths,hearthLevel} from './regions.js';
+import {posTopics,buildObra,createVila,obraNome} from './posjogo.js';
 import {createCharacter} from './characters.js';
 import {makeRng,clamp,angleDelta} from './util.js';
 import {ASK} from './story_lore.js';
@@ -14,7 +15,8 @@ export function createHomeScene(G,{world:W}){
   // ---- quem está em casa e o que está fazendo
   function jobs(){
     const out=[{key:'tae',kind:'monge',name:'Tae',spot:SP.tae[H.level('casa')>0?0:1],anim:H.level('casa')>0?'sit':null,talk:'tae'}];let t=0,c=0,v=1;
-    for(const s of H.students){if(H.onTrip?.(s.id))continue;const j={key:'s'+s.id,kind:'aluno',name:s.name,s,variant:s.variant,weapon:ARM[s.train]||'katana',talk:'student'};
+    for(const s of H.students){if(H.onTrip?.(s.id)||H.guards?.(s.id))continue;// quem guarda a porta é o jogador
+      const j={key:'s'+s.id,kind:'aluno',name:s.name,s,variant:s.variant,weapon:ARM[s.train]||'katana',talk:'student'};
       if(s.rest>0){j.spot=H.level('casa')>0?SP.varanda[v++%4]:SP.casa[3];j.anim='sit';}
       else if(s.role==='casa'){j.weapon='none';j.chore=c++;j.spot=SP.casa[(j.chore+1)%5];j.anim=null;}
       else if(s.role==='acompanhar'){j.spot={x:-1.9,z:18.3,yaw:Math.PI-.2};j.anim=null;}
@@ -134,16 +136,20 @@ export function createHomeScene(G,{world:W}){
   const LOOKP=new THREE.Vector3();
   function idle(dt){time+=dt;chats(dt);duo(dt);for(const n of npcs.values())stepNpc(n,dt);}
   // ---- conversa
-  function lines(n){const T=G.STORY||{},j=n.job;let l=null;try{l=j.talk==='tae'?T.taeHome?.(G):j.talk==='student'?T.studentLine?.(G,j.s):T.candidateLine?.(G,j.s);}catch(e){console.error('fala',e);}
+  function lines(n){const pl=G.homeLine?.(n.job);if(pl)return pl;const T=G.STORY||{},j=n.job;let l=null;try{l=j.talk==='tae'?T.taeHome?.(G):j.talk==='student'?T.studentLine?.(G,j.s):T.candidateLine?.(G,j.s);}catch(e){console.error('fala',e);}
     if(l&&!Array.isArray(l))l=[l];if(!l||!l.length){const d=j.talk==='tae'&&T.pickLine&&T.SANCTUARY_LINES?T.pickLine(G,T.SANCTUARY_LINES):null;l=[d?(typeof d==='string'?{who:'Tae',text:d}:d):{who:j.name,text:j.talk==='cand'?'Disseram que aqui se aprende a ficar de pé. Posso tentar?':j.s?.rest>0?'Estou bem. Só preciso que o chão pare de se mexer.':'Mais uma série e eu varro o pátio.'}];}
     return l;}
   // ---- perguntas a Tae
   const flags=()=>G.meta.flags;
   const topics=()=>ASK.filter(a=>{try{return!a.when||a.when(G.meta.data.stats,H);}catch(e){return false;}});
   // o convite "(perguntas)" vale até o fim da visita em que a lista foi aberta, enquanto sobrar pergunta
-  const taeLabel=()=>!flags().ask_visita&&topics().some(a=>!flags()['ask_'+a.id])?'Falar com Tae (perguntas)':'Falar com Tae';
+  const taeLabel=()=>posTopics(G).length?'Falar com Tae (a casa)':!flags().ask_visita&&topics().some(a=>!flags()['ask_'+a.id])?'Falar com Tae (perguntas)':'Falar com Tae';
   async function questions(){let last=null;flags().ask_visto=1;G.meta.save?.();
-    while(M.status==='active'){const L=topics(),id=await G.ui.ask(L.map(a=>({id:a.id,q:a.q,done:!!flags()['ask_'+a.id]})),{focus:last});const a=L.find(x=>x.id===id);if(!a)break;
+    while(M.status==='active'){const L=topics(),P=posTopics(G),id=await G.ui.ask([...P,...L.map(a=>({id:a.id,q:a.q,done:!!flags()['ask_'+a.id]}))],{focus:last});
+      if(id&&id.startsWith('pos_')){last=id;
+        if(id==='pos_obra'){const n=G.meta.data.obras;if(buildObra(G)){G.audio.sfx('bell');G.ui.toast(`Vila: ${obraNome(n)} de pé`);vila.dispose();vila=createVila(G,W);lareiras();}else{G.audio.sfx('ui_back');G.ui.toast('Ainda falta material ou eco para essa obra');}continue;}
+        G.replayFinal=id==='pos_escolha'?'escolha':G.meta.data.final==='descansar'?'ficar':'descansar';G.leaveHome=true;break;}
+      const a=L.find(x=>x.id===id);if(!a)break;
       last=id;flags()['ask_'+id]=1;G.meta.save?.();G.input.reset();await G.ui.dialog(a.a);}}
   async function talk(n){if(busy)return;busy=true;const st=n.plan?.[n.i],sit=!!st?.sit;setP(null);G.state='dialog';G.input.reset();G.input.unlockPointer?.();
     n.chat=null;halt(n);if(!sit){n.mode='talk';n.rig.stop?.();n.rig.segura(null);n.rig.setGuard(false);n.rig.vida('falar',{t0:Math.random()*10,rate:n.who.rate});if(n.job.talk!=='tae')n.rig.play('bow_greet',{dur:1.5});}
@@ -173,9 +179,9 @@ export function createHomeScene(G,{world:W}){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
     far=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'void main(){vec4 p=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(projectionMatrix[1][1]*190./-p.z,3.,22.);}',fragmentShader:'void main(){float d=length(gl_PointCoord-.5)*2.;float c=max(0.,1.-d);gl_FragColor=vec4(vec3(1.,.66,.28)*(c*c*1.1+smoothstep(.35,.1,d)*.7),1.);}'}));
     far.frustumCulled=false;far.renderOrder=9;G.scene.add(far);}
-  let offH=null;
-  function start(){lareiras();offH=G.bus.on('hearth',()=>{if(M.status==='active')lareiras();});const a=station('altar');if(a)SINO.set(a.x,W.heightAt(a.x,a.z)+2.2,a.z);bancadas();sync(true);refreshGoal();if(!off)off=G.bus.on('home:change',d=>{if(M.status!=='active')return;bancadas();sync(false);refreshGoal();prompt=null;
+  let offH=null,vila={dispose(){}};
+  function start(){lareiras();vila=createVila(G,W);offH=G.bus.on('hearth',()=>{if(M.status==='active')lareiras();});const a=station('altar');if(a)SINO.set(a.x,W.heightAt(a.x,a.z)+2.2,a.z);bancadas();sync(true);refreshGoal();if(!off)off=G.bus.on('home:change',d=>{if(M.status!=='active')return;bancadas();sync(false);refreshGoal();prompt=null;
     if(d.what==='build')for(const n of npcs.values())if(n.mode!=='walk'&&n.job.anim!=='sit'&&!n.chat)n.rig.vida(null),n.rig.segura(null),n.rig.play('cheer',{dur:1.5}),n.cheer=1.5;});}
-  function dispose(){M.status='done';offH?.();if(far){G.scene.remove(far);far.geometry.dispose();far.material.dispose();far=null;farN=0;}if(flags().ask_visto&&!flags().ask_visita){flags().ask_visita=1;G.meta.save?.();}off?.();for(const m of fixos.splice(0))G.scene.remove(m);G.ui.setPrompt(null);for(const[k,n]of[...npcs])drop(k,n);}
+  function dispose(){M.status='done';offH?.();vila.dispose();if(far){G.scene.remove(far);far.geometry.dispose();far.material.dispose();far=null;farN=0;}if(flags().ask_visto&&!flags().ask_visita){flags().ask_visita=1;G.meta.save?.();}off?.();for(const m of fixos.splice(0))G.scene.remove(m);G.ui.setPrompt(null);for(const[k,n]of[...npcs])drop(k,n);}
   return M;
 }

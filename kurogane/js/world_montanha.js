@@ -6,6 +6,7 @@ import {collision} from './world.js';
 import {nav} from './world_layout.js';
 import {Geo} from './world_geo.js';
 import {getTextures,solidMaterial,U} from './world_mat.js';
+import {isoOn,isoRecuo,focoHeroi,naFrente} from './world_vista.js';
 import {setCharLight,CL} from './world_charlight.js';
 import {outline} from './agua_fx.js';
 import * as P from './neve_pecas.js';
@@ -164,13 +165,13 @@ export function createMontanhaWorld(G,o){
     for(const t of[g,d])t.push(e.x,e.y,e.z,e.yaw);
     if(e.tipo==='pinheiro')P.pinheiro(a,rng,e.o);else if(e.tipo==='rocha')P.rocha(g,rng,e.o);else if(e.tipo==='toro')P.toro(g,d,rng,e.o);else if(e.tipo==='cabana')P.cabana(g,d,rng,e.o);else if(e.tipo==='torre')P.torre(g,d,rng);else if(e.tipo==='templo')P.templo(g,d,rng);else if(e.tipo==='cascata')P.cascata(g,d,rng);else if(e.tipo==='parapeito')P.parapeito(g,d,rng,e.o.len);else if(e.tipo==='degrau')P.degrau(g,rng,e.o.larg);else if(e.tipo==='mastro')P.mastro(g,e.o.h);else if(e.tipo==='monte')P.monte(d,rng,e.o);else if(e.tipo==='capim')P.capim(d,rng);else if(e.tipo==='barril')P.barril(g,rng);else if(e.tipo==='toco')P.toco(g,d,rng,e.o);else if(e.tipo==='cerca')P.cerca(g,d,rng,e.o);else if(e.tipo==='lenha')P.lenha(d,rng,0,0);else if(e.tipo==='estandarte')P.estandarte(g);else if(e.tipo==='portico')P.portico(g,d,rng);
     for(const t of[g,d])t.pop();}
-  const solid=solidMaterial(false,q),geos=[],chunks=[],linhas=[];
+  const solid=solidMaterial(false,q),perto=solidMaterial(false,q,true),geos=[],chunks=[],linhas=[];
   for(const{g,d}of cells.values())for(const[o2,borda]of[[g,true],[d,false]]){if(!o2.i.length)continue;const geo=o2.build();geo.computeBoundingSphere();geos.push(geo);
     const m=new THREE.Mesh(geo,solid);m.castShadow=borda;m.receiveShadow=true;group.add(m);chunks.push({m,s:geo.boundingSphere,ate:1e4,sombra:borda});
     if(borda){const l=outline(geo,0x16203a);linhas.push(l);group.add(l);chunks.push({m:l,s:geo.boundingSphere,ate:13});}}
   Geo.hq=hq0;
   const tg=terreno(L,low),tm=new THREE.MeshLambertMaterial({vertexColors:true}),chao=new THREE.Mesh(tg,tm);chao.receiveShadow=true;group.add(chao);
-  const ceu=createCeu(p),flocos=createNeve(p.neve),rasteira=createRasteira(low?50:110,L.heightAt),flags=createBandeiras(L.bandeiras,L.estandartes),fumo=createFumaca(L.chamines,p.fumaca),
+  const ceu=createCeu(p),flocos=createNeve(p.neve),rasteira=createRasteira(low?50:110,L.heightAt),flags=createBandeiras(L.bandeiras,L.estandartes,o.kind==='arena'?{perto:5.5}:{}),fumo=createFumaca(L.chamines,p.fumaca),
     halos=createHalos(L.luzes,p.halo),pegadas=low?null:createPegadas(80);
   if(G.settings?.cameraMode==='iso30')ceu.mesh.visible=false;
   group.add(ceu.mesh,flocos.mesh,rasteira.mesh,...flags.objs,fumo.mesh,...halos.objs);if(pegadas)group.add(pegadas.mesh);
@@ -227,13 +228,13 @@ export function createMontanhaWorld(G,o){
     quebraGelo,abrigado,boss:kind==='arena'?{x:PRACAS[3].x,z:PRACAS[3].z+2,yaw:Math.PI,lantern:{x:L.torre.x,z:L.torre.z}}:null,wind:vento,
     heightAt:L.heightAt,...col,resolveCircle,freeSpot,breakAt:(x,z,r)=>{const pl=G.player;return pl?.atkHeavy&&quebraGelo(x,z,r||1.2)?1:0;},breakables:[],inTallGrass:()=>false,minimap:mapa(L),
     update(dt,focus){U.uT.value+=dt;tempo+=dt;if(G.camera.far!==FAR){G.camera.far=FAR;G.camera.updateProjectionMatrix();}col.tick(dt);if(G.state==='play')sopra(dt);
-      const f=focus||G.camera.position,c=G.camera.position,d=p.solDir,k=vento.force,h=G.renderer.domElement.height;
+      const f=focus||G.camera.position,c=G.camera.position,d=p.solDir,k=vento.force,h=G.renderer.domElement.height,heroi=focoHeroi(G,f),off=isoRecuo(G);scene.fog.near=p.n+off;scene.fog.far=p.f+off;
       vx+=vento.dir.x*k*7*dt;vz+=vento.dir.z*k*7*dt;ceu.u.uT.value=tempo;flocos.u.uT.value=tempo;flocos.u.uV.value.set(vx,vz);flocos.u.uH.value=h;fumo.u.uT.value=tempo;fumo.u.uH.value=h;fumo.u.uW.value.set(vento.dir.x,vento.dir.z,k);
       flags.u.uT.value=tempo;flags.u.uW.value.set(vento.dir.x,vento.dir.z,k);sinais(f,vento.phase==='aviso'||vento.phase==='rajada'?.55+.3*Math.sin(tempo*9):0);rasteira.update(dt,f,vento.dir.x,vento.dir.z,clamp((k-.3)*1.6));
-      if(p.nevasca){const a=clamp((k-.45)*2);scene.fog.near=p.n-3.5*a;scene.fog.far=p.f-7*a;}
+      if(p.nevasca){const a=clamp((k-.45)*2);scene.fog.near=p.n+off-3.5*a;scene.fog.far=p.f+off-7*a;}
       const pl=G.player;if(pegadas&&pl?.alive)pegadas.anda(pl.pos.x,pl.pos.z,L.heightAt);
       sun.target.position.set(f.x,f.y||0,f.z);sun.position.set(f.x+d.x*30,(f.y||0)+Math.max(.45,d.y)*30,f.z+d.z*30);
-      cullT-=dt;if(cullT<=0){cullT=.2;for(const k2 of chunks){const s=k2.s,dc=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;k2.m.visible=dc<Math.min(CUT,k2.ate);if(k2.sombra)k2.m.castShadow=Math.hypot(s.center.x-f.x,s.center.z-f.z)-s.radius<1.5;}}},
+      cullT-=dt;if(cullT<=0){cullT=.2;for(const k2 of chunks){const s=k2.s,dc=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius;k2.m.visible=dc<Math.min(CUT,k2.ate)+off;if(k2.m.material===solid||k2.m.material===perto){const w_=naFrente(s,c,heroi)?perto:solid;if(k2.m.material!==w_)k2.m.material=w_;}if(k2.sombra)k2.m.castShadow=Math.hypot(s.center.x-f.x,s.center.z-f.z)-s.radius<1.5;}}},
     ground(){},setIso(on){ceu.mesh.visible=!on;},setTier(t){sun.castShadow=t!=='baixa';if(pegadas)pegadas.mesh.visible=t!=='baixa';},
     dispose(){G.lodFar=G.viewCut=undefined;G.camera.far=oldFar;G.camera.updateProjectionMatrix();scene.remove(group);for(const g of geos)g.dispose();tg.dispose();tm.dispose();for(const l of linhas){l.userData.geo?.dispose();l.material.dispose();}
       for(const x of[ceu,flocos,rasteira,flags,fumo,halos,pegadas])x?.dispose();meia.geometry.dispose();meia.material.dispose();meia.dispose();sun.shadow.map?.dispose();group.clear();scene.fog=oldFog;scene.background=oldBg;}};

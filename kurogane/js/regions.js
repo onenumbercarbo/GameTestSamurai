@@ -14,13 +14,18 @@ export const REGIONS=[
     troca:{bruto:['barqueiro',.8,2],lanceiro:['afogada',.45,3],bandido:['afogada',.12,3]},
     horas:{1:['entardecer','dia','entardecer','dia'],2:['entardecer','noite','dia','noite']},climas:{1:['limpo','chuva','limpo','chuva'],2:['chuva','limpo','chuva','limpo']},
     recursos:['erva','seda','madeira','pedra','ferro'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
-  R('montanha',{aberta:true,bioma:'neve',desbloqueio:{chefe:'shizuku',regiao:'alagada',parte:3},pos:[.28,.32],chefe:'gemeos',nivel:{hp:1.55,dmg:1.65,echo:1.5},
+  R('montanha',{aberta:true,bioma:'neve',desbloqueio:{chefe:'shizuku',regiao:'alagada',parte:3},pos:[.28,.32],chefe:'gemeos',nivel:{hp:1.45,dmg:1.45,echo:1.5},
     arena:{nome:'Torre de Vigia',sub:'O turno que não acabou',time:'noite',weather:'limpo',salt:0x70CE},
     elenco:{1:['bandido','monge','lanceiro','arqueiro'],2:['monge','arqueiro','tengu','lanceiro','bandido'],3:['bruto','tengu','monge','arqueiro','lanceiro','tengu']},
     troca:{bruto:['monge',.4,2],bandido:['tengu',.12,2]},
     horas:{1:['aurora','dia','aurora','noite'],2:['noite','aurora','noite','dia']},climas:{1:['limpo','limpo','nevasca','limpo'],2:['nevasca','limpo','nevasca','limpo']},
     recursos:['ferro','pedra','seda','erva','madeira'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']}),
-  R('castelo',{bioma:'cinzas',desbloqueio:{chefe:'gemeos',parte:4},pos:[.70,.17],chefe:'general',arena:null,elenco:{},horas:{},climas:{},recursos:['ferro','seda'],missoes:[],nivel:{hp:1.8,dmg:1.45,echo:1.8}})];
+  R('castelo',{aberta:true,bioma:'cinzas',desbloqueio:{chefe:'gemeos',regiao:'montanha',parte:4},pos:[.70,.17],chefe:'general',nivel:{hp:1.7,dmg:1.85,echo:1.8},
+    arena:{nome:'O Portão Daquela Noite',sub:'Ninguém dentro da armadura',time:'entardecer',weather:'limpo',salt:0x9E2A},
+    elenco:{1:['bandido','guarda','lanceiro','arqueiro'],2:['guarda','arqueiro','incensario','lanceiro','bandido'],3:['bruto','guarda','incensario','arqueiro','lanceiro','guarda']},
+    troca:{bruto:['guarda',.35,2],arqueiro:['incensario',.2,2]},
+    horas:{1:['entardecer','dia','entardecer','noite'],2:['noite','entardecer','noite','dia']},climas:{1:['limpo'],2:['limpo','vento']},
+    recursos:['ferro','seda','pedra','erva','madeira'],missoes:['caca','resgate','defesa','purificar','escoltar','selo']})];
 export const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 export const ALIAS={vila:'alagada'};// salvamentos antigos
 export const regionId=id=>ALIAS[id]||id;

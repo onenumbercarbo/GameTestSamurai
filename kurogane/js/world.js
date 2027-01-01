@@ -18,9 +18,11 @@ import {setCharLight} from './world_charlight.js';
 import {buildStory} from './world_story.js';
 import {buildLandmarks} from './world_marks.js';
 import {createAlagadaWorld} from './world_alagada.js';
+import {createCasteloWorld} from './world_castelo.js';
 import {createMontanhaWorld} from './world_montanha.js';
 
 export function createWorld(G,o){
+  if(o.region==='castelo')return createCasteloWorld(G,o);
   if(o.region==='montanha')return createMontanhaWorld(G,o);
   if(o.region==='alagada')return createAlagadaWorld(G,o);
   Geo.hq=G.quality==='alta';

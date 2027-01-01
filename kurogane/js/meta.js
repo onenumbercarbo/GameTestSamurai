@@ -2,6 +2,7 @@
 import {CHRONICLES} from './story.js';
 import {newHome,sanitizeHome,veteranHome} from './home.js';
 import {REGION,hearths,regionId} from './regions.js';
+import {sanitizePos} from './posjogo.js';
 export const KEY='kurogane.v1',VER=3;// versões antigas ainda abertas em outra aba não sobrescrevem a nuvem quando veem um número maior; a chave não muda: saves da primeira versão (v:1, sem casa) são migrados ao carregar
 const U=(id,name,icon,desc,costs)=>({id,name,icon,desc,max:costs.length,costs,cost:l=>costs[Math.max(0,l|0)]??Infinity});
 // Uma partida rende de ~20 a ~150 ecos: a primeira compra sai cedo, a árvore inteira pede umas 35 partidas.
@@ -16,7 +17,7 @@ export const UPGRADES=[
   U('sino','Segunda Badalada','sino','Uma vez por partida, você se levanta no lugar onde caiu.',[350])
 ];
 const defSettings=()=>({master:.9,music:.7,sfx:.9,sens:1,invertY:false,quality:'auto',cameraMode:'tp',shake:true,padSens:1,padInvert:false,vibra:true,glyphs:'auto',padMap:''});
-const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[],freed:0,saved:0,alagadaRuns:0,shizukuSeen:0,shizukuWins:0,alagadaSaved:0,montanhaRuns:0,gemeosSeen:0,gemeosWins:0,montanhaSaved:0});
+const defStats=()=>({runs:0,deaths:0,wins:0,quits:0,kills:0,time:0,earned:0,bossDeaths:0,bossSeen:0,bestStage:0,bestTime:0,bestKills:0,lastStage:0,lastWin:false,lastDeath:false,lastBoss:false,lastQuit:false,bless:[],freed:0,saved:0,alagadaRuns:0,shizukuSeen:0,shizukuWins:0,alagadaSaved:0,montanhaRuns:0,gemeosSeen:0,gemeosWins:0,montanhaSaved:0,casteloRuns:0,generalSeen:0,generalWins:0,casteloSaved:0,finalDescansar:0,finalFicar:0});
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const num=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
 const strs=(v,n)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<60))].slice(0,n):[];
@@ -27,7 +28,7 @@ const perfOf=v=>{const p=obj(v);if(!Object.keys(p).length)return null;return kee
 const fill=(dst,src)=>{for(const k of Object.keys(dst))delete dst[k];return Object.assign(dst,src);};// mantém a referência que main.js e a interface já guardaram
 
 export function createMeta(G){
-  const data={v:VER,rev:0,savedAt:0,echoes:0,levels:{},flags:{},settings:defSettings(),stats:defStats(),chron:[],said:{},perf:null,home:newHome(),lit:0,region:'pinheiros',regions:{}};const KNOWN=Object.keys(data);
+  const data={v:VER,rev:0,savedAt:0,echoes:0,levels:{},flags:{},settings:defSettings(),stats:defStats(),chron:[],said:{},perf:null,home:newHome(),lit:0,region:'pinheiros',regions:{},final:'',heir:null,fundo:{cur:0,max:0},obras:0};const KNOWN=Object.keys(data);
   // aceita qualquer coisa que venha do armazenamento e devolve só o que faz sentido
   function sanitize(raw){
     const r=obj(raw),s=obj(r.settings),t=obj(r.stats),D=defSettings(),out={v:VER,rev:Math.floor(num(r.rev,0,0,1e12)),savedAt:num(r.savedAt,0,0,1e15),echoes:Math.floor(num(r.echoes,0,0,1e7)),levels:{},flags:flagsOf(r.flags),said:flagsOf(r.said)};
@@ -39,11 +40,12 @@ export function createMeta(G){
     if(typeof t.freed!=='number')st.freed=st.kills;
     out.lit=Math.floor(num(r.lit,0,0,3000));out.region=REGION[regionId(r.region)]?.aberta?regionId(r.region):'pinheiros';out.regions={};
     for(const id in REGION){const g=obj(r.regions)[id]||(id==='alagada'?obj(r.regions).vila:null);if(g)out.regions[id]=keepExtra({best:num(g.best,0,0,9),wins:num(g.wins,0,0,1e6),runs:num(g.runs,0,0,1e6)},g);}
+    Object.assign(out,sanitizePos(r));
     if(!out.regions.pinheiros&&st.runs>0)out.regions.pinheiros={best:st.bestStage,wins:st.wins,runs:st.runs};out.perf=perfOf(r.perf);
     const ids=new Set(CHRONICLES.map(c=>c.id));out.chron=strs(r.chron,99).filter(id=>ids.has(id));
     if(r.home&&typeof r.home==='object')out.home=sanitizeHome(r.home);else{out.home=veteranHome(st);if(st.runs>0)out.flags.veterano=1;}return keepExtra(out,r);
   }
-  function adopt(o){data.v=VER;data.rev=o.rev;data.savedAt=o.savedAt;data.echoes=o.echoes;data.chron=o.chron;data.home=o.home;data.perf=o.perf||null;data.lit=o.lit;data.region=o.region;data.regions=o.regions;for(const k of Object.keys(data))if(!KNOWN.includes(k))delete data[k];for(const k of Object.keys(o))if(!KNOWN.includes(k))data[k]=o[k];for(const k of ['levels','flags','settings','stats','said'])fill(data[k],o[k]);}
+  function adopt(o){data.v=VER;data.rev=o.rev;data.savedAt=o.savedAt;data.echoes=o.echoes;data.chron=o.chron;data.home=o.home;data.perf=o.perf||null;data.lit=o.lit;data.region=o.region;data.regions=o.regions;data.final=o.final;data.heir=o.heir;data.fundo=o.fundo;data.obras=o.obras;for(const k of Object.keys(data))if(!KNOWN.includes(k))delete data[k];for(const k of Object.keys(o))if(!KNOWN.includes(k))data[k]=o[k];for(const k of ['levels','flags','settings','stats','said'])fill(data[k],o[k]);}
   function load(){let raw=null;try{const s=globalThis.localStorage?.getItem(KEY);if(s)try{raw=JSON.parse(s);}catch(e){globalThis.localStorage.setItem(KEY+'.quebrado',s);}}catch(e){}adopt(sanitize(raw));check();return data;}
   // rev conta gravações; a nuvem usa rev e savedAt para saber quem mudou
   function save(){data.rev++;data.savedAt=Date.now();const ok=persist();try{G?.cloud?.push?.();}catch(e){}return ok;}
@@ -64,6 +66,7 @@ export function createMeta(G){
       if(boss)s.bossSeen++;if(boss&&!win&&!quit)s.bossDeaths++;s.bestStage=Math.max(s.bestStage,win?5:r.stage|0);s.bestKills=Math.max(s.bestKills,r.kills|0);if(win&&r.time>0)s.bestTime=s.bestTime?Math.min(s.bestTime,r.time):r.time;
       s.lastStage=r.stage|0;s.lastWin=win;s.lastQuit=quit;s.lastDeath=!win&&!quit;s.lastBoss=boss&&!win&&!quit;s.bless=strs([...s.bless,...(r.blessings||[])],200);
       if(r.region==='alagada'){s.alagadaRuns++;s.alagadaSaved+=Math.floor(num(r.saved,0,0,1e4));if((r.stage|0)>=4){s.shizukuSeen++;if(win)s.shizukuWins++;}}
+      if(r.region==='castelo'){s.casteloRuns++;s.casteloSaved+=Math.floor(num(r.saved,0,0,1e4));if((r.stage|0)>=4){s.generalSeen++;if(win)s.generalWins++;}}
       if(r.region==='montanha'){s.montanhaRuns++;s.montanhaSaved+=Math.floor(num(r.saved,0,0,1e4));if((r.stage|0)>=4){s.gemeosSeen++;if(win)s.gemeosWins++;}}
       const h0=hearths(data);s.freed+=Math.floor(num(r.freed,0,0,1e5));s.saved+=Math.floor(num(r.saved,0,0,1e4));
       const rg=data.regions[r.region||'pinheiros']||(data.regions[r.region||'pinheiros']={best:0,wins:0,runs:0});rg.runs++;rg.wins+=win?1:0;rg.best=Math.max(rg.best,win?4:r.stage|0);
